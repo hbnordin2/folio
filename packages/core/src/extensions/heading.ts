@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from '../editor/types.ts'
 import { Extension, type KeyboardShortcut } from '../extension/extension.ts'
 import { linePrefix, setLinePrefix } from '../helpers/text-commands.ts'
-import { mergeAttributes, type PreviewHandlers } from '../preview/preview-context.ts'
+import { mergeAttributes, type PreviewContext, type PreviewHandlers } from '../preview/preview-context.ts'
 
 // Keyed by tag name so the six levels are named values rather than bare numbers.
 const HEADING_LEVELS = { h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, h6: 6 } as const
@@ -25,6 +25,9 @@ declare module '@folio-editor/core' {
   }
 }
 
+/** `to`, or one past it when a space follows: the marker and its separating space. */
+const withSpace = (ctx: PreviewContext, to: number): number => (ctx.sliceDoc(to, to + 1) === ' ' ? to + 1 : to)
+
 const LEVELS: readonly HeadingLevel[] = Object.values(HEADING_LEVELS)
 
 /** `# Heading` (ATX) and underlined (setext) headings. Mod-Alt-1…6; Mod-Alt-0 for text. */
@@ -40,7 +43,10 @@ export const Heading: Extension<HeadingOptions> = Extension.create<HeadingOption
         ctx.lines(ctx.from, ctx.from, attrs)
         const hide = !ctx.lineTouched(ctx.from)
         for (const mark of ctx.children('HeaderMark')) {
+          // The opening `##` hangs in the gutter when shown, so the heading text never moves.
+          const opening = mark.from === ctx.from
           if (hide) ctx.hide(mark.from, mark.to, true)
+          else if (opening) ctx.mark(mark.from, withSpace(ctx, mark.to), { class: 'folio-syntax folio-gutter' })
           else ctx.mark(mark.from, mark.to, { class: 'folio-syntax' })
         }
       }

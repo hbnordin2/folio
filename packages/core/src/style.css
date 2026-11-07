@@ -1,39 +1,93 @@
 /*
- * Folio's default look, after TipTap's demo styles (MIT, ueberdosis/tiptap). Every value is a
- * custom property on `.folio`, so a theme overrides tokens, not selectors. Skip this file to style
- * from nothing: Folio's behaviour does not depend on it.
+ * Folio's default look, matched to TipTap's Simple Editor (MIT, ueberdosis/tiptap-ui-components).
+ * Every value is a custom property on `.folio`: a theme overrides tokens, not selectors. Skip this
+ * file to style from nothing; Folio's behaviour does not depend on it.
+ *
+ * Selectors start with `.folio.cm-editor` because CodeMirror injects its base theme at runtime,
+ * after any stylesheet, and would win a tie.
  */
 
+/* ---- Tokens ---- */
+
 .folio {
-  --folio-font: inherit;
+  /* Scales: dark mode swaps these, and the semantic tokens below follow. */
+  --folio-gray-a-50: rgba(56, 56, 56, 0.04);
+  --folio-gray-a-100: rgba(15, 22, 36, 0.05);
+  --folio-gray-a-200: rgba(37, 39, 45, 0.1);
+  --folio-gray-a-300: rgba(47, 50, 55, 0.2);
+  --folio-gray-a-400: rgba(40, 44, 51, 0.42);
+  --folio-gray-a-500: rgba(52, 55, 60, 0.64);
+  --folio-gray-a-700: rgba(35, 37, 42, 0.87);
+  --folio-gray-a-800: rgba(30, 32, 36, 0.95);
+  --folio-gray-a-900: rgba(29, 30, 32, 0.98);
+  --folio-gray-900: rgba(34, 35, 37, 1);
+  --folio-brand: rgba(98, 41, 255, 1);
+  --folio-on-strong: #fff;
+
+  /* Type and measure */
+  --folio-font: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --folio-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --folio-font-size: 1rem;
   --folio-line-height: 1.6;
-  --folio-color-text: #2e2b29;
-  --folio-color-muted: rgba(28, 25, 23, 0.6);
-  --folio-color-syntax: rgba(53, 38, 28, 0.3);
-  --folio-color-border: rgba(61, 37, 20, 0.12);
-  --folio-color-subtle: rgba(61, 37, 20, 0.05);
-  --folio-color-accent: #6a00f5;
-  --folio-color-accent-subtle: rgba(88, 5, 255, 0.05);
-  --folio-color-selection: rgba(106, 0, 245, 0.14);
-  --folio-color-highlight: rgba(250, 204, 21, 0.4);
-  --folio-color-danger: #ff5c33;
-  --folio-color-danger-subtle: #ffebe5;
-  --folio-code-background: #2e2b29;
-  --folio-code-text: #fff;
-  --folio-code-keyword: #c792ea;
-  --folio-code-string: #c3e88d;
-  --folio-code-number: #f78c6c;
-  --folio-code-comment: #7f848e;
-  --folio-code-function: #82aaff;
-  --folio-code-type: #ffcb6b;
-  --folio-code-property: #f07178;
-  --folio-radius: 0.5rem;
-  --folio-shadow: 0 12px 33px rgba(0, 0, 0, 0.06), 0 3.6px 10px rgba(0, 0, 0, 0.04);
-  --folio-content-width: 44rem;
-  --folio-content-padding: 3rem 1.5rem 30vh;
-  --folio-callout: var(--folio-color-accent);
+  --folio-content-width: 648px;
+  --folio-content-padding: 3rem 3rem 30vh;
+  /* The space between two blocks: what one blank line draws as. */
+  --folio-block-gap: 20px;
+  --folio-list-indent: 1.5em;
+  --folio-marker-gap: 0.5em;
+
+  /* Colour */
+  --folio-color-text: var(--folio-gray-900);
+  --folio-color-muted: var(--folio-gray-a-500);
+  --folio-color-syntax: var(--folio-gray-a-400);
+  --folio-color-border: var(--folio-gray-a-200);
+  --folio-color-subtle: var(--folio-gray-a-100);
+  --folio-color-faint: var(--folio-gray-a-50);
+  --folio-color-accent: var(--folio-brand);
+  --folio-color-link: var(--folio-brand);
+  --folio-color-selection: rgba(157, 138, 255, 0.2);
+  --folio-color-highlight: #fef9c3;
+  --folio-color-quote-bar: var(--folio-gray-900);
+  --folio-color-danger: hsla(7, 100%, 54%, 1);
+
+  /* Code */
+  --folio-inline-code-background: var(--folio-gray-a-100);
+  --folio-inline-code-text: var(--folio-gray-a-700);
+  --folio-inline-code-border: var(--folio-gray-a-200);
+  --folio-code-background: var(--folio-gray-a-50);
+  --folio-code-border: var(--folio-gray-a-200);
+  --folio-code-text: var(--folio-gray-a-800);
+  --folio-code-keyword: #8250df;
+  --folio-code-string: #0a7d4f;
+  --folio-code-number: #b35900;
+  --folio-code-comment: var(--folio-gray-a-400);
+  --folio-code-function: #0550ae;
+  --folio-code-type: #953800;
+  --folio-code-property: #116329;
+
+  /* Tasks */
+  --folio-checkbox-background: var(--folio-gray-a-100);
+  --folio-checkbox-border: var(--folio-gray-a-300);
+  --folio-checkbox-checked: var(--folio-gray-a-900);
+  --folio-checkbox-check: var(--folio-on-strong);
+
+  /* Callouts */
+  --folio-callout-note: var(--folio-brand);
+  --folio-callout-tip: #16a34a;
+  --folio-callout-warning: #d97706;
+  --folio-callout-danger: #dc2626;
+  --folio-callout-question: #2563eb;
+
+  /* Shape and motion */
+  --folio-radius-sm: 0.375rem;
+  --folio-radius-md: 0.5rem;
+  --folio-radius-lg: 0.75rem;
+  --folio-shadow:
+    0 16px 48px rgba(17, 24, 39, 0.04), 0 12px 24px rgba(17, 24, 39, 0.04), 0 6px 8px rgba(17, 24, 39, 0.02),
+    0 2px 3px rgba(17, 24, 39, 0.02);
+  --folio-duration-short: 0.1s;
+  --folio-duration: 0.2s;
+  --folio-easing: cubic-bezier(0.46, 0.03, 0.52, 0.96);
 
   color: var(--folio-color-text);
   font-family: var(--folio-font);
@@ -42,32 +96,51 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .folio {
-    --folio-color-text: #ecebe9;
-    --folio-color-muted: rgba(236, 235, 233, 0.62);
-    --folio-color-syntax: rgba(236, 235, 233, 0.32);
-    --folio-color-border: rgba(236, 235, 233, 0.14);
-    --folio-color-subtle: rgba(236, 235, 233, 0.06);
-    --folio-color-accent: #a879ff;
-    --folio-color-accent-subtle: rgba(168, 121, 255, 0.12);
-    --folio-color-selection: rgba(168, 121, 255, 0.28);
-    --folio-color-highlight: rgba(250, 204, 21, 0.3);
-    --folio-color-danger-subtle: rgba(255, 92, 51, 0.16);
-    --folio-code-background: #110f0e;
+    --folio-gray-a-50: rgba(232, 232, 253, 0.05);
+    --folio-gray-a-100: rgba(231, 231, 243, 0.07);
+    --folio-gray-a-200: rgba(238, 238, 246, 0.11);
+    --folio-gray-a-300: rgba(239, 239, 245, 0.22);
+    --folio-gray-a-400: rgba(244, 244, 255, 0.37);
+    --folio-gray-a-500: rgba(236, 238, 253, 0.5);
+    --folio-gray-a-700: rgba(251, 251, 254, 0.75);
+    --folio-gray-a-800: rgba(253, 253, 253, 0.88);
+    --folio-gray-a-900: rgba(255, 255, 255, 0.96);
+    --folio-gray-900: rgba(245, 245, 245, 1);
+    --folio-brand: rgba(122, 82, 255, 1);
+    --folio-on-strong: rgba(14, 14, 17, 1);
+    --folio-color-selection: rgba(122, 82, 255, 0.24);
+    --folio-color-highlight: #6b6524;
+    --folio-code-keyword: #c4a1ff;
+    --folio-code-string: #7ee2a8;
+    --folio-code-number: #ffb86b;
+    --folio-code-function: #8ab4ff;
+    --folio-code-type: #ffcb6b;
+    --folio-code-property: #ff9e9e;
   }
 }
 
-:root[data-theme="dark"] .folio {
-  --folio-color-text: #ecebe9;
-  --folio-color-muted: rgba(236, 235, 233, 0.62);
-  --folio-color-syntax: rgba(236, 235, 233, 0.32);
-  --folio-color-border: rgba(236, 235, 233, 0.14);
-  --folio-color-subtle: rgba(236, 235, 233, 0.06);
-  --folio-color-accent: #a879ff;
-  --folio-color-accent-subtle: rgba(168, 121, 255, 0.12);
-  --folio-color-selection: rgba(168, 121, 255, 0.28);
-  --folio-color-highlight: rgba(250, 204, 21, 0.3);
-  --folio-color-danger-subtle: rgba(255, 92, 51, 0.16);
-  --folio-code-background: #110f0e;
+:root[data-theme="dark"] .folio,
+.dark .folio {
+  --folio-gray-a-50: rgba(232, 232, 253, 0.05);
+  --folio-gray-a-100: rgba(231, 231, 243, 0.07);
+  --folio-gray-a-200: rgba(238, 238, 246, 0.11);
+  --folio-gray-a-300: rgba(239, 239, 245, 0.22);
+  --folio-gray-a-400: rgba(244, 244, 255, 0.37);
+  --folio-gray-a-500: rgba(236, 238, 253, 0.5);
+  --folio-gray-a-700: rgba(251, 251, 254, 0.75);
+  --folio-gray-a-800: rgba(253, 253, 253, 0.88);
+  --folio-gray-a-900: rgba(255, 255, 255, 0.96);
+  --folio-gray-900: rgba(245, 245, 245, 1);
+  --folio-brand: rgba(122, 82, 255, 1);
+  --folio-on-strong: rgba(14, 14, 17, 1);
+  --folio-color-selection: rgba(122, 82, 255, 0.24);
+  --folio-color-highlight: #6b6524;
+  --folio-code-keyword: #c4a1ff;
+  --folio-code-string: #7ee2a8;
+  --folio-code-number: #ffb86b;
+  --folio-code-function: #8ab4ff;
+  --folio-code-type: #ffcb6b;
+  --folio-code-property: #ff9e9e;
 }
 
 /* ---- Surface ---- */
@@ -79,8 +152,9 @@
   outline: none;
 }
 .folio.cm-editor .cm-scroller {
-  font-family: inherit;
+  font-family: var(--folio-font);
   line-height: var(--folio-line-height);
+  font-optical-sizing: auto;
 }
 .folio.cm-editor .folio-content {
   max-width: var(--folio-content-width);
@@ -88,62 +162,180 @@
   padding: var(--folio-content-padding);
   caret-color: var(--folio-color-accent);
 }
+@media (max-width: 480px) {
+  .folio {
+    --folio-content-padding: 1rem 1.5rem 30vh;
+  }
+}
+/* Gutter markers are positioned against their line. */
 .folio.cm-editor .cm-line {
+  position: relative;
   padding: 0;
 }
 .folio.cm-editor .cm-cursor {
   border-left: 2px solid var(--folio-color-accent);
 }
 .folio.cm-editor .cm-selectionBackground,
-.folio.cm-focused .cm-selectionBackground,
+.folio.cm-editor.cm-focused .cm-selectionBackground,
 .folio.cm-editor .folio-content ::selection {
   background: var(--folio-color-selection);
 }
 .folio-source.cm-editor .folio-content {
   font-family: var(--folio-font-mono);
-  font-size: 0.9em;
+  font-size: 0.875em;
 }
 
 /* ---- Syntax revealed under the cursor ---- */
 
+@keyframes folio-reveal {
+  from {
+    opacity: 0;
+  }
+}
 .folio.cm-editor .folio-syntax {
   color: var(--folio-color-syntax);
+  font-weight: 400;
+  font-style: normal;
+  animation: folio-reveal var(--folio-duration-short) var(--folio-easing);
+}
+/* A block marker hangs in the gutter, ending where the text starts, so the text never moves. */
+.folio.cm-editor .folio-gutter {
+  position: absolute;
+  right: 100%;
+  padding-right: var(--folio-marker-gap);
+  white-space: pre;
 }
 
-/* ---- Headings ---- */
+/* ---- Blocks and the space between them ---- */
+
+.folio.cm-editor .cm-line.folio-gap {
+  line-height: var(--folio-block-gap);
+}
 
 .folio.cm-editor .folio-heading {
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.3;
   text-wrap: pretty;
 }
+/* TipTap's heading margins, less the gap line above that already supplies part of it. */
 .folio.cm-editor .folio-heading-1 {
-  font-size: 1.75em;
-  padding-top: 2rem;
-  padding-bottom: 0.5rem;
+  font-size: 1.5em;
+  padding-top: calc(3em - var(--folio-block-gap));
 }
 .folio.cm-editor .folio-heading-2 {
-  font-size: 1.4em;
-  padding-top: 1.75rem;
-  padding-bottom: 0.4rem;
+  font-size: 1.25em;
+  padding-top: calc(2.5em - var(--folio-block-gap));
 }
 .folio.cm-editor .folio-heading-3 {
-  font-size: 1.15em;
-  padding-top: 1.25rem;
-  padding-bottom: 0.25rem;
+  font-size: 1.125em;
+  font-weight: 600;
+  padding-top: calc(2em - var(--folio-block-gap));
 }
 .folio.cm-editor .folio-heading-4,
 .folio.cm-editor .folio-heading-5,
 .folio.cm-editor .folio-heading-6 {
   font-size: 1em;
-  padding-top: 1rem;
+  font-weight: 600;
+  padding-top: calc(2em - var(--folio-block-gap));
 }
-.folio.cm-editor .folio-heading .folio-syntax {
-  font-weight: 500;
+.folio.cm-editor .folio-content > .cm-line:first-child {
+  padding-top: 0;
 }
 .folio.cm-editor .folio-setext-underline {
   color: var(--folio-color-syntax);
   font-size: 0.6em;
+}
+
+.folio.cm-editor .folio-blockquote {
+  padding-left: 1em;
+  box-shadow: inset 0.25em 0 0 var(--folio-color-quote-bar);
+}
+
+.folio.cm-editor .folio-hr-line {
+  padding: 1.25em 0;
+}
+.folio.cm-editor .folio-hr {
+  display: inline-block;
+  width: 100%;
+  height: 1px;
+  vertical-align: middle;
+  background: var(--folio-color-border);
+}
+
+/* ---- Lists ---- */
+
+.folio.cm-editor .folio-list-line {
+  padding-left: calc(var(--folio-depth) * var(--folio-list-indent));
+}
+/* The marker slot: right-aligned against the item's text, at its depth. */
+.folio.cm-editor .folio-list-marker {
+  position: absolute;
+  right: calc(100% - var(--folio-depth) * var(--folio-list-indent));
+  padding-right: var(--folio-marker-gap);
+  white-space: pre;
+}
+.folio.cm-editor .folio-list-number {
+  font-variant-numeric: tabular-nums;
+}
+.folio.cm-editor .folio-bullet::before {
+  content: "";
+  display: inline-block;
+  width: 0.34em;
+  height: 0.34em;
+  margin-right: 0.15em;
+  vertical-align: 0.18em;
+  border-radius: 50%;
+  background: currentColor;
+}
+.folio.cm-editor .folio-bullet-2::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.folio.cm-editor .folio-bullet-3::before {
+  border-radius: 1px;
+}
+
+.folio.cm-editor .folio-task-checkbox input {
+  appearance: none;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  vertical-align: -0.15em;
+  border: 1px solid var(--folio-checkbox-border);
+  border-radius: 0.25rem;
+  background: var(--folio-checkbox-background);
+  cursor: pointer;
+  transition:
+    background-color 80ms ease-out,
+    border-color 80ms ease-out;
+}
+.folio.cm-editor .folio-task-checkbox input:checked {
+  border-color: var(--folio-checkbox-checked);
+  background: var(--folio-checkbox-checked);
+}
+.folio.cm-editor .folio-task-checkbox input:focus-visible {
+  outline: 2px solid var(--folio-color-accent);
+  outline-offset: 2px;
+}
+/* The check: a mask, so its colour is a token in both themes. */
+.folio.cm-editor .folio-task-checkbox:has(input:checked)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.125em;
+  width: 0.75em;
+  height: 0.75em;
+  transform: translateY(-58%);
+  background: var(--folio-checkbox-check);
+  pointer-events: none;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M21.41 4.59a2 2 0 0 1 0 2.82l-11 11a2 2 0 0 1-2.82 0l-5-5a2 2 0 1 1 2.82-2.82L9 14.17l9.59-9.58a2 2 0 0 1 2.82 0Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.folio.cm-editor .folio-task-done {
+  opacity: 0.5;
+  text-decoration: line-through;
 }
 
 /* ---- Inline marks ---- */
@@ -159,59 +351,86 @@
 }
 .folio.cm-editor .folio-highlight {
   background: var(--folio-color-highlight);
-  border-radius: 0.2rem;
-  padding: 0.1em 0;
+  border-radius: 0.125rem;
 }
 .folio.cm-editor .folio-code {
-  background: var(--folio-color-accent-subtle);
-  border-radius: 0.4rem;
+  padding: 0.1em 0.2em;
+  border: 1px solid var(--folio-inline-code-border);
+  border-radius: var(--folio-radius-sm);
+  background: var(--folio-inline-code-background);
+  color: var(--folio-inline-code-text);
   font-family: var(--folio-font-mono);
-  font-size: 0.85em;
-  padding: 0.2em 0.3em;
+  font-size: 0.875em;
+  line-height: 1.4;
 }
 .folio.cm-editor .folio-link {
-  color: var(--folio-color-accent);
+  color: var(--folio-color-link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 .folio.cm-editor .folio-link-url {
-  font-size: 0.9em;
+  font-size: 0.875em;
 }
 
-/* ---- Blocks ---- */
-
-.folio.cm-editor .folio-blockquote {
-  border-left: 3px solid var(--folio-color-border);
-  padding-left: 1rem;
-}
+/* ---- Code blocks ---- */
 
 .folio.cm-editor .folio-codeblock {
+  padding: 0 1em;
+  border-right: 1px solid var(--folio-code-border);
+  border-left: 1px solid var(--folio-code-border);
   background: var(--folio-code-background);
   color: var(--folio-code-text);
   font-family: var(--folio-font-mono);
-  font-size: 0.8rem;
-  padding: 0 1rem;
-  caret-color: var(--folio-code-text);
+  font-size: 0.875em;
 }
 .folio.cm-editor .folio-codeblock-start {
-  border-top-left-radius: var(--folio-radius);
-  border-top-right-radius: var(--folio-radius);
-  padding-top: 0.75rem;
+  border-top: 1px solid var(--folio-code-border);
+  border-top-left-radius: var(--folio-radius-sm);
+  border-top-right-radius: var(--folio-radius-sm);
 }
 .folio.cm-editor .folio-codeblock-end {
-  border-bottom-left-radius: var(--folio-radius);
-  border-bottom-right-radius: var(--folio-radius);
-  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--folio-code-border);
+  border-bottom-left-radius: var(--folio-radius-sm);
+  border-bottom-right-radius: var(--folio-radius-sm);
 }
-.folio.cm-editor .folio-codeblock .folio-syntax {
-  color: rgba(255, 255, 255, 0.4);
+/* The fence lines are the block's top and bottom padding, and hold the language pill. */
+/* TipTap pads a code block by 1em; the fence lines are that padding. */
+.folio.cm-editor .folio-codeblock-fence {
+  font-size: 0.75em;
+  line-height: 1rem;
+}
+.folio.cm-editor .folio-codeblock-pill {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5em;
+  width: 100%;
+  font-family: var(--folio-font);
 }
 .folio.cm-editor .folio-codeblock-language {
-  font-size: 0.7rem;
-  color: rgba(255, 255, 255, 0.45);
-  text-transform: lowercase;
+  color: var(--folio-color-muted);
 }
-
+.folio.cm-editor .folio-codeblock-copy {
+  padding: 0.1em 0.5em;
+  border: 0;
+  border-radius: var(--folio-radius-sm);
+  background: var(--folio-color-subtle);
+  color: var(--folio-color-muted);
+  font: inherit;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--folio-duration) var(--folio-easing),
+    background-color var(--folio-duration) var(--folio-easing);
+}
+.folio.cm-editor .folio-codeblock-fence:hover .folio-codeblock-copy,
+.folio.cm-editor .folio-codeblock-copy:focus-visible,
+.folio.cm-editor .folio-codeblock-copy[data-state="done"] {
+  opacity: 1;
+}
+.folio.cm-editor .folio-codeblock-copy:hover {
+  background: var(--folio-color-border);
+}
 .folio.cm-editor .folio-codeblock .tok-keyword,
 .folio.cm-editor .folio-codeblock .tok-operator {
   color: var(--folio-code-keyword);
@@ -241,49 +460,15 @@
   color: var(--folio-code-property);
 }
 
-.folio.cm-editor .folio-hr {
-  display: inline-block;
-  width: 100%;
-  vertical-align: middle;
-  border-top: 1px solid var(--folio-color-border);
-}
-
-.folio.cm-editor .folio-bullet {
-  display: inline-block;
-  width: 1.1em;
-  font-weight: 700;
-}
-.folio.cm-editor .folio-bullet::before {
-  content: "•";
-}
-.folio.cm-editor .folio-list-number {
-  color: var(--folio-color-muted);
-}
-
-.folio.cm-editor .folio-task-checkbox {
-  display: inline-block;
-  width: 1.6em;
-}
-.folio.cm-editor .folio-task-checkbox input {
-  width: 1rem;
-  height: 1rem;
-  margin: 0;
-  vertical-align: -0.15em;
-  accent-color: var(--folio-color-accent);
-  cursor: pointer;
-}
-.folio.cm-editor .folio-task-done {
-  color: var(--folio-color-muted);
-  text-decoration: line-through;
-}
+/* ---- Media and other text ---- */
 
 .folio.cm-editor .folio-image,
 .folio.cm-editor .folio-embed {
   display: block;
   max-width: 100%;
-  margin: 0.5rem 0;
+  margin: 0.25rem 0;
   border: 0;
-  border-radius: var(--folio-radius);
+  border-radius: var(--folio-radius-md);
 }
 .folio.cm-editor .folio-embed {
   width: 100%;
@@ -291,13 +476,14 @@
 }
 
 .folio.cm-editor .folio-html {
-  background: var(--folio-color-danger-subtle);
-  text-decoration: underline wavy var(--folio-color-danger);
+  text-decoration: underline dotted var(--folio-color-danger);
   text-underline-offset: 3px;
+  cursor: help;
 }
 
 .folio.cm-editor .folio-placeholder {
   color: var(--folio-color-syntax);
+  font-style: italic;
   pointer-events: none;
   user-select: none;
 }
@@ -305,61 +491,71 @@
 /* ---- Callouts ---- */
 
 .folio.cm-editor .folio-callout {
-  background: color-mix(in srgb, var(--folio-callout) 7%, transparent);
-  border-left: 3px solid var(--folio-callout);
-  padding: 0 1rem;
+  --folio-callout: var(--folio-callout-note);
+  padding: 0 1em 0 1.25em;
+  background: color-mix(in srgb, var(--folio-callout) 6%, transparent);
+  box-shadow: inset 0.1875em 0 0 var(--folio-callout);
 }
 .folio.cm-editor .folio-callout-first {
-  padding-top: 0.6rem;
-  border-top-right-radius: var(--folio-radius);
+  padding-top: 0.75em;
+  border-top-right-radius: var(--folio-radius-md);
 }
 .folio.cm-editor .folio-callout-last {
-  padding-bottom: 0.6rem;
-  border-bottom-right-radius: var(--folio-radius);
+  padding-bottom: 0.75em;
+  border-bottom-right-radius: var(--folio-radius-md);
 }
 .folio.cm-editor .folio-callout-tip,
 .folio.cm-editor .folio-callout-success {
-  --folio-callout: #16a34a;
+  --folio-callout: var(--folio-callout-tip);
 }
 .folio.cm-editor .folio-callout-warning {
-  --folio-callout: #d97706;
+  --folio-callout: var(--folio-callout-warning);
 }
 .folio.cm-editor .folio-callout-danger {
-  --folio-callout: #dc2626;
+  --folio-callout: var(--folio-callout-danger);
 }
 .folio.cm-editor .folio-callout-question {
-  --folio-callout: #2563eb;
+  --folio-callout: var(--folio-callout-question);
 }
 .folio.cm-editor .folio-callout-quote {
-  --folio-callout: var(--folio-color-syntax);
+  --folio-callout: var(--folio-color-muted);
 }
 .folio.cm-editor .folio-callout-head {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  margin-right: 0.4rem;
+  gap: 0.375em;
+  margin-right: 0.375em;
+  vertical-align: -0.125em;
 }
 .folio.cm-editor .folio-callout-icon {
+  width: 1.05em;
+  height: 1.05em;
   color: var(--folio-callout);
-  font-weight: 700;
 }
 .folio.cm-editor .folio-callout-title {
   color: var(--folio-callout);
   font-weight: 600;
 }
 .folio.cm-editor .folio-callout-toggle {
+  display: inline-flex;
   order: -1;
+  padding: 0;
   border: 0;
-  padding: 0 0.2rem;
+  border-radius: var(--folio-radius-sm);
   background: none;
   color: var(--folio-callout);
-  font-size: 1.1rem;
-  line-height: 1;
   cursor: pointer;
-  transform: rotate(90deg);
-  transition: transform 0.15s;
 }
-.folio.cm-editor .folio-callout-toggle.is-folded {
+.folio.cm-editor .folio-callout-toggle:focus-visible {
+  outline: 2px solid var(--folio-color-accent);
+}
+.folio.cm-editor .folio-callout-chevron {
+  width: 1em;
+  height: 1em;
+  transform: rotate(90deg);
+  transition: transform var(--folio-duration) var(--folio-easing);
+}
+.folio.cm-editor .folio-callout-toggle.is-folded .folio-callout-chevron {
   transform: rotate(0deg);
 }
 
@@ -367,80 +563,109 @@
 
 .folio.cm-editor .folio-table {
   position: relative;
-  margin: 0.75rem 0 1.5rem;
   padding-right: 1.75rem;
 }
 .folio.cm-editor .folio-table-scroll {
-  position: relative;
   overflow-x: auto;
 }
 .folio.cm-editor .folio-table table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.95em;
 }
 .folio.cm-editor .folio-table-cell {
   min-width: 4rem;
-  padding: 0.4rem 0.6rem;
+  padding: 0.5em 0.75em;
   border: 1px solid var(--folio-color-border);
   outline: none;
   vertical-align: top;
 }
 .folio.cm-editor .folio-table th.folio-table-cell {
-  background: var(--folio-color-subtle);
+  background: var(--folio-color-faint);
   font-weight: 600;
 }
 .folio.cm-editor .folio-table-cell:focus {
   box-shadow: inset 0 0 0 2px var(--folio-color-accent);
   font-family: var(--folio-font-mono);
-  font-size: 0.85em;
+  font-size: 0.875em;
+}
+/* Overlays: shown on hover, positioned against the cells, taking no space in the grid. */
+.folio.cm-editor .folio-table-columns,
+.folio.cm-editor .folio-table-rows {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--folio-duration) var(--folio-easing);
+}
+.folio.cm-editor .folio-table-columns {
+  top: -1.625rem;
+  left: 0;
+  right: 0;
+  height: 1.375rem;
+}
+.folio.cm-editor .folio-table-column-control {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+}
+.folio.cm-editor .folio-table-rows {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 1.5rem;
+}
+.folio.cm-editor .folio-table-rows button {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+}
+.folio.cm-editor .folio-table:hover .folio-table-columns,
+.folio.cm-editor .folio-table:hover .folio-table-rows,
+.folio.cm-editor .folio-table:focus-within .folio-table-columns,
+.folio.cm-editor .folio-table:focus-within .folio-table-rows {
+  opacity: 1;
+  pointer-events: auto;
 }
 .folio.cm-editor .folio-table button {
-  font: inherit;
-  font-size: 0.7rem;
-  line-height: 1;
-  border: 0;
-  border-radius: 0.3rem;
-  padding: 0.15rem 0.35rem;
-  margin: 0 0.1rem;
-  background: var(--folio-color-subtle);
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--folio-color-border);
+  border-radius: var(--folio-radius-sm);
+  background: var(--folio-color-faint);
   color: var(--folio-color-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.1s;
+  transition: background-color var(--folio-duration) var(--folio-easing);
 }
-.folio.cm-editor .folio-table:hover .folio-table-column-controls button,
-.folio.cm-editor .folio-table tr:hover .folio-table-row-control button,
-.folio.cm-editor .folio-table:hover .folio-table-add-row,
-.folio.cm-editor .folio-table:hover .folio-table-add-column,
+.folio.cm-editor .folio-table button:hover {
+  background: var(--folio-color-subtle);
+  color: var(--folio-color-text);
+}
 .folio.cm-editor .folio-table button:focus-visible {
-  opacity: 1;
-}
-.folio.cm-editor .folio-table-column-controls td {
-  height: 1.25rem;
-  padding: 0 0 0.15rem;
-  text-align: center;
-}
-.folio.cm-editor .folio-table-row-control {
-  width: 1.5rem;
-  padding: 0 0 0 0.25rem;
-  vertical-align: middle;
+  outline: 2px solid var(--folio-color-accent);
 }
 .folio.cm-editor .folio-table-add-row,
 .folio.cm-editor .folio-table-add-column {
   position: absolute;
+  opacity: 0;
+  transition: opacity var(--folio-duration) var(--folio-easing);
+}
+.folio.cm-editor .folio-table:hover .folio-table-add-row,
+.folio.cm-editor .folio-table:hover .folio-table-add-column {
+  opacity: 1;
 }
 .folio.cm-editor .folio-table-add-row {
   left: 0;
   right: 1.75rem;
-  bottom: -1.4rem;
-  height: 1.1rem;
+  bottom: -1.5rem;
+  height: 1.125rem;
 }
 .folio.cm-editor .folio-table-add-column {
-  top: 1.4rem;
-  right: -1.6rem;
+  top: 0;
+  right: 0.125rem;
   bottom: 0;
-  width: 1.2rem;
+  width: 1.125rem;
 }
 
 /* ---- Drag handle ---- */
@@ -454,13 +679,15 @@
   width: 1.25rem;
   height: 1.5rem;
   margin: -0.75rem 0 0 -1.75rem;
-  border-radius: 0.3rem;
+  border-radius: var(--folio-radius-sm);
   color: var(--folio-color-syntax);
   cursor: grab;
   user-select: none;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.1s;
+  transition:
+    opacity var(--folio-duration-short) var(--folio-easing),
+    background-color var(--folio-duration) var(--folio-easing);
 }
 .folio.cm-editor .folio-drag-handle.is-visible {
   opacity: 1;
@@ -475,8 +702,8 @@
   right: 1.5rem;
   z-index: 5;
   display: none;
-  height: 2px;
-  border-radius: 1px;
+  height: 3px;
+  border-radius: 0.25rem;
   background: var(--folio-color-accent);
   pointer-events: none;
 }

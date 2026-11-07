@@ -15,7 +15,8 @@ import type { MarkOptions } from './inline-marks.ts'
 import { Bold, Code, Highlight, Italic, Strike } from './inline-marks.ts'
 import type { LinkOptions } from './link.ts'
 import { Link } from './link.ts'
-import type { ListOptions } from './lists.ts'
+import type { ListItemOptions } from './list-item.ts'
+import { ListItem } from './list-item.ts'
 import { BulletList, ListKeymap, OrderedList, TaskList } from './lists.ts'
 import { MarkdownPaste } from './paste/markdown-paste.ts'
 import type { TableOptions } from './table/table.ts'
@@ -32,9 +33,10 @@ export interface StarterKitOptions {
   readonly heading?: false | Partial<HeadingOptions>
   readonly blockquote?: false | Partial<BlockOptions>
   readonly callout?: false | Partial<CalloutOptions>
-  readonly bulletList?: false | Partial<ListOptions>
-  readonly orderedList?: false | Partial<ListOptions>
-  readonly taskList?: false | Partial<ListOptions>
+  readonly listItem?: false | Partial<ListItemOptions>
+  readonly bulletList?: false
+  readonly orderedList?: false
+  readonly taskList?: false
   readonly listKeymap?: false
   readonly codeBlock?: false | Partial<CodeBlockOptions>
   readonly horizontalRule?: false | Partial<BlockOptions>
@@ -56,6 +58,7 @@ const KIT: Readonly<Record<keyof StarterKitOptions, AnyExtension>> = {
   heading: Heading,
   blockquote: Blockquote,
   callout: Callout,
+  listItem: ListItem,
   bulletList: BulletList,
   orderedList: OrderedList,
   taskList: TaskList,

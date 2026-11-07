@@ -6,6 +6,7 @@ import type { HTMLAttributes } from '../editor/types.ts'
 import { Extension } from '../extension/extension.ts'
 import { isInside } from '../helpers/syntax.ts'
 import { mergeAttributes, type PreviewContext } from '../preview/preview-context.ts'
+import { ICONS, type IconPaths, svgIcon } from '../preview/svg-icon.ts'
 
 /** `> [!type]± Title`: the type, the fold sign, and the title. */
 const CALLOUT_HEAD = /^\s*>\s?\[!([\w-]+)\]([-+]?)[ \t]*/
@@ -58,8 +59,8 @@ const nearestQuote = (root: SyntaxNode, pos: number): string | null => {
 }
 
 export interface CalloutOptions {
-  /** The icon drawn for each callout type. Unknown types use `note`'s. */
-  readonly icons: Readonly<Record<string, string>>
+  /** The icon for each callout type, as stroke-icon path data (`IconPaths`). Unknown types use `note`'s. */
+  readonly icons: Readonly<Record<string, IconPaths>>
   readonly HTMLAttributes: HTMLAttributes
 }
 
@@ -72,15 +73,15 @@ declare module '@folio-editor/core' {
   }
 }
 
-const ICONS: Readonly<Record<string, string>> = {
-  note: 'ⓘ',
-  info: 'ⓘ',
-  tip: '💡',
-  success: '✓',
-  question: '?',
-  warning: '⚠',
-  danger: '⛔',
-  quote: '❝',
+const CALLOUT_ICONS: Readonly<Record<string, IconPaths>> = {
+  note: ICONS.info,
+  info: ICONS.info,
+  tip: ICONS.lightbulb,
+  success: ICONS.circleCheck,
+  question: ICONS.circleHelp,
+  warning: ICONS.triangleAlert,
+  danger: ICONS.octagonX,
+  quote: ICONS.quote,
 }
 
 /** What the head widget draws in place of `> [!type]±`. */
@@ -89,7 +90,7 @@ interface CalloutHeadSpec {
   /** `-` (folded), `+` (open) or empty (not foldable). */
   readonly fold: string
   readonly showLabel: boolean
-  readonly icon: string
+  readonly icon: IconPaths
 }
 
 const span = (className: string): HTMLSpanElement => {
@@ -112,10 +113,7 @@ class CalloutHead extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const { type, fold, showLabel } = this.spec
     const el = span('folio-callout-head')
-    const icon = span('folio-callout-icon')
-    icon.textContent = this.spec.icon
-    icon.setAttribute('aria-hidden', 'true')
-    el.append(icon)
+    el.append(svgIcon(this.spec.icon, 'folio-callout-icon'))
     if (showLabel) {
       const label = span('folio-callout-title')
       label.textContent = type.charAt(0).toUpperCase() + type.slice(1)
@@ -128,7 +126,7 @@ class CalloutHead extends WidgetType {
       button.className = `folio-callout-toggle${folded ? ' is-folded' : ''}`
       button.setAttribute('aria-expanded', String(!folded))
       button.setAttribute('aria-label', folded ? 'Expand' : 'Collapse')
-      button.textContent = '›'
+      button.append(svgIcon(ICONS.chevronRight, 'folio-callout-chevron'))
       button.addEventListener('mousedown', event => {
         event.preventDefault()
         // The fold state is Markdown: flip `[!type]-` and `[!type]+`.
@@ -158,8 +156,8 @@ const parseHead = (text: string, icons: CalloutOptions['icons']) => {
     length: head[0].length,
     title: text.slice(head[0].length),
     // An unknown type draws as a note.
-    kind: icon !== undefined && icon !== '' ? type : 'note',
-    icon: icon ?? icons['note'] ?? '',
+    kind: icon === undefined ? 'note' : type,
+    icon: icon ?? icons['note'] ?? ICONS.info,
   }
 }
 
@@ -209,7 +207,7 @@ const drawCallout = (ctx: PreviewContext, icons: CalloutOptions['icons'], attrib
 /** `> [!tip] Title` callouts; `> [!note]- Title` is a toggle that starts folded. */
 export const Callout: Extension<CalloutOptions> = Extension.create<CalloutOptions>({
   name: 'callout',
-  addOptions: () => ({ icons: ICONS, HTMLAttributes: {} }),
+  addOptions: () => ({ icons: CALLOUT_ICONS, HTMLAttributes: {} }),
   addMarkdownSyntax: () => [calloutSyntax],
   addPreview() {
     const { icons, HTMLAttributes: attributes } = this.options

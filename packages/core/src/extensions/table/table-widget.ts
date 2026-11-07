@@ -15,6 +15,7 @@ import {
   withCellText,
 } from './table-model.ts'
 import { focusCell, KEY_HANDLERS } from './table-navigation.ts'
+import { placeOverlays } from './table-overlays.ts'
 
 /**
  * The editable grid for a GFM table. The pipe text stays the document: each edit re-serialises the
@@ -75,10 +76,11 @@ export class TableWidget extends WidgetType {
     this.model = parseTable(source)
   }
 
-  #columnControls(view: EditorView, dom: HTMLElement, thead: HTMLTableSectionElement): void {
+  /** Alignment and delete for each column, in an overlay above the header that takes no space. */
+  #columnControls(view: EditorView, dom: HTMLElement): HTMLElement {
     const { header, align } = this.model
-    const controls = thead.insertRow()
-    controls.className = 'folio-table-column-controls'
+    const overlay = document.createElement('div')
+    overlay.className = 'folio-table-columns'
     for (const column of header.keys()) {
       const cycleAlign = (): void => {
         this.#mutate(view, dom, m => {
@@ -95,13 +97,29 @@ export class TableWidget extends WidgetType {
           }))
         }
       }
-      controls
-        .insertCell()
-        .append(
-          button(ALIGN_ICON[String(align[column])] ?? '⇤', ALIGN_LABEL[String(align[column])] ?? 'Align', cycleAlign),
-          button('×', 'Delete column', deleteColumn),
-        )
+      const group = document.createElement('div')
+      group.className = 'folio-table-column-control'
+      group.append(
+        button(ALIGN_ICON[String(align[column])] ?? '⇤', ALIGN_LABEL[String(align[column])] ?? 'Align', cycleAlign),
+        button('×', 'Delete column', deleteColumn),
+      )
+      overlay.append(group)
     }
+    return overlay
+  }
+
+  /** A delete button for each body row, in an overlay beside the table that takes no space. */
+  #rowControls(view: EditorView, dom: HTMLElement): HTMLElement {
+    const overlay = document.createElement('div')
+    overlay.className = 'folio-table-rows'
+    for (const row of this.model.rows.keys()) {
+      overlay.append(
+        button('×', 'Delete row', () => {
+          this.#mutate(view, dom, m => ({ ...m, rows: removeAt(m.rows, row) }))
+        }),
+      )
+    }
+    return overlay
   }
 
   #addButtons(view: EditorView, dom: HTMLElement): { addColumn: HTMLButtonElement; addRow: HTMLButtonElement } {
@@ -203,25 +221,23 @@ export class TableWidget extends WidgetType {
     const tbody = table.createTBody()
     const { header, rows } = this.model
 
-    this.#columnControls(view, dom, thead)
-
     const headRow = thead.insertRow()
     for (const column of header.keys()) headRow.append(this.#cell('th', { row: -1, column }, view, dom))
     for (const [row, cells] of rows.entries()) {
       const tr = tbody.insertRow()
       for (const column of cells.keys()) tr.append(this.#cell('td', { row, column }, view, dom))
-      const control = tr.insertCell()
-      control.className = 'folio-table-row-control'
-      control.append(
-        button('×', 'Delete row', () => {
-          this.#mutate(view, dom, m => ({ ...m, rows: removeAt(m.rows, row) }))
-        }),
-      )
     }
 
     const { addColumn, addRow } = this.#addButtons(view, dom)
-    scroll.append(table, addColumn)
-    dom.append(scroll, addRow)
+    const columns = this.#columnControls(view, dom)
+    const rowControls = this.#rowControls(view, dom)
+    scroll.append(table)
+    dom.append(scroll, columns, rowControls, addColumn, addRow)
+    const place = (): void => {
+      placeOverlays(dom)
+    }
+    dom.addEventListener('pointerenter', place)
+    scroll.addEventListener('scroll', place)
 
     const target = pendingFocus.get(view)
     if (target) {

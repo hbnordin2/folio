@@ -18,7 +18,11 @@ jobs:
   checks:
     name: Checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Screenshot tests compare against images rendered in this exact image (its fonts and its
+    # Chromium), so CI runs inside it. Regenerate the Linux screenshots with scripts/screenshots.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:6e3fb709361521eb27161606e6da6d2674e5e89fa16516cb37d6fdd91372273d
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -33,14 +37,12 @@ jobs:
         with:
           tool: typos@1.51.1,zizmor@1.31.1
       - name: Install actionlint, lychee and zanity at pinned versions
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           bin="$RUNNER_TEMP/bin"
           mkdir -p "$bin"
           fetch() { # repo tag asset sha256
-            gh release download "$2" -R "$1" -p "$3" -D "$RUNNER_TEMP"
+            curl -fsSL -o "$RUNNER_TEMP/$3" "https://github.com/$1/releases/download/$2/$3"
             echo "$4  $RUNNER_TEMP/$3" | sha256sum --check --strict
           }
           fetch rhysd/actionlint v1.7.12 actionlint_1.7.12_linux_amd64.tar.gz \
@@ -56,7 +58,6 @@ jobs:
       # pnpm comes from the packageManager field, through corepack, at exactly that version.
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
       - run: scripts/check
         env:
           # zizmor uses the token for its online audits, such as impostor commits behind a pinned SHA.

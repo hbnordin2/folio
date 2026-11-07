@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Regenerate the reference screenshots that CI compares against. CI renders in the Playwright image
+# named in .github/workflows/ci.yml, on x86_64, so the Linux references are rendered there too: the
+# same fonts and the same Chromium. Run this after reviewing a deliberate change to the look, and
+# commit the images it writes. The macOS references are written by any local test run with --update.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+image=$(sed -n 's/^ *image: \(mcr\.microsoft\.com\/playwright:[^ ]*\)$/\1/p' .github/workflows/ci.yml)
+out="packages/core/test/__screenshots__/look.browser.test.ts"
+docker run --rm --platform linux/amd64 -v "$PWD":/src:ro -v "$PWD/$out":/out "$image" bash -c '
+  set -euo pipefail
+  mkdir /work
+  (cd /src && tar --exclude=node_modules --exclude=dist --exclude=.git -cf - .) | (cd /work && tar -xf -)
+  cd /work
+  npm install --global pnpm@10.28.2 >/dev/null
+  pnpm install --frozen-lockfile --ignore-scripts >/dev/null
+  pnpm exec vitest run --project browser packages/core/test/look.browser.test.ts --update || true
+  cp packages/core/test/__screenshots__/look.browser.test.ts/*-linux.png /out/
+'

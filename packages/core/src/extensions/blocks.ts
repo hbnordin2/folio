@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from '../editor/types.ts'
 import { Extension } from '../extension/extension.ts'
-import { ancestorAt, isInside } from '../helpers/syntax.ts'
+import { isInside } from '../helpers/syntax.ts'
 import { insertBlock, setLinePrefix } from '../helpers/text-commands.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
 import { SpanWidget } from '../preview/span-widget.ts'
@@ -16,6 +16,9 @@ declare module '@folio-editor/core' {
   }
 }
 
+/** Every `>` at the start of a line, with the spaces around it. */
+const QUOTE_PREFIX = /^(?:[ \t]*>[ \t]?)+/
+
 /** `> quote`. Mod-Shift-B. */
 export const Blockquote: Extension<BlockOptions> = Extension.create<BlockOptions>({
   name: 'blockquote',
@@ -24,13 +27,19 @@ export const Blockquote: Extension<BlockOptions> = Extension.create<BlockOptions
     const attrs = mergeAttributes({ class: 'folio-blockquote' }, this.options.HTMLAttributes)
     return {
       Blockquote: ctx => {
-        ctx.lines(ctx.from, ctx.to, attrs)
-      },
-      QuoteMark: ctx => {
-        // A `>` belongs to the innermost quote around it; a callout's own marks are its handler's.
-        if (ancestorAt(ctx.state, ctx.from, /^(Blockquote|Callout)$/, 1)?.name !== 'Blockquote') return
-        if (ctx.lineTouched(ctx.from)) ctx.mark(ctx.from, ctx.to, { class: 'folio-syntax' })
-        else ctx.hide(ctx.from, ctx.to, true)
+        // The outermost quote lays out every line, including nested quotes' `> > `, as one prefix.
+        for (let up = ctx.node.parent; up; up = up.parent) if (up.name === 'Blockquote' || up.name === 'Callout') return
+        const doc = ctx.state.doc
+        for (let n = doc.lineAt(ctx.from).number; n <= doc.lineAt(ctx.to).number; n++) {
+          const line = doc.line(n)
+          ctx.lines(line.from, line.from, attrs)
+          const prefix = QUOTE_PREFIX.exec(line.text)?.[0].length ?? 0
+          if (prefix === 0) continue
+          // Shown, the `>` hangs in the gutter left of the bar, so the quoted text never moves.
+          if (ctx.lineTouched(line.from))
+            ctx.mark(line.from, line.from + prefix, { class: 'folio-syntax folio-gutter' })
+          else ctx.hide(line.from, line.from + prefix)
+        }
       },
     }
   },
@@ -52,6 +61,7 @@ export const HorizontalRule: Extension<BlockOptions> = Extension.create<BlockOpt
     })
     return {
       HorizontalRule: ctx => {
+        ctx.lines(ctx.from, ctx.from, { class: 'folio-hr-line' })
         if (!ctx.lineTouched(ctx.from)) ctx.replace(ctx.from, ctx.to, widget)
       },
     }

@@ -1,16 +1,9 @@
 import { indentLess, indentMore } from '@codemirror/commands'
 import { deleteMarkupBackward, insertNewlineContinueMarkup } from '@codemirror/lang-markdown'
-import { type EditorView, WidgetType } from '@codemirror/view'
-import type { HTMLAttributes } from '../editor/types.ts'
+import type { EditorView } from '@codemirror/view'
 import { Extension } from '../extension/extension.ts'
-import { ancestorAt, childrenNamed } from '../helpers/syntax.ts'
+import { ancestorAt } from '../helpers/syntax.ts'
 import { linePrefix, setLinePrefix } from '../helpers/text-commands.ts'
-import { mergeAttributes } from '../preview/preview-context.ts'
-import { SpanWidget } from '../preview/span-widget.ts'
-
-export interface ListOptions {
-  readonly HTMLAttributes: HTMLAttributes
-}
 
 declare module '@folio-editor/core' {
   interface Commands<ReturnType> {
@@ -24,31 +17,9 @@ declare module '@folio-editor/core' {
   }
 }
 
-/** `- item` and `* item`. The marker draws as a bullet unless the cursor is on its line. Mod-Shift-8. */
-export const BulletList: Extension<ListOptions> = Extension.create<ListOptions>({
+/** `- item` and `* item`. Mod-Shift-8. Its look comes from `ListItem`. */
+export const BulletList: Extension = Extension.create({
   name: 'bulletList',
-  addOptions: () => ({ HTMLAttributes: {} }),
-  addPreview() {
-    const bullet = new SpanWidget({
-      ...mergeAttributes({ class: 'folio-bullet' }, this.options.HTMLAttributes),
-      'aria-hidden': 'true',
-    })
-    return {
-      ListMark: ctx => {
-        const item = ctx.node.parent
-        const list = item?.parent
-        if (!item || !list) return
-        if (list.name === 'OrderedList') {
-          ctx.mark(ctx.from, ctx.to, { class: 'folio-list-number' })
-          return
-        }
-        const task = childrenNamed(item, 'Task').length > 0
-        if (ctx.lineTouched(ctx.from)) ctx.mark(ctx.from, ctx.to, { class: 'folio-syntax' })
-        else if (task) ctx.hide(ctx.from, ctx.to, true)
-        else ctx.replace(ctx.from, ctx.to, bullet)
-      },
-    }
-  },
   addIsActive: () => ({
     bulletList: ({ editor }) =>
       /^[-*+] (?!\[)/.test(linePrefix(editor.state.doc.lineAt(editor.state.selection.main.head).text)),
@@ -58,9 +29,8 @@ export const BulletList: Extension<ListOptions> = Extension.create<ListOptions>(
 })
 
 /** `1. item`. Mod-Shift-7. */
-export const OrderedList: Extension<ListOptions> = Extension.create<ListOptions>({
+export const OrderedList: Extension = Extension.create({
   name: 'orderedList',
-  addOptions: () => ({ HTMLAttributes: {} }),
   addIsActive: () => ({
     orderedList: ({ editor }) =>
       /^\d+[.)] $/.test(linePrefix(editor.state.doc.lineAt(editor.state.selection.main.head).text)),
@@ -69,61 +39,9 @@ export const OrderedList: Extension<ListOptions> = Extension.create<ListOptions>
   addKeyboardShortcuts: () => ({ 'Mod-Shift-7': ({ editor }) => editor.commands.toggleOrderedList() }),
 })
 
-class CheckboxWidget extends WidgetType {
-  readonly checked: boolean
-  readonly attributes: HTMLAttributes
-  constructor(checked: boolean, attributes: HTMLAttributes) {
-    super()
-    this.checked = checked
-    this.attributes = attributes
-  }
-  override eq(other: CheckboxWidget): boolean {
-    return other.checked === this.checked && other.attributes === this.attributes
-  }
-  toDOM(view: EditorView): HTMLElement {
-    const wrap = document.createElement('span')
-    for (const [k, v] of Object.entries(this.attributes)) wrap.setAttribute(k, v)
-    const box = document.createElement('input')
-    box.type = 'checkbox'
-    box.checked = this.checked
-    box.setAttribute('aria-label', this.checked ? 'Completed task' : 'Task')
-    box.addEventListener('mousedown', event => {
-      event.preventDefault()
-      // The widget replaces `[ ]`, so its position is the `[`.
-      const pos = view.posAtDOM(wrap)
-      view.dispatch({
-        changes: { from: pos + 1, to: pos + 2, insert: this.checked ? ' ' : 'x' },
-        userEvent: 'input.toggle',
-      })
-    })
-    wrap.append(box)
-    return wrap
-  }
-  // Clicks on the checkbox reach the editor, which keeps focus and selection where they were.
-  override ignoreEvent(): boolean {
-    return false
-  }
-}
-
-/** `- [ ] task` (GFM). Clicking the checkbox writes `[x]`. Mod-Shift-9; Mod-Enter checks the task. */
-export const TaskList: Extension<ListOptions> = Extension.create<ListOptions>({
+/** `- [ ] task` (GFM). Mod-Shift-9; Mod-Enter checks the task. Its checkbox comes from `ListItem`. */
+export const TaskList: Extension = Extension.create({
   name: 'taskList',
-  addOptions: () => ({ HTMLAttributes: {} }),
-  addPreview() {
-    const attrs = mergeAttributes({ class: 'folio-task-checkbox' }, this.options.HTMLAttributes)
-    const checked = new CheckboxWidget(true, attrs)
-    const unchecked = new CheckboxWidget(false, attrs)
-    return {
-      TaskMarker: ctx => {
-        const done = /x/i.test(ctx.text)
-        if (!ctx.touched) ctx.replace(ctx.from, ctx.to, done ? checked : unchecked)
-        if (done) {
-          const end = ctx.state.doc.lineAt(ctx.from).to
-          ctx.mark(ctx.to, end, { class: 'folio-task-done' })
-        }
-      },
-    }
-  },
   addIsActive: () => ({
     taskList: ({ editor }) =>
       /^[-*+] \[[ x]\] $/i.test(linePrefix(editor.state.doc.lineAt(editor.state.selection.main.head).text)),

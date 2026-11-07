@@ -1,7 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "paths": { "@folio-editor/core": ["./src/index.ts"] }
+    "paths": {
+      "@folio-editor/core": ["./src/index.ts"],
+      "@folio-editor/core/style.css": ["./src/style.css"]
+    }
   },
   "include": ["src", "test"]
 }

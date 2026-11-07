@@ -24,21 +24,56 @@ declare module '@folio-editor/core' {
   }
 }
 
-class LanguageLabel extends WidgetType {
+/** The fence line's pill: the language, and a button that copies the code. */
+class FencePill extends WidgetType {
   readonly language: string
-  constructor(language: string) {
+  readonly code: string
+  constructor(language: string, code: string) {
     super()
     this.language = language
+    this.code = code
   }
-  override eq(other: LanguageLabel): boolean {
-    return other.language === this.language
+  override eq(other: FencePill): boolean {
+    return other.language === this.language && other.code === this.code
   }
   toDOM(): HTMLElement {
-    const el = document.createElement('span')
-    el.className = 'folio-codeblock-language'
-    el.textContent = this.language
-    return el
+    const pill = document.createElement('span')
+    pill.className = 'folio-codeblock-pill'
+    const copy = document.createElement('button')
+    copy.type = 'button'
+    copy.className = 'folio-codeblock-copy'
+    copy.textContent = 'Copy'
+    copy.setAttribute('aria-label', 'Copy code')
+    copy.addEventListener('mousedown', event => {
+      event.preventDefault()
+      void navigator.clipboard.writeText(this.code).then(() => {
+        copy.textContent = 'Copied'
+        copy.dataset['state'] = 'done'
+      })
+    })
+    pill.append(copy)
+    // The language sits at the edge; the copy button, shown on hover, sits before it.
+    if (this.language !== '') {
+      const language = document.createElement('span')
+      language.className = 'folio-codeblock-language'
+      language.textContent = this.language
+      pill.append(language)
+    }
+    return pill
   }
+  // The copy button handles its own clicks; the editor leaves them alone.
+  override ignoreEvent(): boolean {
+    return true
+  }
+}
+
+/** The classes of line `n` of a block whose fences are lines `first` and, when `closed`, `last`. */
+const lineClass = (n: number, first: number, last: number, closed: boolean): string => {
+  const classes = ['folio-codeblock']
+  if (n === first) classes.push('folio-codeblock-start', 'folio-codeblock-fence')
+  if (n === last) classes.push('folio-codeblock-end')
+  if (closed && n === last) classes.push('folio-codeblock-fence')
+  return classes.join(' ')
 }
 
 /** Fenced code blocks. The fences hide until the cursor enters the block. Mod-Alt-C. */
@@ -58,21 +93,24 @@ export const CodeBlock: Extension<CodeBlockOptions> = Extension.create<CodeBlock
         const doc = ctx.state.doc
         const first = doc.lineAt(ctx.from)
         const last = doc.lineAt(ctx.to)
+        // An unclosed fence runs to the end of the document and has no closing fence line.
+        const closed = ctx.children('CodeMark').length > 1 && last.number > first.number
         for (let n = first.number; n <= last.number; n++) {
-          const line = doc.line(n)
-          const classes = ['folio-codeblock']
-          if (n === first.number) classes.push('folio-codeblock-start')
-          if (n === last.number) classes.push('folio-codeblock-end')
-          ctx.lines(line.from, line.from, mergeAttributes({ class: classes.join(' ') }, base))
+          ctx.lines(
+            doc.line(n).from,
+            doc.line(n).from,
+            mergeAttributes({ class: lineClass(n, first.number, last.number, closed) }, base),
+          )
         }
         if (ctx.touched) {
           for (const mark of ctx.children('CodeMark')) ctx.mark(mark.from, mark.to, { class: 'folio-syntax' })
           return
         }
         const info = ctx.children('CodeInfo')[0]
-        ctx.replace(first.from, first.to, new LanguageLabel(info ? ctx.sliceDoc(info.from, info.to) : ''))
-        // An unclosed fence runs to the end of the document and has no closing line to hide.
-        if (ctx.children('CodeMark').length > 1 && last.number > first.number) ctx.hide(last.from, last.to)
+        const codeEnd = closed ? last.from - 1 : last.to
+        const code = first.to < codeEnd ? ctx.sliceDoc(first.to + 1, codeEnd) : ''
+        ctx.replace(first.from, first.to, new FencePill(info ? ctx.sliceDoc(info.from, info.to) : '', code))
+        if (closed) ctx.hide(last.from, last.to)
       },
     }
   },

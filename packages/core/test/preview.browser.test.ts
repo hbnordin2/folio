@@ -70,8 +70,9 @@ describe('lists and tasks', () => {
 describe('callouts', () => {
   it('draws the callout head and hides every > while the cursor is elsewhere', () => {
     const editor = makeEditor('> [!tip] Title\n> body\n> more')
-    // The head widget draws the type's icon before the title.
-    expect(visibleText(editor)).toBe('💡Title\nbody\nmore')
+    expect(visibleText(editor)).toBe('Title\nbody\nmore')
+    // The head draws the type's icon as an SVG before the title.
+    expect(editor.view.contentDOM.querySelector(':scope .folio-callout-head svg.folio-callout-icon')).not.toBeNull()
     expect(editor.view.contentDOM.querySelector('.folio-callout-tip')).not.toBeNull()
   })
 
@@ -87,10 +88,13 @@ describe('callouts', () => {
 })
 
 describe('code blocks', () => {
-  it('replaces the opening fence with its language and hides the closing fence', () => {
+  it('replaces the opening fence with its language and a copy button, and hides the closing fence', () => {
     const editor = makeEditor('```ts\nlet a = 1\n```')
     expect(editor.view.contentDOM.querySelector('.folio-codeblock-language')?.textContent).toBe('ts')
-    expect(visibleText(editor)).toBe('ts\nlet a = 1\n')
+    expect(visibleText(editor)).toBe('Copyts\nlet a = 1\n')
+    expect(editor.view.contentDOM.querySelector(':scope .folio-codeblock-copy')?.getAttribute('aria-label')).toBe(
+      'Copy code',
+    )
   })
 })
 

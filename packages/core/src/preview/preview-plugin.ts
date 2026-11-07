@@ -2,6 +2,7 @@ import { syntaxTree } from '@codemirror/language'
 import type { EditorState, Extension, Range } from '@codemirror/state'
 import { StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
+import type { SyntaxNode } from '@lezer/common'
 import { focusState } from './focus-state.ts'
 import { PreviewContext, type PreviewHandler, type PreviewHandlers } from './preview-context.ts'
 
@@ -50,6 +51,40 @@ const collect = (
   })
 }
 
+/** Blocks whose blank lines are content, not spacing between blocks. */
+const KEEPS_BLANK_LINES = /^(?:FencedCode|CodeBlock|BlockMath|HTMLBlock|Table|CommentBlock)$/
+
+const gapLine = Decoration.line({ class: 'folio-gap' })
+
+const insideBlankKeepingBlock = (state: EditorState, pos: number): boolean => {
+  for (let n: SyntaxNode | null = syntaxTree(state).resolveInner(pos, 1); n; n = n.parent) {
+    if (KEEPS_BLANK_LINES.test(n.name)) return true
+  }
+  return false
+}
+
+/**
+ * A blank line between blocks draws as a short gap (`folio-gap`), so spacing comes from the
+ * stylesheet rather than from how many blank lines the author typed. The blank line holding the
+ * cursor keeps its full height, so there is room to type on it.
+ */
+const addGaps = (
+  state: EditorState,
+  range: { readonly from: number; readonly to: number },
+  out: Range<Decoration>[],
+): void => {
+  if (state.doc.lines === 1) return
+  const focused = state.field(focusState, false) === true
+  const cursorLines = new Set(focused ? state.selection.ranges.map(r => state.doc.lineAt(r.head).number) : [])
+  for (let pos = range.from; pos <= range.to; ) {
+    const line = state.doc.lineAt(pos)
+    if (line.text.trim() === '' && !cursorLines.has(line.number) && !insideBlankKeepingBlock(state, line.from)) {
+      out.push(gapLine.range(line.from))
+    }
+    pos = line.to + 1
+  }
+}
+
 const treeOrFocusChanged = (update: { state: EditorState; startState: EditorState }): boolean =>
   syntaxTree(update.state) !== syntaxTree(update.startState) ||
   update.state.field(focusState, false) !== update.startState.field(focusState, false)
@@ -62,7 +97,10 @@ const treeOrFocusChanged = (update: { state: EditorState; startState: EditorStat
 export const previewEngine = (resolved: ResolvedPreview): Extension[] => {
   const buildInline = (view: EditorView): DecorationSet => {
     const out: Range<Decoration>[] = []
-    for (const range of view.visibleRanges) collect(view.state, resolved.inline, range, out)
+    for (const range of view.visibleRanges) {
+      collect(view.state, resolved.inline, range, out)
+      addGaps(view.state, range, out)
+    }
     return Decoration.set(out, true)
   }
 

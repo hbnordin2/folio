@@ -56,6 +56,8 @@ export default defineConfig({
             headless: true,
             provider: playwright(),
             instances: [{ browser: 'chromium' }],
+            // A desktop viewport, so layout and screenshot tests see the editor at full width.
+            viewport: { width: 1280, height: 900 },
             screenshotFailures: false,
           },
         },
