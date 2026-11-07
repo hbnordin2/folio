@@ -1,0 +1,232 @@
+/* Tokens from TipTap demos/setup/style.scss (MIT) */
+:root {
+  --white: #fff;
+  --black: #2e2b29;
+  --gray-1: rgba(61, 37, 20, 0.05);
+  --gray-2: rgba(61, 37, 20, 0.08);
+  --gray-3: rgba(61, 37, 20, 0.12);
+  --gray-4: rgba(53, 38, 28, 0.3);
+  --gray-5: rgba(28, 25, 23, 0.6);
+  --purple: #6a00f5;
+  --purple-light: rgba(88, 5, 255, 0.05);
+  --yellow: rgba(250, 204, 21, 0.4);
+  --red: #ff5c33;
+  --red-light: #ffebe5;
+  --shadow: 0px 12px 33px 0px rgba(0, 0, 0, 0.06), 0px 3.618px 9.949px 0px rgba(0, 0, 0, 0.04);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background: var(--white);
+  color: var(--black);
+}
+
+.chrome {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--gray-2);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  font-size: 0.85rem;
+}
+
+.toolbar .brand {
+  font-weight: 700;
+  margin-right: auto;
+}
+
+.toolbar .brand span {
+  font-weight: 400;
+  color: var(--gray-5);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 0.15rem;
+  border-radius: 0.6rem;
+  background: var(--gray-2);
+}
+
+.toolbar button {
+  font: inherit;
+  border: none;
+  background: transparent;
+  color: var(--black);
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.45rem;
+  cursor: pointer;
+}
+
+.toolbar button:hover {
+  background: var(--gray-3);
+}
+
+.segmented button.is-active,
+.toolbar > button.is-active {
+  background: var(--white);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body.show-raw .layout {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+#raw {
+  margin: 0;
+  padding: 3rem 1.5rem;
+  border-left: 1px solid var(--gray-2);
+  background: var(--gray-1);
+  font: 0.8rem/1.6 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--gray-5);
+  position: sticky;
+  top: var(--chrome-h, 5.5rem);
+  height: calc(100vh - var(--chrome-h, 5.5rem));
+  overflow: auto;
+}
+
+@media (max-width: 720px) {
+  body.show-raw .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #raw {
+    position: static;
+    height: auto;
+    border-left: none;
+    border-top: 1px solid var(--gray-2);
+  }
+}
+
+/* ---------- Fixed editor toolbar (TipTap Simple Editor look) ---------- */
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.3rem 1rem;
+  border-top: 1px solid var(--gray-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  font-size: 0.85rem;
+}
+.editor-toolbar::-webkit-scrollbar {
+  display: none;
+}
+.tb-btn {
+  font: inherit;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--black);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+.tb-btn:hover:not(:disabled) {
+  background: var(--gray-2);
+}
+.tb-btn.is-active {
+  background: var(--gray-3);
+  color: var(--purple);
+}
+.tb-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.tb-btn.is-bold { font-weight: 700; }
+.tb-btn.is-italic { font-style: italic; font-family: Georgia, serif; }
+.tb-btn.is-strike { text-decoration: line-through; }
+.tb-btn.is-mono { font-family: ui-monospace, Menlo, monospace; font-size: 0.75rem; }
+.tb-btn.is-highlight { box-shadow: inset 0 -0.45em 0 var(--yellow); border-radius: 0.5rem; }
+.tb-sep {
+  width: 1px;
+  height: 1.25rem;
+  margin: 0 0.25rem;
+  background: var(--gray-3);
+  flex-shrink: 0;
+}
+.tb-spacer { flex: 1; }
+.tb-count {
+  color: var(--gray-5);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  padding-left: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.tb-menu { position: relative; flex-shrink: 0; }
+.tb-trigger { min-width: 3rem; font-weight: 600; }
+.tb-caret { font-size: 0.65rem; color: var(--gray-5); }
+.tb-dropdown {
+  display: none;
+  position: fixed;
+  margin-top: 0.25rem;
+  min-width: 12rem;
+  padding: 0.375rem;
+  background: var(--white);
+  border: 1px solid var(--gray-1);
+  border-radius: 0.7rem;
+  box-shadow: var(--shadow);
+  z-index: 20;
+}
+.tb-menu.is-open .tb-dropdown { display: block; }
+.tb-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.4rem 0.5rem;
+  border: none;
+  background: transparent;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  color: var(--black);
+  text-align: left;
+}
+.tb-option:hover { background: var(--gray-2); }
+.tb-option.is-active { color: var(--purple); font-weight: 600; }
+.tb-option kbd {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.7rem;
+  color: var(--gray-4);
+}
+
+body.is-dragging-block, body.is-dragging-block * {
+  cursor: grabbing !important;
+  user-select: none;
+}
