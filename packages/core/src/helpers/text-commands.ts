@@ -1,4 +1,4 @@
-import { EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state'
+import { type ChangeSpec, EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state'
 import type { CommandProps } from '../editor/types.ts'
 
 /**
@@ -136,4 +136,74 @@ export const insertBlockSpec = (
 export const insertBlock = (props: CommandProps, block: string, cursorOffset?: number): boolean => {
   props.dispatch?.(insertBlockSpec(props.state, block, cursorOffset))
   return true
+}
+
+/** The selected lines, first to last. */
+const selectedLines = (state: EditorState): { from: number; to: number; text: string }[] => {
+  const sel = state.selection.main
+  const first = state.doc.lineAt(sel.from).number
+  const last = state.doc.lineAt(sel.to).number
+  return Array.from({ length: last - first + 1 }, (_, i) => state.doc.line(first + i))
+}
+
+/**
+ * Add `prefix` to the start of every selected line that lacks it, keeping any marker already
+ * there, so blocks nest. When every non-blank selected line has it, remove it instead.
+ */
+export const togglePrefixSpec = (state: EditorState, prefix: string): TransactionSpec => {
+  const lines = selectedLines(state)
+  const nonBlank = lines.filter(l => l.text.trim() !== '' || lines.length === 1)
+  const bare = prefix.trimEnd()
+  const has = (text: string): boolean => text.startsWith(prefix) || (bare !== '' && text.trimEnd() === bare)
+  const remove = nonBlank.every(l => has(l.text))
+  const changes = nonBlank.flatMap((l): ChangeSpec[] => {
+    if (remove) return [{ from: l.from, to: l.from + Math.min(prefix.length, l.text.length) }]
+    return has(l.text) ? [] : [{ from: l.from, insert: prefix }]
+  })
+  const changeSet = state.changes(changes)
+  const { anchor, head } = state.selection.main
+  const forward = anchor <= head
+  // A range grows to cover the markers of its lines, as `setLinePrefixSpec` does.
+  return {
+    changes: changeSet,
+    selection: EditorSelection.range(
+      changeSet.mapPos(anchor, forward ? -1 : 1),
+      changeSet.mapPos(head, forward ? 1 : -1),
+    ),
+    scrollIntoView: true,
+    userEvent: 'input.format',
+  }
+}
+
+export const togglePrefix = (props: CommandProps, prefix: string): boolean => {
+  props.dispatch?.(togglePrefixSpec(props.state, prefix))
+  return true
+}
+
+/**
+ * Put `open` on a line before the selected lines and `close` on a line after them, as for a fenced
+ * container.
+ */
+export const wrapLinesSpec = (state: EditorState, open: string, close: string): TransactionSpec => {
+  const lines = selectedLines(state)
+  const first = lines[0]
+  const last = lines.at(-1)
+  if (!first || !last) return {}
+  return {
+    changes: [
+      { from: first.from, insert: `${open}\n` },
+      { from: last.to, insert: `\n${close}` },
+    ],
+    scrollIntoView: true,
+    userEvent: 'input.format',
+  }
+}
+
+/** Remove the lines at `openFrom` and, when given, `closeFrom`: a container's fence lines. */
+export const unwrapLinesSpec = (state: EditorState, openFrom: number, closeFrom: number | null): TransactionSpec => {
+  const open = state.doc.lineAt(openFrom)
+  const close = closeFrom === null ? null : state.doc.lineAt(closeFrom)
+  const changes = [{ from: open.from, to: Math.min(open.to + 1, state.doc.length) }]
+  if (close && close.number !== open.number) changes.push({ from: Math.max(close.from - 1, 0), to: close.to })
+  return { changes, scrollIntoView: true, userEvent: 'input.format' }
 }

@@ -40,3 +40,19 @@ export function indexIn(editor: Editor, text: string, offset = 0): number {
 export const mod: { metaKey: true } | { ctrlKey: true } = /Mac|iP(?:hone|ad)/.test(navigator.platform)
   ? { metaKey: true }
   : { ctrlKey: true }
+
+/** Press a CodeMirror key name such as `Mod-Shift-x` on the editor. */
+export const press = (target: HTMLElement, shortcut: string): void => {
+  const parts = shortcut.split('-')
+  const key = parts.at(-1) ?? ''
+  target.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key,
+      ...(parts.includes('Mod') && mod),
+      shiftKey: parts.includes('Shift'),
+      altKey: parts.includes('Alt'),
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+}

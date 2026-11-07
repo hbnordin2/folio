@@ -1,5 +1,7 @@
+import { Node } from '../definition/node.ts'
 import type { HTMLAttributes } from '../editor/types.ts'
-import { Extension, type ExtensionMeta, type KeyboardShortcut } from '../extension/extension.ts'
+import type { Extension, ExtensionMeta, KeyboardShortcut } from '../extension/extension.ts'
+import type { Field } from '../extension/fields.ts'
 import { linePrefix, setLinePrefix } from '../helpers/text-commands.ts'
 import { mergeAttributes, type PreviewContext, type PreviewHandlers } from '../preview/preview-context.ts'
 
@@ -34,9 +36,39 @@ const PARAGRAPH_SHORTCUT = 'Mod-Alt-0'
 
 const LEVELS: readonly HeadingLevel[] = Object.values(HEADING_LEVELS)
 
+const isLevel = (value: unknown): value is HeadingLevel => LEVELS.some(level => level === value)
+
+/**
+ * A heading's level, from its node name. Writing it rewrites an ATX heading's `#` run, or a setext
+ * heading's underline when the level is 1 (`=`) or 2 (`-`).
+ */
+const levelField: Field = {
+  read: ({ node }) => Number(node.name.at(-1)),
+  write: ({ node, state }, value) => {
+    if (!isLevel(value)) return null
+    const marks = node.getChildren('HeaderMark')
+    if (node.name.startsWith('ATX')) {
+      const open = marks[0]
+      return open && open.from === node.from ? [{ from: open.from, to: open.to, insert: '#'.repeat(value) }] : null
+    }
+    const underline = marks[0]
+    if (!underline || value > HEADING_LEVELS.h2) return null
+    const char = value === HEADING_LEVELS.h1 ? '=' : '-'
+    return [
+      {
+        from: underline.from,
+        to: underline.to,
+        insert: char.repeat(state.sliceDoc(underline.from, underline.to).length),
+      },
+    ]
+  },
+}
+
 /** `# Heading` (ATX) and underlined (setext) headings. Mod-Alt-1…6; Mod-Alt-0 for text. */
-export const Heading: Extension<HeadingOptions> = Extension.create<HeadingOptions>({
+export const Heading: Extension<HeadingOptions> = Node.create<HeadingOptions>({
   name: 'heading',
+  syntax: { node: /^(?:ATX|Setext)Heading[1-6]$/ },
+  fields: { level: levelField },
   addOptions: () => ({ levels: LEVELS, HTMLAttributes: {} }),
   addPreview() {
     const handlers: Record<string, PreviewHandlers[string]> = {}
@@ -70,12 +102,6 @@ export const Heading: Extension<HeadingOptions> = Extension.create<HeadingOption
     return handlers
   },
   addIsActive: () => ({
-    heading: ({ editor, attributes }) => {
-      const prefix = linePrefix(editor.state.doc.lineAt(editor.state.selection.main.head).text)
-      const level = /^(#{1,6}) $/.exec(prefix)?.[1]?.length
-      if (level === undefined) return false
-      return attributes['level'] === undefined || attributes['level'] === level
-    },
     paragraph: ({ editor }) => linePrefix(editor.state.doc.lineAt(editor.state.selection.main.head).text) === '',
   }),
   addCommands: () => ({

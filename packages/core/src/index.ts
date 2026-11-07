@@ -1,3 +1,19 @@
+export type { DefinitionKeys, DefinitionOptions } from './definition/common.ts'
+export { delimiterSyntax } from './definition/delimiter-syntax.ts'
+export { fenceSyntax } from './definition/fence-syntax.ts'
+export type { MarkConfig, MarkSyntax } from './definition/mark.ts'
+export { Mark } from './definition/mark.ts'
+export type {
+  BoundSyntax,
+  FenceSyntax,
+  NodeConfig,
+  NodeSyntax,
+  PatternSyntax,
+  PrefixSyntax,
+} from './definition/node.ts'
+export { Node } from './definition/node.ts'
+export { patternSyntax } from './definition/pattern-syntax.ts'
+export { prefixSyntax } from './definition/prefix-syntax.ts'
 export { Editor } from './editor/editor.ts'
 export type {
   CanCommands,
@@ -23,6 +39,8 @@ export type {
   OptionsContext,
 } from './extension/extension.ts'
 export { Extension } from './extension/extension.ts'
+export type { Field, FieldNode, Fields, FieldValue, PatternSource, SyntaxNodeSpec } from './extension/fields.ts'
+export { childText, groupField } from './extension/fields.ts'
 export type { BlockOptions, RawHtmlOptions } from './extensions/blocks.ts'
 export { Blockquote, Escape, HorizontalRule, RawHtml } from './extensions/blocks.ts'
 export type { CalloutOptions } from './extensions/callout.ts'
@@ -67,6 +85,8 @@ export {
   linePrefix,
   setLinePrefix,
   setLinePrefixSpec,
+  togglePrefix,
+  togglePrefixSpec,
   toggleWrap,
   toggleWrapSpec,
 } from './helpers/text-commands.ts'

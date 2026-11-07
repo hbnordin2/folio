@@ -1,5 +1,6 @@
 import type { EditorState, Transaction, TransactionSpec } from '@codemirror/state'
 import type { AnyExtension } from '../extension/extension.ts'
+import type { Fields } from '../extension/fields.ts'
 import type { Editor } from './editor.ts'
 
 /** Where `focus()` and `autofocus` put the cursor. */
@@ -49,6 +50,12 @@ export interface Commands<ReturnType = unknown> {
     insertMarkdown: (markdown: string) => ReturnType
     /** Select the whole document. */
     selectAll: () => ReturnType
+    /**
+     * Give the `name` node at the selection these field values, such as `{ level: 3 }` for a
+     * heading. Only the text holding each field changes. False when there is no such node, or a
+     * field cannot be written.
+     */
+    updateAttributes: (name: string, fields: Fields) => ReturnType
   }
 }
 

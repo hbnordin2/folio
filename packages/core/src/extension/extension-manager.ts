@@ -15,6 +15,7 @@ import type {
   LifecycleHook,
   OptionsContext,
 } from './extension.ts'
+import type { SyntaxNodeSpec } from './fields.ts'
 
 const optionsContext = (ext: AnyExtension): OptionsContext<unknown> => ({ name: ext.name, options: ext.options })
 
@@ -25,6 +26,7 @@ const CREATION_ONLY = [
   'addPreview',
   'addCommands',
   'addIsActive',
+  'addSyntaxNodes',
   'addCodeLanguages',
   'addExtensions',
   'pasteHTML',
@@ -46,6 +48,8 @@ const flatten = (list: readonly AnyExtension[]): AnyExtension[] =>
  */
 export class ExtensionManager {
   readonly #editor: Editor
+  // Syntax nodes are fixed when the editor is created, and `isActive` reads them on every render.
+  #syntaxNodes: Map<string, SyntaxNodeSpec> | undefined = undefined
   readonly extensions: readonly AnyExtension[]
   readonly storage: Record<string, unknown> = {}
 
@@ -115,6 +119,18 @@ export class ExtensionManager {
     return this.extensions.map(ext => {
       return ext.field('addPreview')?.(optionsContext(ext)) ?? {}
     })
+  }
+
+  /** Every feature's syntax node; the highest-priority extension that names a feature wins. */
+  get syntaxNodes(): Map<string, SyntaxNodeSpec> {
+    if (this.#syntaxNodes) return this.#syntaxNodes
+    const out = new Map<string, SyntaxNodeSpec>()
+    for (const ext of this.extensions) {
+      const specs = ext.field('addSyntaxNodes')?.(optionsContext(ext)) ?? {}
+      for (const [name, spec] of Object.entries(specs)) if (!out.has(name)) out.set(name, spec)
+    }
+    this.#syntaxNodes = out
+    return out
   }
 
   get isActive(): Map<string, IsActiveCheck> {

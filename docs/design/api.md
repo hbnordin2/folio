@@ -160,13 +160,84 @@ Highlight.extend({ addKeyboardShortcuts: () => ({ 'Mod-h': ({ editor }) => edito
 | `addExtensions` | Bundle other extensions (StarterKit uses this) | the same |
 | `addMarkdownSyntax` | Lezer Markdown extensions this feature needs | the schema (`addNodes`/`parseHTML`) |
 | `addPreview` | How each syntax node looks in live mode (below) | `renderHTML`, `addNodeView`, `addMarkView` |
-| `addIsActive` | Answers `editor.isActive(name, attributes)` | `isActive` |
+| `addSyntaxNodes` | The syntax node each feature is, with its fields | the schema's attributes |
+| `addIsActive` | Answers `editor.isActive(name, attributes)`, where fields do not | `isActive` |
 | `addCommands`, `addKeyboardShortcuts` | Behaviour | the same |
 | `addCodeLanguages` | Languages for highlighting inside fenced code | `CodeBlockLowlight` |
 | `pasteHTML` | Converts pasted HTML to Markdown | `transformPastedHTML` |
 | `addMeta` | How each feature presents itself in a UI: `{ label, icon?, shortcut?, group? }`, read with `editor.getMeta(name)` | none; TipTap's UI kit hard-codes these |
 | `addCodeMirrorExtensions` | Raw CodeMirror extensions, the escape hatch | `addProseMirrorPlugins` |
 | `onCreate`, `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`, `onDestroy` | Lifecycle, with `this.editor`, `this.options`, `this.storage` | the same |
+
+### Defining syntax: `Mark` and `Node`
+
+Most features are a piece of syntax plus the usual parts: a parser, a look, `isActive`, a command, a
+shortcut and metadata. `Mark.create` and `Node.create` generate all of them from a declaration, and
+return an ordinary `Extension`, so `configure`, `extend` and `priority` work, and any key you write
+replaces the part it would generate.
+
+```ts
+import { Mark, Node } from '@folio-editor/core'
+
+// An inline mark between delimiters, with GFM's flanking rules.
+export const Superscript = Mark.create({
+  name: 'superscript',
+  syntax: { delimiter: '^' },        // parser, preview (class folio-superscript), isActive, toggleSuperscript()
+  shortcut: 'Mod-.',                 // the keymap and the metadata share it
+  meta: { label: 'Superscript', icon: 'superscript' },
+})
+
+// An inline atom. Named groups are fields.
+export const WikiLink = Node.create({
+  name: 'wikiLink',
+  syntax: { pattern: /\[\[(?<target>[^\]|]+)(?:\|(?<label>[^\]]+))?\]\]/ },
+})
+
+// A block whose lines start with a marker; it nests like a quote. Generates toggleAside().
+export const Aside = Node.create({ name: 'aside', syntax: { prefix: '%% ' } })
+
+// A container between fences. The body is ordinary Markdown and stays editable. Close it with a
+// fence at least as long as the opening, so `::::` can hold `:::`. Generates toggleDetails().
+export const Details = Node.create({
+  name: 'details',
+  syntax: { fence: ':::', info: /details(?:\s+(?<summary>.*))?/ },
+})
+```
+
+A Folio `Node` is a kind of Markdown syntax, not a schema node: it has no content model, and any
+text is still a valid document. Declare the generated commands for TypeScript as with any
+extension (`interface Commands { superscript: { toggleSuperscript: () => ReturnType } }`).
+
+`syntax: { node }` gives a node the grammar already parses a name and fields, with no parser or
+look generated; the built-in heading, link, image, code block and callout are written that way. A
+mark can bind the same way, as bold does with `{ delimiter: '**', node: 'StrongEmphasis', markNode:
+'EmphasisMark' }`. Raw `addMarkdownSyntax` and `addPreview` remain for anything the kinds above do
+not cover.
+
+### Fields: TipTap's attributes, read from the Markdown
+
+A field is a value held in the text, such as a heading's level or a link's URL.
+
+```ts
+editor.getAttributes('link')                         // { href, title, text } at the selection
+editor.isActive('heading', { level: 2 })             // compares fields, as TipTap does
+editor.commands.updateAttributes('link', { href })   // rewrites only the URL, as one undo step
+```
+
+| Feature | Fields |
+|---|---|
+| `heading` | `level` |
+| `link` | `href`, `title`, `text` |
+| `image` | `src`, `alt`, `title` |
+| `codeBlock` | `language` |
+| `callout` | `type`, `folded`, `title` |
+| a pattern or fence node | the named groups of its pattern or `info` |
+
+A definition adds its own with `fields`, built from `childText(name)`, `textBetween(name)`,
+`groupField(pattern, group)`, or any `{ read, write }`. `write` returns the edits for one field;
+`updateAttributes` returns false, changing nothing, when a field cannot be written, such as an
+optional group that is absent. Fields live in the `addSyntaxNodes` key, which a hand-written
+extension can use too.
 
 ### Preview handlers: Folio's node views
 
@@ -278,7 +349,7 @@ function BoldButton() {
 | TipTap | Folio | Why |
 |---|---|---|
 | `getJSON()`, `getHTML()`, `setContent(json)` | `getMarkdown()`, `setMarkdown(md)` | The Markdown is the only document |
-| Schema: `Node.create`, `Mark.create` | `Extension.create` with `markdown.parser` and `preview` | Syntax comes from the Markdown grammar, not a schema |
+| Schema: `Node.create`, `Mark.create` with a content model | `Node.create`, `Mark.create` declaring Markdown syntax | Syntax comes from the Markdown grammar, not a schema |
 | Underline, colour, font, alignment, merged cells | Not available | They have no Markdown form; see `docs/tiptap-markdown-audit.md` |
 | `addNodeView` (a DOM node owns the content) | Preview handlers decorate text that stays editable | The text stays the source of truth |
 | Content can be invalid for the schema | Any string is a valid document | Markdown has no invalid input |

@@ -6,6 +6,7 @@ import {
   Transaction,
   type TransactionSpec,
 } from '@codemirror/state'
+import { updateFieldsSpec } from '../extension/fields.ts'
 import type { Editor } from './editor.ts'
 import type {
   CanCommands,
@@ -200,6 +201,15 @@ export const coreCommands: Partial<RawCommands> = {
     markdown =>
     ({ state, dispatch }) => {
       dispatch?.({ ...state.replaceSelection(markdown), scrollIntoView: true, userEvent: 'input' })
+      return true
+    },
+  updateAttributes:
+    (name, fields) =>
+    ({ editor, state, dispatch }) => {
+      const spec = editor.extensionManager.syntaxNodes.get(name)
+      const update = spec && updateFieldsSpec(state, spec, fields)
+      if (!update) return false
+      dispatch?.(update)
       return true
     },
   selectAll:

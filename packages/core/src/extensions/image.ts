@@ -1,6 +1,8 @@
 import { WidgetType } from '@codemirror/view'
+import { Node } from '../definition/node.ts'
 import type { HTMLAttributes } from '../editor/types.ts'
-import { Extension } from '../extension/extension.ts'
+import type { Extension } from '../extension/extension.ts'
+import { childText, textBetween } from '../extension/fields.ts'
 import { insertBlock } from '../helpers/text-commands.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
 
@@ -75,8 +77,10 @@ class MediaWidget extends WidgetType {
 const escapeQuotes = (text: string): string => text.split('"').join(String.raw`\"`)
 
 /** `![alt](src "title")`, shown as the image or embed unless the cursor touches it. */
-export const Image: Extension<ImageOptions> = Extension.create<ImageOptions>({
+export const Image: Extension<ImageOptions> = Node.create<ImageOptions>({
   name: 'image',
+  syntax: { node: 'Image' },
+  fields: { src: childText('URL'), alt: textBetween('LinkMark'), title: childText('LinkTitle', { quoted: true }) },
   addMeta: () => ({ image: { label: 'Image', icon: 'image', group: 'Insert' } }),
   addOptions: () => ({ embeds: [youtubeEmbed], HTMLAttributes: {} }),
   addPreview() {

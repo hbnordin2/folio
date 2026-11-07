@@ -4,6 +4,7 @@ import type { MarkdownExtension } from '@lezer/markdown'
 import type { Editor } from '../editor/editor.ts'
 import type { EditorEvents, RawCommands } from '../editor/types.ts'
 import type { PreviewHandlers } from '../preview/preview-context.ts'
+import type { SyntaxNodeSpec } from './fields.ts'
 
 /** `this` inside every function of an extension config. */
 export interface ExtensionContext<Options, Storage> {
@@ -75,6 +76,11 @@ export interface ExtensionConfig<Options = unknown, Storage = unknown> extends L
   pasteHTML?(this: OptionsContext<Options>, html: string): string | null
   /** How each Lezer node looks in live mode. See `docs/design/api.md`, "Preview handlers". */
   addPreview?(this: OptionsContext<Options>): PreviewHandlers
+  /**
+   * The syntax node each feature is, with its fields, keyed by feature name. It answers
+   * `getAttributes` and `updateAttributes`, and `isActive` where `addIsActive` has no check.
+   */
+  addSyntaxNodes?(this: OptionsContext<Options>): Readonly<Record<string, SyntaxNodeSpec>>
   /** Answers `editor.isActive(name, attributes)` for the names this extension owns. */
   addIsActive?(this: OptionsContext<Options>): Readonly<Record<string, IsActiveCheck>>
   addCommands?(this: OptionsContext<Options>): Partial<RawCommands>

@@ -10,6 +10,7 @@ import {
 import { EditorView } from '@codemirror/view'
 import type { AnyExtension, ExtensionMeta } from '../extension/extension.ts'
 import { creationOnlyField, ExtensionManager } from '../extension/extension-manager.ts'
+import { attributesAtSelection, type FieldValue, fieldsMatch } from '../extension/fields.ts'
 import { focusState, trackFocus } from '../preview/focus-state.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
 import { previewEngine, resolvePreview } from '../preview/preview-plugin.ts'
@@ -208,7 +209,15 @@ export class Editor extends Emitter<EditorEvents> {
   /** Whether the syntax at the selection is `name`, such as `bold` or `heading` with `{ level: 2 }`. */
   isActive(name: string, attributes: Readonly<Record<string, unknown>> = {}): boolean {
     const check = this.extensionManager.isActive.get(name)
-    return check ? check({ editor: this, attributes }) : false
+    if (check) return check({ editor: this, attributes })
+    const spec = this.extensionManager.syntaxNodes.get(name)
+    return spec ? fieldsMatch(this.state, spec, attributes) : false
+  }
+
+  /** The fields of the `name` node at the selection, such as a link's `href`; `{}` outside one. */
+  getAttributes(name: string): Record<string, FieldValue> {
+    const spec = this.extensionManager.syntaxNodes.get(name)
+    return spec ? attributesAtSelection(this.state, spec) : {}
   }
 
   /** How a feature presents itself in a UI, or `undefined` when no installed extension describes it. */

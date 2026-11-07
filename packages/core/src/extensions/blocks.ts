@@ -1,6 +1,6 @@
+import { Node } from '../definition/node.ts'
 import type { HTMLAttributes } from '../editor/types.ts'
 import { Extension } from '../extension/extension.ts'
-import { isInside } from '../helpers/syntax.ts'
 import { insertBlock, setLinePrefix } from '../helpers/text-commands.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
 import { SpanWidget } from '../preview/span-widget.ts'
@@ -16,15 +16,15 @@ declare module '@folio-editor/core' {
   }
 }
 
-const QUOTE_SHORTCUT = 'Mod-Shift-b'
-
 /** Every `>` at the start of a line, with the spaces around it. */
 const QUOTE_PREFIX = /^(?:[ \t]*>[ \t]?)+/
 
 /** `> quote`. Mod-Shift-B. */
-export const Blockquote: Extension<BlockOptions> = Extension.create<BlockOptions>({
+export const Blockquote: Extension<BlockOptions> = Node.create<BlockOptions>({
   name: 'blockquote',
-  addMeta: () => ({ blockquote: { label: 'Quote', icon: 'text-quote', shortcut: QUOTE_SHORTCUT, group: 'Blocks' } }),
+  syntax: { prefix: '> ', node: 'Blockquote', markNode: 'QuoteMark' },
+  shortcut: 'Mod-Shift-b',
+  meta: { label: 'Quote', icon: 'text-quote', group: 'Blocks' },
   addOptions: () => ({ HTMLAttributes: {} }),
   addPreview() {
     const attrs = mergeAttributes({ class: 'folio-blockquote' }, this.options.HTMLAttributes)
@@ -46,9 +46,8 @@ export const Blockquote: Extension<BlockOptions> = Extension.create<BlockOptions
       },
     }
   },
-  addIsActive: () => ({ blockquote: ({ editor }) => isInside(editor.state, 'Blockquote') }),
+  // A quote replaces another block marker on the line rather than nesting it.
   addCommands: () => ({ toggleBlockquote: () => props => setLinePrefix(props, '> ', true) }),
-  addKeyboardShortcuts: () => ({ [QUOTE_SHORTCUT]: ({ editor }) => editor.commands.toggleBlockquote() }),
 })
 
 const RULE = '---\n'

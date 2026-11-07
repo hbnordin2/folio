@@ -1,9 +1,11 @@
 import type { EditorState } from '@codemirror/state'
 import { EditorSelection } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { Node } from '../definition/node.ts'
 import type { HTMLAttributes } from '../editor/types.ts'
-import { Extension } from '../extension/extension.ts'
-import { ancestorAt, childrenNamed, isInside } from '../helpers/syntax.ts'
+import type { Extension } from '../extension/extension.ts'
+import { childText, textBetween } from '../extension/fields.ts'
+import { ancestorAt, childrenNamed } from '../helpers/syntax.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
 
 export interface LinkOptions {
@@ -57,8 +59,10 @@ export const linkAt = (state: EditorState, pos: number): LinkRange | null => {
 }
 
 /** `[text](url)` and GFM autolinks. Mod-K links the selection. */
-export const Link: Extension<LinkOptions> = Extension.create<LinkOptions>({
+export const Link: Extension<LinkOptions> = Node.create<LinkOptions>({
   name: 'link',
+  syntax: { node: 'Link' },
+  fields: { href: childText('URL'), title: childText('LinkTitle', { quoted: true }), text: textBetween('LinkMark') },
   addMeta: () => ({ link: { label: 'Link', icon: 'link', shortcut: LINK_SHORTCUT } }),
   addOptions: () => ({ openOnClick: true, HTMLAttributes: {} }),
   addPreview() {
@@ -101,7 +105,6 @@ export const Link: Extension<LinkOptions> = Extension.create<LinkOptions>({
       },
     }
   },
-  addIsActive: () => ({ link: ({ editor }) => isInside(editor.state, 'Link') }),
   addCommands: () => ({
     setLink:
       ({ href }) =>

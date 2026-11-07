@@ -1,22 +1,6 @@
 import { StarterKit } from '@folio-editor/core'
 import { describe, expect, it } from 'vitest'
-import { makeEditor, mod } from './helpers.ts'
-
-/** Press a CodeMirror key name such as `Mod-Shift-x` on the editor. */
-const press = (target: HTMLElement, shortcut: string): void => {
-  const parts = shortcut.split('-')
-  const key = parts.at(-1) ?? ''
-  target.dispatchEvent(
-    new KeyboardEvent('keydown', {
-      key,
-      ...(parts.includes('Mod') && mod),
-      shiftKey: parts.includes('Shift'),
-      altKey: parts.includes('Alt'),
-      bubbles: true,
-      cancelable: true,
-    }),
-  )
-}
+import { makeEditor, press } from './helpers.ts'
 
 describe('extension metadata', () => {
   it("the shortcut in a feature's metadata runs that feature", () => {

@@ -1424,6 +1424,8 @@
       // Extension definitions use TipTap's `Extension.create({ addOptions() { this.options } })` API on purpose: `this` in those config methods is the extension context, bound by the extension manager.
       "files": [
         "packages/*/src/extensions/**/*.{ts,tsx}",
+        // Mark.create and Node.create write the same config methods for the extensions they generate.
+        "packages/core/src/definition/{mark,node}.ts",
         "packages/math/src/index.ts",
         // The test of `this.parent` defines an extension through the same API.
         "packages/core/test/editor.browser.test.ts"

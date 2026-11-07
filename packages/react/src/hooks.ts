@@ -19,7 +19,8 @@ export interface Feature extends FeatureState {
   readonly run: () => void
 }
 
-interface FeatureSpec {
+/** What `useFeature` needs to know about a feature: its name, and how to read and run it. */
+export interface FeatureSpec {
   readonly name: string
   readonly isActive: (editor: Editor) => boolean
   readonly canRun: (editor: Editor) => boolean

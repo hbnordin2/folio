@@ -1,5 +1,5 @@
 import { EditorSelection, EditorState, type TransactionSpec } from '@codemirror/state'
-import { insertBlockSpec, linePrefix, setLinePrefixSpec, toggleWrapSpec } from '@folio-editor/core'
+import { insertBlockSpec, linePrefix, setLinePrefixSpec, togglePrefixSpec, toggleWrapSpec } from '@folio-editor/core'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -113,5 +113,21 @@ describe('linePrefix', () => {
     ['#nospace', ''],
   ])('reads %j as %j', (line, prefix) => {
     expect(linePrefix(line)).toBe(prefix)
+  })
+})
+
+describe('togglePrefixSpec', () => {
+  it('adds the prefix to each selected line, keeping markers already there', () => {
+    expect(show(at('«one\n- two»'), togglePrefixSpec(at('«one\n- two»'), '%% '))).toBe('«%% one\n%% - two»')
+  })
+
+  it('removes it when every non-blank selected line has it, including a bare marker line', () => {
+    const state = at('«%% one\n%%\n%% two»')
+    expect(show(state, togglePrefixSpec(state, '%% '))).toBe('«one\n\ntwo»')
+  })
+
+  it('adds it only where it is missing when some lines have it', () => {
+    const state = at('«%% one\ntwo»')
+    expect(show(state, togglePrefixSpec(state, '%% '))).toBe('«%% one\n%% two»')
   })
 })

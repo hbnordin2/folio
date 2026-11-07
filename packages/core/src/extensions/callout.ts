@@ -2,9 +2,10 @@ import { type EditorView, WidgetType } from '@codemirror/view'
 import type { SyntaxNode } from '@lezer/common'
 import { tags } from '@lezer/highlight'
 import type { MarkdownConfig } from '@lezer/markdown'
+import { Node } from '../definition/node.ts'
 import type { HTMLAttributes } from '../editor/types.ts'
-import { Extension } from '../extension/extension.ts'
-import { isInside } from '../helpers/syntax.ts'
+import type { Extension } from '../extension/extension.ts'
+import { type Field, groupField } from '../extension/fields.ts'
 import { mergeAttributes, type PreviewContext } from '../preview/preview-context.ts'
 import { ICONS, type IconPaths, svgIcon } from '../preview/svg-icon.ts'
 
@@ -204,9 +205,30 @@ const drawCallout = (ctx: PreviewContext, icons: CalloutOptions['icons'], attrib
   if (folded) ctx.collapse(first.to + 1, last.to)
 }
 
+/** The callout's first line, with its parts as named groups. */
+const CALLOUT_FIELDS = /\s*>\s?\[!(?<type>[\w-]+)\](?<fold>[-+]?)[ \t]*(?<title>.*)/
+
+const foldSign = groupField(CALLOUT_FIELDS, 'fold')
+
+/**
+ * Whether the callout is a toggle that starts closed (`-`). Unfolding a toggle keeps it a toggle,
+ * open (`+`); a callout that was never a toggle stays one that is not.
+ */
+const foldedField: Field = {
+  read: target => foldSign.read(target) === '-',
+  write: (target, value) => {
+    const sign = foldSign.read(target)
+    if (typeof value !== 'boolean' || sign === null) return null
+    const next = value ? '-' : sign === '' ? '' : '+'
+    return foldSign.write?.(target, next) ?? null
+  },
+}
+
 /** `> [!tip] Title` callouts; `> [!note]- Title` is a toggle that starts folded. */
-export const Callout: Extension<CalloutOptions> = Extension.create<CalloutOptions>({
+export const Callout: Extension<CalloutOptions> = Node.create<CalloutOptions>({
   name: 'callout',
+  syntax: { node: 'Callout' },
+  fields: { type: groupField(CALLOUT_FIELDS, 'type'), folded: foldedField, title: groupField(CALLOUT_FIELDS, 'title') },
   addMeta: () => ({ callout: { label: 'Callout', icon: 'info', group: 'Blocks' } }),
   addOptions: () => ({ icons: CALLOUT_ICONS, HTMLAttributes: {} }),
   addMarkdownSyntax: () => [calloutSyntax],
@@ -221,7 +243,6 @@ export const Callout: Extension<CalloutOptions> = Extension.create<CalloutOption
       },
     }
   },
-  addIsActive: () => ({ callout: ({ editor }) => isInside(editor.state, 'Callout') }),
   addCommands: () => ({
     setCallout:
       ({ type = 'note', title = '', folded } = {}) =>

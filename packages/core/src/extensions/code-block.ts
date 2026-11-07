@@ -1,9 +1,10 @@
 import { type LanguageDescription, syntaxHighlighting } from '@codemirror/language'
 import { WidgetType } from '@codemirror/view'
 import { classHighlighter } from '@lezer/highlight'
+import { Node } from '../definition/node.ts'
 import type { HTMLAttributes } from '../editor/types.ts'
-import { Extension } from '../extension/extension.ts'
-import { isInside } from '../helpers/syntax.ts'
+import type { Extension } from '../extension/extension.ts'
+import type { Field } from '../extension/fields.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
 
 export interface CodeBlockOptions {
@@ -79,8 +80,25 @@ const lineClass = (n: number, first: number, last: number, closed: boolean): str
 }
 
 /** Fenced code blocks. The fences hide until the cursor enters the block. Mod-Alt-C. */
-export const CodeBlock: Extension<CodeBlockOptions> = Extension.create<CodeBlockOptions>({
+/** The info string after the opening fence. Writing it adds one when the fence has none. */
+const languageField: Field = {
+  read: ({ node, state }) => {
+    const info = node.getChild('CodeInfo')
+    return info && state.sliceDoc(info.from, info.to)
+  },
+  write: ({ node }, value) => {
+    const text = value === null ? '' : String(value)
+    const info = node.getChild('CodeInfo')
+    if (info) return [{ from: info.from, to: info.to, insert: text }]
+    const fence = node.getChild('CodeMark')
+    return fence ? [{ from: fence.to, insert: text }] : null
+  },
+}
+
+export const CodeBlock: Extension<CodeBlockOptions> = Node.create<CodeBlockOptions>({
   name: 'codeBlock',
+  syntax: { node: 'FencedCode' },
+  fields: { language: languageField },
   addMeta: () => ({
     codeBlock: { label: 'Code block', icon: 'square-code', shortcut: CODE_BLOCK_SHORTCUT, group: 'Blocks' },
   }),
@@ -119,7 +137,6 @@ export const CodeBlock: Extension<CodeBlockOptions> = Extension.create<CodeBlock
       },
     }
   },
-  addIsActive: () => ({ codeBlock: ({ editor }) => isInside(editor.state, 'FencedCode') }),
   addCommands: () => ({
     setCodeBlock:
       (attributes = {}) =>

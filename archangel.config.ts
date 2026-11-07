@@ -33,6 +33,7 @@ export default defineConfig({
     'tool-configs': 'packages/*/*.config.ts',
     'library-source': 'packages/*/src/**',
     'core-kernel': [
+      'packages/core/src/definition/**',
       'packages/core/src/editor/**',
       'packages/core/src/extension/**',
       'packages/core/src/preview/**',
