@@ -1,29 +1,46 @@
 {
-  "name": "folio",
+  "name": "folio-repository",
   "private": true,
-  "version": "0.0.0",
+  "description": "Development tools for the Folio repository. The published packages are in packages/.",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@codemirror/autocomplete": "^6.20.4",
-    "@codemirror/commands": "^6.11.1",
-    "@codemirror/lang-markdown": "^6.5.2",
-    "@codemirror/language": "^6.13.1",
-    "@codemirror/language-data": "^6.5.2",
-    "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.43.15",
-    "@lezer/common": "^1.5.5",
-    "@lezer/highlight": "^1.2.5",
-    "@lezer/markdown": "^1.8.1",
-    "katex": "^0.19.1"
+    "build": "pnpm --recursive --filter './packages/*' run build",
+    "check": "scripts/check",
+    "dev": "pnpm --filter @folio-editor/playground run dev",
+    "format": "biome format --write .",
+    "lint": "oxlint --type-aware --deny-warnings",
+    "specs": "openspec validate --all --strict --no-interactive",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm --recursive run typecheck"
   },
   "devDependencies": {
-    "@types/katex": "^0.16.8",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.6"
+    "@arethetypeswrong/cli": "catalog:",
+    "@biomejs/biome": "catalog:",
+    "@codemirror/language-data": "catalog:",
+    "@enhance-eng/archangel": "catalog:",
+    "@fission-ai/openspec": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-de-morgan": "catalog:",
+    "eslint-plugin-depend": "catalog:",
+    "eslint-plugin-no-secrets": "catalog:",
+    "eslint-plugin-playwright": "catalog:",
+    "eslint-plugin-regexp": "catalog:",
+    "eslint-plugin-sonarjs": "catalog:",
+    "eslint-plugin-unicorn": "catalog:",
+    "fast-check": "catalog:",
+    "knip": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "playwright": "catalog:",
+    "publint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=24"
   }
 }

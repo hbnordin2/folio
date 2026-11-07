@@ -1,0 +1,105 @@
+import type { EditorState, Transaction, TransactionSpec } from '@codemirror/state'
+import type { AnyExtension } from '../extension/extension.ts'
+import type { Editor } from './editor.ts'
+
+/** Where `focus()` and `autofocus` put the cursor. */
+export type FocusPosition = 'start' | 'end' | 'all' | number | boolean | null
+
+/** Live mode renders the Markdown in place; source mode shows it as plain text. */
+export type EditorMode = 'live' | 'source'
+
+/** Attributes for an element Folio draws. `class` values are merged, other keys are replaced. */
+export type HTMLAttributes = Record<string, string>
+
+/**
+ * What a command receives. `dispatch` is `undefined` when the command runs inside `can()`, so a
+ * command checks whether it would apply and writes nothing.
+ */
+export interface CommandProps {
+  readonly editor: Editor
+  /** The state as earlier commands in the same chain left it. */
+  readonly state: EditorState
+  readonly dispatch: ((spec: TransactionSpec) => void) | undefined
+  /** Run another command inside this one, against the same chain. */
+  readonly commands: SingleCommands
+  /** Ask the editor to focus once the chain has applied. */
+  readonly requestFocus: (position?: FocusPosition) => void
+}
+
+export type Command = (props: CommandProps) => boolean
+
+/**
+ * Extensions add their commands here through module augmentation:
+ *
+ * ```ts
+ * declare module '@folio-editor/core' {
+ *   interface Commands<ReturnType> {
+ *     highlight: { toggleHighlight: () => ReturnType }
+ *   }
+ * }
+ * ```
+ */
+export interface Commands<ReturnType = unknown> {
+  core: {
+    /** Focus the editor once the chain applies, optionally moving the cursor. */
+    focus: (position?: FocusPosition) => ReturnType
+    /** Replace the whole document. */
+    setMarkdown: (markdown: string) => ReturnType
+    /** Insert Markdown at the selection, replacing it. */
+    insertMarkdown: (markdown: string) => ReturnType
+    /** Select the whole document. */
+    selectAll: () => ReturnType
+  }
+}
+
+type UnionToIntersection<U> = (U extends unknown ? (k: U) => void : never) extends (k: infer I) => void ? I : never
+
+type AllCommands<ReturnType> = UnionToIntersection<Commands<ReturnType>[keyof Commands<ReturnType>]>
+
+/** The command names. Keyed off `Command` so the chained form below can refer to itself. */
+type CommandName = keyof AllCommands<Command>
+
+/** Every command, as an extension writes it: `(...args) => Command`. */
+export type RawCommands = { [K in CommandName]: AllCommands<Command>[K] }
+
+/** `editor.commands`: each command applies at once and says whether it did. */
+export type SingleCommands = { [K in CommandName]: AllCommands<boolean>[K] }
+
+/** `editor.chain()`: commands queue up and apply as one transaction on `run()`. */
+export type ChainedCommands = { [K in CommandName]: AllCommands<ChainedCommands>[K] } & {
+  run: () => boolean
+}
+
+/** `editor.can()`: each command says whether it would apply, and changes nothing. */
+export type CanCommands = SingleCommands & { chain: () => ChainedCommands }
+
+export interface EditorEvents {
+  beforeCreate: { editor: Editor }
+  create: { editor: Editor }
+  update: { editor: Editor; transaction: Transaction }
+  selectionUpdate: { editor: Editor; transaction: Transaction }
+  transaction: { editor: Editor; transaction: Transaction }
+  focus: { editor: Editor; event: FocusEvent }
+  blur: { editor: Editor; event: FocusEvent }
+  /** Fires before a paste is inserted. Assign `markdown` to change what is inserted. */
+  paste: { editor: Editor; event: ClipboardEvent; markdown: string }
+  modeChange: { editor: Editor; mode: EditorMode }
+  destroy: { editor: Editor }
+}
+
+type EventHandlers = {
+  [K in keyof EditorEvents as `on${Capitalize<K>}`]?: (props: EditorEvents[K]) => void
+}
+
+export interface EditorOptions extends EventHandlers {
+  /** Where the editor mounts. Without one, call `editor.mount(element)` later. */
+  readonly element?: HTMLElement | null
+  /** The document: always a Markdown string. */
+  readonly content?: string
+  readonly extensions?: readonly AnyExtension[]
+  readonly editable?: boolean
+  readonly autofocus?: FocusPosition
+  readonly mode?: EditorMode
+  /** Attributes for the editable element, such as `class` or `aria-label`. */
+  readonly attributes?: HTMLAttributes
+}

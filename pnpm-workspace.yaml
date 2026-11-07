@@ -1,0 +1,51 @@
+packages:
+  - packages/*
+  - apps/*
+
+# Every version is pinned here once, so all packages move together and Dependabot proposes each bump.
+catalog:
+  "@arethetypeswrong/cli": 0.18.5
+  "@biomejs/biome": 2.6.6
+  "@codemirror/commands": 6.11.1
+  "@codemirror/lang-markdown": 6.5.2
+  "@codemirror/language": 6.13.1
+  "@codemirror/language-data": 6.5.2
+  "@codemirror/state": 6.7.6
+  "@codemirror/view": 6.43.15
+  "@enhance-eng/archangel": 0.3.5
+  "@fission-ai/openspec": 1.16.1
+  "@floating-ui/dom": 1.8.0
+  "@lezer/common": 1.5.5
+  "@lezer/highlight": 1.2.5
+  "@lezer/markdown": 1.8.1
+  "@types/node": 26.6.6
+  "@types/react": 19.3.0
+  "@types/react-dom": 19.3.0
+  "@vitest/browser-playwright": 5.1.0
+  eslint: 10.14.0
+  eslint-plugin-de-morgan: 2.3.0
+  eslint-plugin-depend: 1.5.0
+  eslint-plugin-no-secrets: 2.3.3
+  eslint-plugin-playwright: 2.12.2
+  eslint-plugin-regexp: 3.3.3
+  eslint-plugin-sonarjs: 4.2.2
+  eslint-plugin-unicorn: 72.0.0
+  fast-check: 4.10.2
+  katex: 0.19.1
+  knip: 6.44.1
+  oxlint: 1.92.0
+  oxlint-tsgolint: 7.0.2006
+  playwright: 1.65.0
+  publint: 0.3.25
+  react: 19.3.1
+  react-dom: 19.3.1
+  tsdown: 0.23.7
+  typescript: 7.0.2
+  vite: 8.3.6
+  vitest: 5.1.0
+  vitest-browser-react: 2.3.0
+
+# Install scripts run only for these packages; everything else installs inert.
+onlyBuiltDependencies:
+  - "@enhance-eng/archangel"
+  - playwright

@@ -1,0 +1,46 @@
+{
+  "name": "@folio-editor/math",
+  "version": "0.0.0",
+  "description": "Math for Folio: $inline$ and $$display$$ LaTeX rendered with KaTeX.",
+  "keywords": [
+    "markdown",
+    "editor",
+    "math",
+    "katex",
+    "latex"
+  ],
+  "license": "MIT",
+  "sideEffects": [
+    "*.css"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./style.css": "./dist/style.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "publint": "publint --strict && attw --pack --profile esm-only --exclude-entrypoints ./style.css",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@codemirror/view": "catalog:",
+    "@lezer/highlight": "catalog:",
+    "@lezer/markdown": "catalog:",
+    "katex": "catalog:"
+  },
+  "devDependencies": {
+    "@folio-editor/core": "workspace:*",
+    "tsdown": "catalog:"
+  },
+  "peerDependencies": {
+    "@folio-editor/core": "workspace:^"
+  }
+}

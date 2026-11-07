@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Advisories and checkers change without a commit, so main is checked daily as well.
+  schedule:
+    - cron: "23 4 * * *"
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32 # v2.88.0
+        with:
+          tool: typos@1.51.1,zizmor@1.31.1
+      - name: Install actionlint, lychee and zanity at pinned versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          fetch() { # repo tag asset sha256
+            gh release download "$2" -R "$1" -p "$3" -D "$RUNNER_TEMP"
+            echo "$4  $RUNNER_TEMP/$3" | sha256sum --check --strict
+          }
+          fetch rhysd/actionlint v1.7.12 actionlint_1.7.12_linux_amd64.tar.gz \
+            8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          tar -xzf "$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz" -C "$bin" actionlint
+          fetch lycheeverse/lychee lychee-v0.24.2 lychee-x86_64-unknown-linux-gnu.tar.gz \
+            1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
+          tar -xzf "$RUNNER_TEMP/lychee-x86_64-unknown-linux-gnu.tar.gz" -C "$bin" lychee
+          fetch benomahony/zanity v0.1.33 zanity-linux-x86_64 \
+            59239486904d0a3766f6781e4e7534427c860b31b6eb2c857309389d6719d67f
+          install -m 755 "$RUNNER_TEMP/zanity-linux-x86_64" "$bin/zanity"
+          echo "$bin" >> "$GITHUB_PATH"
+      # pnpm comes from the packageManager field, through corepack, at exactly that version.
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: scripts/check
+        env:
+          # zizmor uses the token for its online audits, such as impostor commits behind a pinned SHA.
+          GH_TOKEN: ${{ github.token }}
+      # Designs are OpenSpec changes. A change stays active while it is reviewed and built, and is
+      # archived as the PR's last commit. Until then this fails, so code cannot merge with its
+      # design unarchived.
+      - name: The design is archived
+        if: github.event_name == 'pull_request'
+        run: |
+          active=$(find openspec/changes -mindepth 1 -maxdepth 1 -type d ! -name archive -printf '%f\n')
+          if [ -n "$active" ]; then
+            echo "::error::Archive the design before merging: openspec archive <change> --yes. Active: $active"
+            exit 1
+          fi

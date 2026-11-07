@@ -1,0 +1,15 @@
+#:schema https://raw.githubusercontent.com/benomahony/zanity/main/zanity.schema.json
+# zanity runs every default rule, and CI fails on warnings. A rule that is wrong for this codebase
+# is switched off in `disable`, with its reason on the same line, never at the call site.
+# The strict set is off: zanity scopes it to safety-critical code (two runtime assertions in every
+# function). Here TypeScript's strict types and the test suite carry those contracts.
+exclude = [
+  "tools/oxlint/deterministic-tests.mjs",  # Kept identical to the original config's source so fixes flow both ways.
+]
+
+[rules]
+disable = [
+  "message-chain",  # CodeMirror is navigated as view.state.doc.lineAt(pos); wrapping each chain would hide its vocabulary.
+  "recursion",      # Syntax trees, DOM trees and nested extension lists are recursive; an explicit stack reads worse.
+  "relaxed-check",  # Its only finding is skipLibCheck, which must stay on: vitest 5.1's dist/browser.d.ts uses Node's BufferEncoding without referencing @types/node, failing packages/react's typecheck.
+]

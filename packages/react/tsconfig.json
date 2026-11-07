@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "paths": {
+      "@folio-editor/core": ["../core/src/index.ts"],
+      "@folio-editor/react": ["./src/index.ts"]
+    }
+  },
+  "include": ["src", "test"]
+}

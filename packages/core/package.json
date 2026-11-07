@@ -1,0 +1,48 @@
+{
+  "name": "@folio-editor/core",
+  "version": "0.0.0",
+  "description": "A Markdown editor with TipTap's interface, where the Markdown string is the document.",
+  "keywords": [
+    "markdown",
+    "editor",
+    "codemirror",
+    "tiptap",
+    "wysiwyg",
+    "live-preview"
+  ],
+  "license": "MIT",
+  "sideEffects": [
+    "*.css"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./style.css": "./dist/style.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "publint": "publint --strict && attw --pack --profile esm-only --exclude-entrypoints ./style.css",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@codemirror/commands": "catalog:",
+    "@codemirror/lang-markdown": "catalog:",
+    "@codemirror/language": "catalog:",
+    "@codemirror/state": "catalog:",
+    "@codemirror/view": "catalog:",
+    "@floating-ui/dom": "catalog:",
+    "@lezer/common": "catalog:",
+    "@lezer/highlight": "catalog:",
+    "@lezer/markdown": "catalog:"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:"
+  }
+}

@@ -1,2 +1,11 @@
-node_modules
-dist
+node_modules/
+dist/
+coverage/
+.vite/
+test-results/
+playwright-report/
+__screenshots__/
+*.tsbuildinfo
+.DS_Store
+.claude/worktrees/
+.claude/settings.local.json

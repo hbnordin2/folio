@@ -1,0 +1,43 @@
+{
+  "name": "@folio-editor/react",
+  "version": "0.0.0",
+  "description": "React bindings for Folio: useEditor, useEditorState, EditorContent, BubbleMenu and FloatingMenu.",
+  "keywords": [
+    "markdown",
+    "editor",
+    "react",
+    "tiptap"
+  ],
+  "license": "MIT",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "publint": "publint --strict && attw --pack --profile esm-only",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@folio-editor/core": "workspace:*",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tsdown": "catalog:",
+    "vitest-browser-react": "catalog:"
+  },
+  "peerDependencies": {
+    "@folio-editor/core": "workspace:^",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

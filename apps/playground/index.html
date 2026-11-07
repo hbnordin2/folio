@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Folio playground</title>
+  </head>
+  <body>
+    <div class="chrome">
+      <header class="topbar">
+        <div class="brand">Folio <span>· Markdown is the document</span></div>
+        <div class="segmented" role="group" aria-label="Editor mode">
+          <button type="button" data-mode="live" class="is-active">Live</button>
+          <button type="button" data-mode="source">Source</button>
+        </div>
+        <button type="button" id="toggle-raw" title="Show the Markdown file beside the editor">.md</button>
+        <button type="button" id="reset" title="Restore the sample document">Reset</button>
+      </header>
+      <div class="toolbar" id="toolbar" role="toolbar" aria-label="Formatting"></div>
+    </div>
+    <main class="layout">
+      <div id="editor"></div>
+      <pre id="raw" hidden></pre>
+    </main>
+
+    <div class="menu bubble" id="bubble-menu" role="toolbar" aria-label="Text formatting"></div>
+    <div class="menu link-menu" id="link-menu">
+      <input type="url" placeholder="Paste a link…" spellcheck="false" aria-label="Link address" />
+      <button type="button" data-action="open" title="Open link">↗</button>
+      <button type="button" data-action="unlink" title="Remove link, keep text">Unlink</button>
+    </div>
+    <div class="menu slash" id="slash-menu" role="listbox" aria-label="Insert block"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

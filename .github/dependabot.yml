@@ -1,0 +1,21 @@
+# Actions and packages are pinned to exact versions, so Dependabot proposes each update as a
+# reviewed PR instead of a tag or range moving underneath CI.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      codemirror:
+        patterns: ["@codemirror/*", "@lezer/*"]
+      lint:
+        patterns: ["oxlint*", "eslint*", "@biomejs/*"]

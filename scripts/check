@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Every check CI runs, in the same order and with the same settings. CI runs this script, so a
+# green run here is a green run there.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export OPENSPEC_TELEMETRY=0
+
+run() {
+  printf '\n> %s\n' "$*"
+  "$@"
+}
+
+# Formatting and import order (Biome formats; it does not lint here).
+run pnpm exec biome ci .
+
+# Types, with every strict flag in tsconfig.base.json.
+run pnpm --recursive run typecheck
+
+# Lint: every rule at error, type-aware. Exceptions live in .oxlintrc.json with their reason.
+run pnpm exec oxlint
+# A file-wide disable comment would silence the rule that forbids it, so look for one directly.
+printf '\n> no lint or type suppressions in source\n'
+if git grep -nE '(eslint|oxlint|biome)-(disable|enable|ignore)|@ts-(ignore|nocheck|expect-error)' -- '*.ts' '*.tsx' '*.mts' ':!tools/oxlint/**'; then
+  echo 'Suppressions are not allowed in source. Fix the code, or turn the rule off in its config with the reason.' >&2
+  exit 1
+fi
+
+# Architecture: the rules in archangel.config.ts, and the examples that prove each rule can fire.
+run pnpm exec archangel test
+run pnpm exec archangel check
+# Unused files, exports and dependencies.
+run pnpm exec knip
+# Structural sanity (zanity.toml).
+run zanity check . --fail-on warning
+
+# Tests: unit tests in Node, everything that touches the DOM in headless Chromium.
+run pnpm exec vitest run
+
+# The packages as users get them: build, then check the published shape and its types.
+run pnpm --recursive --filter './packages/*' run build
+run pnpm --recursive --filter './packages/*' run publint
+
+# Prose and repository hygiene.
+run typos
+run actionlint
+run zizmor --pedantic .
+git ls-files --cached --others --exclude-standard '*.md' > "${TMPDIR:-/tmp}/folio-markdown"
+run lychee --offline --include-fragments --no-progress --files-from "${TMPDIR:-/tmp}/folio-markdown"
+run pnpm run specs

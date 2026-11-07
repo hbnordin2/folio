@@ -1,0 +1,42 @@
+import { Editor, type EditorOptions, StarterKit } from '@folio-editor/core'
+import { onTestFinished } from 'vitest'
+
+/** A mounted editor with the StarterKit, destroyed after the test. */
+export function makeEditor(content: string, options: EditorOptions = {}): Editor {
+  const element = document.createElement('div')
+  document.body.append(element)
+  const editor = new Editor({ element, content, extensions: [StarterKit], ...options })
+  onTestFinished(() => {
+    editor.destroy()
+    document.body.replaceChildren()
+  })
+  return editor
+}
+
+/** The text the reader sees: the editable content without hidden syntax. */
+export function visibleText(editor: Editor): string {
+  return Array.from(editor.view.contentDOM.querySelectorAll('.cm-line'), line => line.textContent).join('\n')
+}
+
+/** Focus the editor with the cursor at `pos`, and wait for the focus to reach the editor state. */
+export async function focusAt(editor: Editor, pos: number): Promise<void> {
+  editor.focusNow(pos)
+  await until(() => editor.isFocused)
+}
+
+/** Resolve once `check` passes, failing after the test's own deadline rather than a sleep. */
+export async function until(check: () => boolean): Promise<void> {
+  while (!check()) await new Promise(requestAnimationFrame)
+}
+
+/** The markdown-relative positions of a substring, for placing the cursor. */
+export function indexIn(editor: Editor, text: string, offset = 0): number {
+  const at = editor.getMarkdown().indexOf(text)
+  if (at === -1) throw new Error(`"${text}" is not in the document`)
+  return at + offset
+}
+
+/** CodeMirror's "Mod": Command on macOS, Control elsewhere. */
+export const mod: { metaKey: true } | { ctrlKey: true } = /Mac|iP(?:hone|ad)/.test(navigator.platform)
+  ? { metaKey: true }
+  : { ctrlKey: true }

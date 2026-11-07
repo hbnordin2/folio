@@ -1,0 +1,21 @@
+{
+  "name": "@folio-editor/playground",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The full TipTap-style editor, built on Folio's public API only.",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@codemirror/language-data": "catalog:",
+    "@folio-editor/core": "workspace:*",
+    "@folio-editor/math": "workspace:*",
+    "katex": "catalog:"
+  },
+  "devDependencies": {
+    "vite": "catalog:"
+  }
+}

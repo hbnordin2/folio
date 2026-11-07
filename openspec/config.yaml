@@ -1,0 +1,43 @@
+schema: spec-driven
+
+# Constraints that shape every artifact. They guide the writer and are never copied into a file.
+context: |
+  Where to learn the system before planning:
+  - docs/design/api.md is the public API: what a TipTap user expects, and where Folio differs.
+  - docs/tiptap-markdown-audit.md says which TipTap features have a Markdown form and which are binned.
+  - openspec/specs describes current behaviour, one capability per folder. Each scenario names the
+    tests that prove it. When code or tests disagree with a spec, name the conflict instead of
+    choosing silently.
+
+  Project rules that every change obeys:
+  - The Markdown string is the document. No change adds hidden state that the Markdown does not
+    hold, and loading then saving an unedited document returns it byte for byte.
+  - The dialect is CommonMark + GFM + the extensions in docs/tiptap-markdown-audit.md. A feature
+    without a Markdown form is binned, not stored as HTML. Raw HTML is shown, never rendered.
+  - Tests are the executable spec. Every requirement has scenarios, and every scenario becomes a test.
+  - The public API follows TipTap's shape (Editor, Extension.create, commands/chain/can, isActive,
+    events, configure/extend). A difference from TipTap needs a reason in the design.
+  - Every artifact stands alone. No chat links or "as discussed". Reference code by repository path.
+
+  Writing rules for every artifact. The reader knows TypeScript and TipTap, but not this code:
+  - Put the summary first. Each file and each section opens with its point, then the detail.
+  - Define a term the first time it appears, in plain words, then use that one term every time.
+  - Keep every hedge at its original strength. Never turn "may" into a fact.
+  - No marketing adjectives: seamless, robust, powerful, effortless, blazing.
+
+rules:
+  proposal:
+    - State each requirement of the brief in plain words, and what is out of scope.
+    - Keep it under one page.
+  specs:
+    - Cover failure and edge scenarios on the paths the change touches, not only the happy path.
+    - Each scenario names a concrete input (a Markdown document and a cursor) and an observable
+      outcome (the Markdown after, or what the reader sees). "Works correctly" is not an outcome.
+    - 'End each scenario with TEST lines naming the test that proves it, written as: **TEST** `<repository path>` › "<test name>".'
+  design:
+    - List every new public name (export, option, command, event, CSS class) and why TipTap users
+      would expect it, or why it differs.
+  tasks:
+    - The first task group writes the tests, one per scenario, named after the scenario.
+    - "Name each test's file and project: unit (Node, packages/*/test/*.unit.test.ts) or browser (Chromium, packages/*/test/*.browser.test.ts)."
+    - The last task is to run scripts/check locally.

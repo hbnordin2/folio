@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# Fixtures are compared byte for byte by the round-trip tests: never normalise them.
+packages/*/test/fixtures/** -text
