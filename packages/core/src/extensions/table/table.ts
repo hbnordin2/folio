@@ -18,6 +18,7 @@ declare module '@folio-editor/core' {
 /** GFM tables, edited as a grid. Source mode shows the pipes. */
 export const Table: Extension<TableOptions> = Extension.create<TableOptions>({
   name: 'table',
+  addMeta: () => ({ table: { label: 'Table', icon: 'table', group: 'Insert' } }),
   addOptions: () => ({ formatting: 'aligned' }),
   addPreview() {
     const { formatting } = this.options

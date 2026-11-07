@@ -9,7 +9,9 @@
 
 /* ---- Tokens ---- */
 
-.folio {
+/* `.folio-theme` carries the same tokens for chrome outside the editor, such as a toolbar or a menu. */
+.folio,
+.folio-theme {
   /* Scales: dark mode swaps these, and the semantic tokens below follow. */
   --folio-gray-a-50: rgba(56, 56, 56, 0.04);
   --folio-gray-a-100: rgba(15, 22, 36, 0.05);
@@ -95,7 +97,8 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .folio {
+  :root:not([data-theme="light"]) .folio,
+  :root:not([data-theme="light"]) .folio-theme {
     --folio-gray-a-50: rgba(232, 232, 253, 0.05);
     --folio-gray-a-100: rgba(231, 231, 243, 0.07);
     --folio-gray-a-200: rgba(238, 238, 246, 0.11);
@@ -120,7 +123,9 @@
 }
 
 :root[data-theme="dark"] .folio,
-.dark .folio {
+:root[data-theme="dark"] .folio-theme,
+.dark .folio,
+.dark .folio-theme {
   --folio-gray-a-50: rgba(232, 232, 253, 0.05);
   --folio-gray-a-100: rgba(231, 231, 243, 0.07);
   --folio-gray-a-200: rgba(238, 238, 246, 0.11);

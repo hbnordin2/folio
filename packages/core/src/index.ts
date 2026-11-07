@@ -17,6 +17,7 @@ export type {
   AnyExtension,
   ExtensionConfig,
   ExtensionContext,
+  ExtensionMeta,
   IsActiveCheck,
   KeyboardShortcut,
   OptionsContext,

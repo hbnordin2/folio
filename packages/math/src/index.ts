@@ -184,6 +184,7 @@ declare module '@folio-editor/core' {
 /** `$inline$` and `$$display$$` math, rendered with KaTeX unless the cursor is inside. */
 export const Mathematics: Extension<MathOptions> = Extension.create<MathOptions>({
   name: 'mathematics',
+  addMeta: () => ({ mathematics: { label: 'Math', icon: 'sigma', group: 'Insert' } }),
   addOptions: () => ({ katex: {} }),
   addMarkdownSyntax: () => [inlineMathSyntax, blockMathSyntax],
   addPreview() {

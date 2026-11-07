@@ -77,6 +77,7 @@ const escapeQuotes = (text: string): string => text.split('"').join(String.raw`\
 /** `![alt](src "title")`, shown as the image or embed unless the cursor touches it. */
 export const Image: Extension<ImageOptions> = Extension.create<ImageOptions>({
   name: 'image',
+  addMeta: () => ({ image: { label: 'Image', icon: 'image', group: 'Insert' } }),
   addOptions: () => ({ embeds: [youtubeEmbed], HTMLAttributes: {} }),
   addPreview() {
     const { embeds, HTMLAttributes: attributes } = this.options

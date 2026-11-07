@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from '../editor/types.ts'
-import { Extension, type KeyboardShortcut } from '../extension/extension.ts'
+import { Extension, type ExtensionMeta, type KeyboardShortcut } from '../extension/extension.ts'
 import { linePrefix, setLinePrefix } from '../helpers/text-commands.ts'
 import { mergeAttributes, type PreviewContext, type PreviewHandlers } from '../preview/preview-context.ts'
 
@@ -27,6 +27,10 @@ declare module '@folio-editor/core' {
 
 /** `to`, or one past it when a space follows: the marker and its separating space. */
 const withSpace = (ctx: PreviewContext, to: number): number => (ctx.sliceDoc(to, to + 1) === ' ' ? to + 1 : to)
+
+/** The shortcut for each level, declared once for both the keymap and the metadata. */
+const headingShortcut = (level: HeadingLevel): string => `Mod-Alt-${String(level)}`
+const PARAGRAPH_SHORTCUT = 'Mod-Alt-0'
 
 const LEVELS: readonly HeadingLevel[] = Object.values(HEADING_LEVELS)
 
@@ -85,12 +89,27 @@ export const Heading: Extension<HeadingOptions> = Extension.create<HeadingOption
         setLinePrefix(props, `${'#'.repeat(level)} `, true),
     setParagraph: () => props => setLinePrefix(props, ''),
   }),
-  addKeyboardShortcuts() {
-    const shortcuts: Record<string, KeyboardShortcut> = {
-      'Mod-Alt-0': ({ editor }) => editor.commands.setParagraph(),
+  addMeta() {
+    const meta: Record<string, ExtensionMeta> = {
+      paragraph: { label: 'Text', icon: 'pilcrow', shortcut: PARAGRAPH_SHORTCUT, group: 'Text' },
     }
     for (const level of this.options.levels) {
-      shortcuts[`Mod-Alt-${String(level)}`] = ({ editor }) => editor.commands.toggleHeading({ level })
+      const n = String(level)
+      meta[`heading${n}`] = {
+        label: `Heading ${n}`,
+        icon: `heading-${n}`,
+        shortcut: headingShortcut(level),
+        group: 'Text',
+      }
+    }
+    return meta
+  },
+  addKeyboardShortcuts() {
+    const shortcuts: Record<string, KeyboardShortcut> = {
+      [PARAGRAPH_SHORTCUT]: ({ editor }) => editor.commands.setParagraph(),
+    }
+    for (const level of this.options.levels) {
+      shortcuts[headingShortcut(level)] = ({ editor }) => editor.commands.toggleHeading({ level })
     }
     return shortcuts
   },

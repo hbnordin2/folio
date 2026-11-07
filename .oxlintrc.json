@@ -1411,6 +1411,16 @@
       }
     },
     {
+      // Build scripts run in Node, so Node's builtins are their API.
+      "files": ["scripts/**/*.ts"],
+      "env": {
+        "node": true
+      },
+      "rules": {
+        "import/no-nodejs-modules": "off"
+      }
+    },
+    {
       // Extension definitions use TipTap's `Extension.create({ addOptions() { this.options } })` API on purpose: `this` in those config methods is the extension context, bound by the extension manager.
       "files": [
         "packages/*/src/extensions/**/*.{ts,tsx}",
@@ -1479,7 +1489,7 @@
     },
     {
       // React binding (not yet created): the original config's React rules that Oxlint runs natively. @eslint-react-only rules are not ported yet.
-      "files": ["packages/react/**/*.{ts,tsx}"],
+      "files": ["packages/react/**/*.{ts,tsx}", "packages/ui/**/*.{ts,tsx}", "apps/playground/**/*.tsx"],
       "rules": {
         "jsx-a11y/alt-text": "error",
         "jsx-a11y/anchor-has-content": "error",

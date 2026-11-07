@@ -8,8 +8,8 @@ import {
   type Transaction,
 } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import type { AnyExtension } from '../extension/extension.ts'
-import { ExtensionManager } from '../extension/extension-manager.ts'
+import type { AnyExtension, ExtensionMeta } from '../extension/extension.ts'
+import { creationOnlyField, ExtensionManager } from '../extension/extension-manager.ts'
 import { focusState, trackFocus } from '../preview/focus-state.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
 import { previewEngine, resolvePreview } from '../preview/preview-plugin.ts'
@@ -42,6 +42,7 @@ export class Editor extends Emitter<EditorEvents> {
   readonly #mode = new Compartment()
   readonly #editable = new Compartment()
   readonly #preview: CodeMirrorExtension
+  readonly #meta: Map<string, ExtensionMeta>
   #currentMode: EditorMode
   #destroyed = false
   /** While set, `update` and `transaction` events are not emitted (`setMarkdown` with `emitUpdate: false`). */
@@ -96,6 +97,7 @@ export class Editor extends Emitter<EditorEvents> {
       }),
     })
     this.#preview = preview
+    this.#meta = manager.meta
 
     if (options.element) this.mount(options.element)
     if (options.autofocus !== undefined && options.autofocus !== false) this.focusNow(options.autofocus)
@@ -209,6 +211,11 @@ export class Editor extends Emitter<EditorEvents> {
     return check ? check({ editor: this, attributes }) : false
   }
 
+  /** How a feature presents itself in a UI, or `undefined` when no installed extension describes it. */
+  getMeta(feature: string): ExtensionMeta | undefined {
+    return this.#meta.get(feature)
+  }
+
   /** Each extension's storage, by extension name. */
   get storage(): Record<string, unknown> {
     return this.extensionManager.storage
@@ -245,16 +252,7 @@ export class Editor extends Emitter<EditorEvents> {
    * of those belongs in the editor's `extensions` option instead.
    */
   registerExtension(extension: AnyExtension): () => void {
-    const creationOnly = [
-      'addMarkdownSyntax',
-      'addPreview',
-      'addCommands',
-      'addIsActive',
-      'addCodeLanguages',
-      'addExtensions',
-      'pasteHTML',
-    ] as const
-    const found = creationOnly.find(key => extension.config[key] !== undefined)
+    const found = creationOnlyField(extension)
     if (found !== undefined) {
       throw new Error(
         `Folio: "${extension.name}" has ${found}, which takes effect only when the editor is created. Pass it in the editor's \`extensions\` option instead of registerExtension().`,

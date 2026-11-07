@@ -1,0 +1,32 @@
+/* The Simple Editor's page: a sticky toolbar over the document column, as TipTap's template lays out. */
+
+.folio-simple-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--folio-ui-surface);
+}
+
+.folio-simple-content {
+  flex: 1;
+}
+
+/* Narrow screens: the toolbar moves to the bottom, within reach of a thumb. */
+@media (max-width: 480px) {
+  .folio-simple-editor .folio-simple-toolbar {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    height: calc(var(--folio-ui-toolbar-height) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid var(--folio-ui-surface-border);
+    border-bottom: 0;
+  }
+  .folio-simple-editor .folio-ui-count,
+  .folio-simple-editor .folio-ui-segmented {
+    display: none;
+  }
+  .folio-simple-content {
+    padding-bottom: var(--folio-ui-toolbar-height);
+  }
+}

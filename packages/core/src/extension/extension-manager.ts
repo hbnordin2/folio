@@ -10,12 +10,29 @@ import type {
   AnyExtension,
   ConfigFn,
   ExtensionContext,
+  ExtensionMeta,
   IsActiveCheck,
   LifecycleHook,
   OptionsContext,
 } from './extension.ts'
 
 const optionsContext = (ext: AnyExtension): OptionsContext<unknown> => ({ name: ext.name, options: ext.options })
+
+/** Config fields that take effect only when the editor is created. */
+const CREATION_ONLY = [
+  'addMarkdownSyntax',
+  'addMeta',
+  'addPreview',
+  'addCommands',
+  'addIsActive',
+  'addCodeLanguages',
+  'addExtensions',
+  'pasteHTML',
+] as const
+
+/** The first field of `ext` that takes effect only when the editor is created, if it has one. */
+export const creationOnlyField = (ext: AnyExtension): (typeof CREATION_ONLY)[number] | undefined =>
+  CREATION_ONLY.find(key => ext.config[key] !== undefined)
 
 const flatten = (list: readonly AnyExtension[]): AnyExtension[] =>
   list.flatMap(ext => {
@@ -80,6 +97,18 @@ export class ExtensionManager {
       if (md !== undefined && md !== null) return md
     }
     return null
+  }
+
+  /** Every feature's metadata; the highest-priority extension that describes a feature wins. */
+  get meta(): Map<string, ExtensionMeta> {
+    const out = new Map<string, ExtensionMeta>()
+    for (const ext of this.extensions) {
+      const described = ext.field('addMeta')?.(optionsContext(ext)) ?? {}
+      for (const [name, meta] of Object.entries(described)) {
+        if (!out.has(name)) out.set(name, meta)
+      }
+    }
+    return out
   }
 
   get preview(): PreviewHandlers[] {

@@ -10,6 +10,8 @@ const alias = [
   { find: '@folio-editor/core', replacement: source('packages/core/src/index.ts') },
   { find: '@folio-editor/math', replacement: source('packages/math/src/index.ts') },
   { find: '@folio-editor/react', replacement: source('packages/react/src/index.ts') },
+  { find: '@folio-editor/ui/style.css', replacement: source('packages/ui/src/styles/ui.css') },
+  { find: '@folio-editor/ui', replacement: source('packages/ui/src/index.ts') },
 ]
 
 export default defineConfig({
@@ -39,6 +41,11 @@ export default defineConfig({
             'react-dom',
             'react-dom/client',
             'vitest-browser-react',
+            'lucide-react',
+            '@radix-ui/react-dropdown-menu',
+            '@radix-ui/react-popover',
+            '@radix-ui/react-tooltip',
+            '@floating-ui/react',
             'katex',
             'fast-check',
             '@floating-ui/dom',

@@ -1,6 +1,9 @@
 import { history, redo, redoDepth, undo, undoDepth } from '@codemirror/commands'
 import { Extension } from '../extension/extension.ts'
 
+const UNDO_SHORTCUT = 'Mod-z'
+const REDO_SHORTCUT = 'Mod-Shift-z'
+
 declare module '@folio-editor/core' {
   interface Commands<ReturnType> {
     history: { undo: () => ReturnType; redo: () => ReturnType }
@@ -17,6 +20,10 @@ export interface HistoryOptions {
 /** Undo and redo. Mod-Z, Mod-Shift-Z and Mod-Y. */
 export const History: Extension<HistoryOptions> = Extension.create<HistoryOptions>({
   name: 'history',
+  addMeta: () => ({
+    undo: { label: 'Undo', icon: 'undo-2', shortcut: UNDO_SHORTCUT },
+    redo: { label: 'Redo', icon: 'redo-2', shortcut: REDO_SHORTCUT },
+  }),
   addOptions: () => ({ depth: 100, newGroupDelay: 500 }),
   addCommands: () => ({
     undo:
@@ -35,8 +42,8 @@ export const History: Extension<HistoryOptions> = Extension.create<HistoryOption
       },
   }),
   addKeyboardShortcuts: () => ({
-    'Mod-z': ({ editor }) => editor.commands.undo(),
-    'Mod-Shift-z': ({ editor }) => editor.commands.redo(),
+    [UNDO_SHORTCUT]: ({ editor }) => editor.commands.undo(),
+    [REDO_SHORTCUT]: ({ editor }) => editor.commands.redo(),
     'Mod-y': ({ editor }) => editor.commands.redo(),
   }),
   addCodeMirrorExtensions() {

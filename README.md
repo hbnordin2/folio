@@ -5,7 +5,7 @@ A Markdown editor with TipTap's interface, where **the Markdown string is the do
 Folio renders Markdown in place, the way Obsidian's live preview does: syntax such as `**`, `#` and
 `[]()` hides until the cursor touches it, and the text you edit is always the file you save. On
 top of that it has TipTap's API and feel: `Editor`, `Extension.create`, `commands`, `chain()`,
-`can()`, `isActive()`, events, a bubble menu, a slash menu and a drag handle.
+`can()`, `isActive()`, events, a slash menu, a drag handle, and a copy-in UI kit with TipTap's look.
 
 ```ts
 import { Editor, StarterKit } from '@folio-editor/core'
@@ -27,10 +27,10 @@ editor.chain().focus().toggleHeading({ level: 2 }).toggleBold().run()
 |---|---|
 | [`@folio-editor/core`](packages/core) | The editor, the extension API, the Markdown dialect, every built-in extension and the default stylesheet |
 | [`@folio-editor/math`](packages/math) | `$inline$` and `$$display$$` math with KaTeX |
-| [`@folio-editor/react`](packages/react) | `useEditor`, `useEditorState`, `<EditorContent>`, `<BubbleMenu>`, `<FloatingMenu>` |
+| [`@folio-editor/react`](packages/react) | `useEditor`, `<EditorContent>`, `EditorProvider` and hooks such as `useMark` and `useLink`, for building your own toolbar |
+| [UI kit](packages/ui) | TipTap's Simple Editor for Markdown: toolbar, menus, link popover and slash menu, copied into your app with the shadcn CLI |
 
-`apps/playground` is the full TipTap-style editor (toolbar, menus, slash commands, link editing)
-built on the public API only. Run it with `pnpm dev`.
+`apps/playground` renders the UI kit's Simple Editor. Run it with `pnpm dev`.
 
 ## What is Markdown, and what is not
 
@@ -49,5 +49,5 @@ feature by feature.
 
 ## Licence
 
-MIT. Folio's default stylesheet follows TipTap's demo styles, which are MIT-licensed; see
-[LICENSE](LICENSE).
+MIT. Folio's default stylesheet follows TipTap's demo styles, which are MIT-licensed, and its icons
+are Lucide's, which are ISC-licensed; see [LICENSE](LICENSE).

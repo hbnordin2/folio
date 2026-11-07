@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "isolatedDeclarations": false,
+    "declaration": false,
+    // The registry test runs scripts/registry.ts, a Node build script.
+    "types": ["node"],
+    "paths": {
+      "@folio-editor/core": ["../core/src/index.ts"],
+      "@folio-editor/core/style.css": ["../core/src/style.css"],
+      "@folio-editor/react": ["../react/src/index.ts"],
+      "@folio-editor/ui": ["./src/index.ts"]
+    }
+  },
+  "include": ["src", "test"]
+}

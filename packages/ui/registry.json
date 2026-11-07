@@ -1,0 +1,107 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "folio",
+  "homepage": "https://github.com/folio-editor/folio",
+  "items": [
+    {
+      "name": "folio-primitives",
+      "type": "registry:ui",
+      "title": "Folio primitives",
+      "description": "Button, toolbar, tooltip, menus, popover, input and icons, styled with Folio's tokens.",
+      "dependencies": [
+        "@folio-editor/react",
+        "@radix-ui/react-dropdown-menu",
+        "@radix-ui/react-popover",
+        "@radix-ui/react-tooltip",
+        "lucide-react"
+      ],
+      "files": [
+        { "path": "src/lib/cn.ts", "type": "registry:lib", "target": "components/folio/lib/cn.ts" },
+        { "path": "src/icons.tsx", "type": "registry:ui", "target": "components/folio/icons.tsx" },
+        {
+          "path": "src/primitives/button.tsx",
+          "type": "registry:ui",
+          "target": "components/folio/primitives/button.tsx"
+        },
+        {
+          "path": "src/primitives/input.tsx",
+          "type": "registry:ui",
+          "target": "components/folio/primitives/input.tsx"
+        },
+        { "path": "src/primitives/kbd.tsx", "type": "registry:ui", "target": "components/folio/primitives/kbd.tsx" },
+        { "path": "src/primitives/menu.tsx", "type": "registry:ui", "target": "components/folio/primitives/menu.tsx" },
+        {
+          "path": "src/primitives/toolbar.tsx",
+          "type": "registry:ui",
+          "target": "components/folio/primitives/toolbar.tsx"
+        },
+        {
+          "path": "src/primitives/tooltip.tsx",
+          "type": "registry:ui",
+          "target": "components/folio/primitives/tooltip.tsx"
+        },
+        { "path": "src/styles/ui.css", "type": "registry:file", "target": "components/folio/styles/ui.css" }
+      ]
+    },
+    {
+      "name": "folio-components",
+      "type": "registry:component",
+      "title": "Folio toolbar components",
+      "description": "Mark, block and list buttons, heading, list and insert menus, link popover, slash menu and toggles.",
+      "registryDependencies": ["folio-primitives"],
+      "dependencies": ["@floating-ui/react", "@folio-editor/core", "@folio-editor/react", "react-dom"],
+      "files": [
+        {
+          "path": "src/components/feature-buttons.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/feature-buttons.tsx"
+        },
+        {
+          "path": "src/components/link-popover.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/link-popover.tsx"
+        },
+        {
+          "path": "src/components/menus.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/menus.tsx"
+        },
+        {
+          "path": "src/components/slash-menu.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/slash-menu.tsx"
+        },
+        {
+          "path": "src/components/slash-menu-store.ts",
+          "type": "registry:lib",
+          "target": "components/folio/components/slash-menu-store.ts"
+        },
+        {
+          "path": "src/components/theme-toggle.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/theme-toggle.tsx"
+        }
+      ]
+    },
+    {
+      "name": "simple-editor",
+      "type": "registry:block",
+      "title": "Simple Editor",
+      "description": "TipTap's Simple Editor for Markdown: a toolbar, the document, a slash menu and a drag handle.",
+      "registryDependencies": ["folio-components"],
+      "dependencies": ["@codemirror/language", "@folio-editor/core", "@folio-editor/react"],
+      "files": [
+        {
+          "path": "src/templates/simple-editor/simple-editor.tsx",
+          "type": "registry:block",
+          "target": "components/folio/templates/simple-editor/simple-editor.tsx"
+        },
+        {
+          "path": "src/templates/simple-editor/simple-editor.css",
+          "type": "registry:file",
+          "target": "components/folio/templates/simple-editor/simple-editor.css"
+        }
+      ]
+    }
+  ]
+}

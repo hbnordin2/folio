@@ -23,6 +23,8 @@ export interface LinkRange {
   readonly href: string
 }
 
+const LINK_SHORTCUT = 'Mod-k'
+
 declare module '@folio-editor/core' {
   interface Commands<ReturnType> {
     link: {
@@ -57,6 +59,7 @@ export const linkAt = (state: EditorState, pos: number): LinkRange | null => {
 /** `[text](url)` and GFM autolinks. Mod-K links the selection. */
 export const Link: Extension<LinkOptions> = Extension.create<LinkOptions>({
   name: 'link',
+  addMeta: () => ({ link: { label: 'Link', icon: 'link', shortcut: LINK_SHORTCUT } }),
   addOptions: () => ({ openOnClick: true, HTMLAttributes: {} }),
   addPreview() {
     const base = this.options.HTMLAttributes
@@ -139,7 +142,7 @@ export const Link: Extension<LinkOptions> = Extension.create<LinkOptions>({
   addKeyboardShortcuts: () => ({
     // In a link, select its URL. Otherwise wrap the selection as `[text]()` with the cursor where the
     // URL goes, or insert `[]()` with the cursor where the text goes.
-    'Mod-k': ({ editor }) => {
+    [LINK_SHORTCUT]: ({ editor }) => {
       const state = editor.state
       const sel = state.selection.main
       const link = linkAt(state, sel.head)

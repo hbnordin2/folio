@@ -10,6 +10,13 @@ export interface MarkOptions {
   readonly HTMLAttributes: HTMLAttributes
 }
 
+/** Each shortcut is declared once: the keymap and the metadata below both use it. */
+const BOLD_SHORTCUT = 'Mod-b'
+const ITALIC_SHORTCUT = 'Mod-i'
+const STRIKE_SHORTCUT = 'Mod-Shift-x'
+const CODE_SHORTCUT = 'Mod-e'
+const HIGHLIGHT_SHORTCUT = 'Mod-Shift-h'
+
 declare module '@folio-editor/core' {
   interface Commands<ReturnType> {
     bold: { toggleBold: () => ReturnType }
@@ -37,36 +44,40 @@ const markPreview = (node: string, className: string, delimiter: string) =>
 /** `**bold**`. Mod-B. */
 export const Bold: Extension<MarkOptions> = Extension.create<MarkOptions>({
   name: 'bold',
+  addMeta: () => ({ bold: { label: 'Bold', icon: 'bold', shortcut: BOLD_SHORTCUT } }),
   addOptions: () => ({ HTMLAttributes: {} }),
   addPreview: markPreview('StrongEmphasis', 'folio-strong', 'EmphasisMark'),
   addIsActive: () => ({ bold: ({ editor }) => isInside(editor.state, 'StrongEmphasis') }),
   addCommands: () => ({ toggleBold: () => props => toggleWrap(props, '**') }),
-  addKeyboardShortcuts: () => ({ 'Mod-b': ({ editor }) => editor.commands.toggleBold() }),
+  addKeyboardShortcuts: () => ({ [BOLD_SHORTCUT]: ({ editor }) => editor.commands.toggleBold() }),
 })
 
 /** `*italic*`. Mod-I. */
 export const Italic: Extension<MarkOptions> = Extension.create<MarkOptions>({
   name: 'italic',
+  addMeta: () => ({ italic: { label: 'Italic', icon: 'italic', shortcut: ITALIC_SHORTCUT } }),
   addOptions: () => ({ HTMLAttributes: {} }),
   addPreview: markPreview('Emphasis', 'folio-em', 'EmphasisMark'),
   addIsActive: () => ({ italic: ({ editor }) => isInside(editor.state, 'Emphasis') }),
   addCommands: () => ({ toggleItalic: () => props => toggleWrap(props, '*') }),
-  addKeyboardShortcuts: () => ({ 'Mod-i': ({ editor }) => editor.commands.toggleItalic() }),
+  addKeyboardShortcuts: () => ({ [ITALIC_SHORTCUT]: ({ editor }) => editor.commands.toggleItalic() }),
 })
 
 /** `~~strike~~` (GFM). Mod-Shift-X. */
 export const Strike: Extension<MarkOptions> = Extension.create<MarkOptions>({
   name: 'strike',
+  addMeta: () => ({ strike: { label: 'Strikethrough', icon: 'strikethrough', shortcut: STRIKE_SHORTCUT } }),
   addOptions: () => ({ HTMLAttributes: {} }),
   addPreview: markPreview('Strikethrough', 'folio-strike', 'StrikethroughMark'),
   addIsActive: () => ({ strike: ({ editor }) => isInside(editor.state, 'Strikethrough') }),
   addCommands: () => ({ toggleStrike: () => props => toggleWrap(props, '~~') }),
-  addKeyboardShortcuts: () => ({ 'Mod-Shift-x': ({ editor }) => editor.commands.toggleStrike() }),
+  addKeyboardShortcuts: () => ({ [STRIKE_SHORTCUT]: ({ editor }) => editor.commands.toggleStrike() }),
 })
 
 /** `` `code` ``. Mod-E. */
 export const Code: Extension<MarkOptions> = Extension.create<MarkOptions>({
   name: 'code',
+  addMeta: () => ({ code: { label: 'Code', icon: 'code', shortcut: CODE_SHORTCUT } }),
   addOptions: () => ({ HTMLAttributes: {} }),
   addPreview() {
     const attrs = mergeAttributes({ class: 'folio-code' }, this.options.HTMLAttributes)
@@ -79,16 +90,17 @@ export const Code: Extension<MarkOptions> = Extension.create<MarkOptions>({
   },
   addIsActive: () => ({ code: ({ editor }) => isInside(editor.state, 'InlineCode') }),
   addCommands: () => ({ toggleCode: () => props => toggleWrap(props, '`') }),
-  addKeyboardShortcuts: () => ({ 'Mod-e': ({ editor }) => editor.commands.toggleCode() }),
+  addKeyboardShortcuts: () => ({ [CODE_SHORTCUT]: ({ editor }) => editor.commands.toggleCode() }),
 })
 
 /** `==highlight==`. Mod-Shift-H. */
 export const Highlight: Extension<MarkOptions> = Extension.create<MarkOptions>({
   name: 'highlight',
+  addMeta: () => ({ highlight: { label: 'Highlight', icon: 'highlighter', shortcut: HIGHLIGHT_SHORTCUT } }),
   addOptions: () => ({ HTMLAttributes: {} }),
   addMarkdownSyntax: () => [highlightSyntax],
   addPreview: markPreview('Highlight', 'folio-highlight', 'HighlightMark'),
   addIsActive: () => ({ highlight: ({ editor }) => isInside(editor.state, 'Highlight') }),
   addCommands: () => ({ toggleHighlight: () => props => toggleWrap(props, '==') }),
-  addKeyboardShortcuts: () => ({ 'Mod-Shift-h': ({ editor }) => editor.commands.toggleHighlight() }),
+  addKeyboardShortcuts: () => ({ [HIGHLIGHT_SHORTCUT]: ({ editor }) => editor.commands.toggleHighlight() }),
 })

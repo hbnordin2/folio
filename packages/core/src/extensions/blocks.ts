@@ -16,12 +16,15 @@ declare module '@folio-editor/core' {
   }
 }
 
+const QUOTE_SHORTCUT = 'Mod-Shift-b'
+
 /** Every `>` at the start of a line, with the spaces around it. */
 const QUOTE_PREFIX = /^(?:[ \t]*>[ \t]?)+/
 
 /** `> quote`. Mod-Shift-B. */
 export const Blockquote: Extension<BlockOptions> = Extension.create<BlockOptions>({
   name: 'blockquote',
+  addMeta: () => ({ blockquote: { label: 'Quote', icon: 'text-quote', shortcut: QUOTE_SHORTCUT, group: 'Blocks' } }),
   addOptions: () => ({ HTMLAttributes: {} }),
   addPreview() {
     const attrs = mergeAttributes({ class: 'folio-blockquote' }, this.options.HTMLAttributes)
@@ -45,7 +48,7 @@ export const Blockquote: Extension<BlockOptions> = Extension.create<BlockOptions
   },
   addIsActive: () => ({ blockquote: ({ editor }) => isInside(editor.state, 'Blockquote') }),
   addCommands: () => ({ toggleBlockquote: () => props => setLinePrefix(props, '> ', true) }),
-  addKeyboardShortcuts: () => ({ 'Mod-Shift-b': ({ editor }) => editor.commands.toggleBlockquote() }),
+  addKeyboardShortcuts: () => ({ [QUOTE_SHORTCUT]: ({ editor }) => editor.commands.toggleBlockquote() }),
 })
 
 const RULE = '---\n'
@@ -53,6 +56,7 @@ const RULE = '---\n'
 /** `---`, drawn as a line unless the cursor is on it. */
 export const HorizontalRule: Extension<BlockOptions> = Extension.create<BlockOptions>({
   name: 'horizontalRule',
+  addMeta: () => ({ horizontalRule: { label: 'Divider', icon: 'minus', group: 'Insert' } }),
   addOptions: () => ({ HTMLAttributes: {} }),
   addPreview() {
     const widget = new SpanWidget({

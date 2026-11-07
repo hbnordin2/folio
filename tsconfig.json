@@ -9,7 +9,10 @@
       "@folio-editor/core/style.css": ["./packages/core/src/style.css"],
       "@folio-editor/math": ["./packages/math/src/index.ts"],
       "@folio-editor/math/style.css": ["./packages/math/src/style.css"],
-      "@folio-editor/react": ["./packages/react/src/index.ts"]
+      "@folio-editor/react": ["./packages/react/src/index.ts"],
+      "@folio-editor/ui": ["./packages/ui/src/index.ts"],
+      "@folio-editor/ui/style.css": ["./packages/ui/src/styles/ui.css"],
+      "@folio-editor/ui/simple-editor.css": ["./packages/ui/src/templates/simple-editor/simple-editor.css"]
     }
   },
   "include": ["*.ts", "scripts/**/*.ts"]

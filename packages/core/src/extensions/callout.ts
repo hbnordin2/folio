@@ -207,6 +207,7 @@ const drawCallout = (ctx: PreviewContext, icons: CalloutOptions['icons'], attrib
 /** `> [!tip] Title` callouts; `> [!note]- Title` is a toggle that starts folded. */
 export const Callout: Extension<CalloutOptions> = Extension.create<CalloutOptions>({
   name: 'callout',
+  addMeta: () => ({ callout: { label: 'Callout', icon: 'info', group: 'Blocks' } }),
   addOptions: () => ({ icons: CALLOUT_ICONS, HTMLAttributes: {} }),
   addMarkdownSyntax: () => [calloutSyntax],
   addPreview() {

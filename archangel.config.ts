@@ -5,7 +5,8 @@
 import { defineConfig } from '@enhance-eng/archangel'
 
 export default defineConfig({
-  ignore: ['/*', '!/packages/', '!/apps/', 'dist/', 'coverage/', 'node_modules/'],
+  // Vitest names the screenshot folders after the test file; they hold no code.
+  ignore: ['/*', '!/packages/', '!/apps/', 'dist/', 'coverage/', 'node_modules/', '__screenshots__/'],
 
   // A file belongs to the first part that matches it, so the narrow parts come first.
   parts: {
@@ -18,6 +19,7 @@ export default defineConfig({
     core: ['packages/core/**', '!packages/core/src/extensions/**'],
     math: 'packages/math/**',
     react: 'packages/react/**',
+    ui: 'packages/ui/**',
     playground: 'apps/playground/**',
   },
 
@@ -40,7 +42,12 @@ export default defineConfig({
     'core-helpers': 'packages/core/src/helpers/**',
     'core-public': ['packages/core/src/index.ts', 'packages/core/src/style.css'],
     'core-internals': { all: ['packages/core/src/**', { not: 'core-public' }] },
-    'core-users': ['packages/math/**', 'packages/react/**', 'apps/**'],
+    'core-users': ['packages/math/**', 'packages/react/**', 'packages/ui/**', 'apps/**'],
+    'react-public': 'packages/react/src/index.ts',
+    'react-internals': { all: ['packages/react/src/**', { not: 'react-public' }] },
+    'react-users': ['packages/ui/**', 'apps/**'],
+    'ui-users': 'apps/**',
+    'ui-internals': { all: ['packages/ui/src/**', { not: ['packages/ui/src/index.ts', 'packages/ui/src/**/*.css'] }] },
     'built-in-extensions': 'packages/core/src/extensions/**',
   },
 
@@ -63,6 +70,26 @@ export default defineConfig({
         'Other packages and the playground use core as its users do, through `@folio-editor/core`, so the public API is the only contract between them.',
       examples: {
         rejected: ['packages/math/src/index.ts imports packages/core/src/editor/editor.ts'],
+      },
+    }),
+
+    rule('react-through-its-entry', {
+      files: 'react-users',
+      mayNotImport: 'react-internals',
+      because:
+        'The UI kit and the playground use the React binding through `@folio-editor/react`, as an app that copied the kit in would.',
+      examples: {
+        rejected: ['packages/ui/src/primitives/button.tsx imports packages/react/src/hooks.ts'],
+      },
+    }),
+
+    rule('ui-through-its-entry', {
+      files: 'ui-users',
+      mayNotImport: 'ui-internals',
+      because:
+        'The playground renders the UI kit through `@folio-editor/ui`, so it shows the kit as its exports present it.',
+      examples: {
+        rejected: ['apps/playground/src/main.tsx imports packages/ui/src/primitives/button.tsx'],
       },
     }),
 

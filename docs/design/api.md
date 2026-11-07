@@ -14,11 +14,13 @@ Folio is a set of small packages, so an app pays only for what it uses.
 |---|---|---|
 | `@folio-editor/core` | The `Editor`, the extension API, the Markdown dialect, every built-in extension, and the default stylesheet `@folio-editor/core/style.css` | CodeMirror 6, Lezer, Floating UI |
 | `@folio-editor/math` | `$x$` / `$$x$$` rendered with KaTeX | core, KaTeX |
-| `@folio-editor/react` | `useEditor`, `useEditorState`, `<EditorContent>`, `<BubbleMenu>`, `<FloatingMenu>` | core, React |
+| `@folio-editor/react` | `useEditor`, `useEditorState`, `<EditorContent>`, `<BubbleMenu>`, `<FloatingMenu>`, `EditorProvider` and the feature hooks | core, React |
+| UI kit (`packages/ui`, not published) | Toolbar, buttons, menus, link popover, slash menu and the Simple Editor template, copied into your app with the shadcn CLI | core, react, Radix, Lucide, Floating UI |
 
 The core is headless in the way TipTap is. It renders the document, but every menu and toolbar is
-yours. You show your own element, and Folio tells you when and where. `apps/playground` builds the
-full TipTap-style interface on the public API only, as a working reference.
+yours. You show your own element, and Folio tells you when and where. The UI kit is a ready-made
+set of those elements, which you copy in and own (section 12). `apps/playground` renders the kit's
+Simple Editor.
 
 ## 2. Creating an editor
 
@@ -162,6 +164,7 @@ Highlight.extend({ addKeyboardShortcuts: () => ({ 'Mod-h': ({ editor }) => edito
 | `addCommands`, `addKeyboardShortcuts` | Behaviour | the same |
 | `addCodeLanguages` | Languages for highlighting inside fenced code | `CodeBlockLowlight` |
 | `pasteHTML` | Converts pasted HTML to Markdown | `transformPastedHTML` |
+| `addMeta` | How each feature presents itself in a UI: `{ label, icon?, shortcut?, group? }`, read with `editor.getMeta(name)` | none; TipTap's UI kit hard-codes these |
 | `addCodeMirrorExtensions` | Raw CodeMirror extensions, the escape hatch | `addProseMirrorPlugins` |
 | `onCreate`, `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`, `onDestroy` | Lifecycle, with `this.editor`, `this.options`, `this.storage` | the same |
 
@@ -241,6 +244,35 @@ return (
 
 `useEditorState` re-renders only when its selector's result changes, as in TipTap 3.
 
+`EditorProvider` puts an editor in context, and `useCurrentEditor()` reads it. The feature hooks
+take an editor as their last argument or read it from context. Each one returns a `Feature`: the
+state a control needs, an action, and how the feature presents itself (from `addMeta`). A hook
+re-renders only when one of those values changes.
+
+```tsx
+function BoldButton() {
+  const bold = useMark('bold')   // { isAvailable, isActive, canRun, label, icon, shortcut, run }
+  if (!bold.isAvailable) return null
+  return (
+    <button aria-pressed={bold.isActive} disabled={!bold.canRun} onClick={bold.run} title={formatShortcut(bold.shortcut)}>
+      {bold.label}
+    </button>
+  )
+}
+```
+
+| Hook | Returns |
+|---|---|
+| `useMark(name)`, `useBlock(name)`, `useList(name)`, `useHeadingLevel(level)` | A `Feature` |
+| `useFeature(spec)` | A `Feature` for your own extension's command |
+| `useCurrentHeading()` | The heading level at the cursor, or `null` |
+| `useUndoRedo()` | `{ undo, redo }`, two `Feature`s |
+| `useLink()` | The link at the cursor, with `setLink(href)` and `unsetLink()` |
+| `useCounts()` | `{ words, characters }` |
+
+`formatShortcut('Mod-Shift-x')` gives `⌘⇧X` on Apple platforms and `Ctrl+Shift+X` elsewhere;
+`shortcutKeys` gives the keys one by one, for `<kbd>` elements.
+
 ## 11. Where Folio differs from TipTap, on purpose
 
 | TipTap | Folio | Why |
@@ -250,3 +282,32 @@ return (
 | Underline, colour, font, alignment, merged cells | Not available | They have no Markdown form; see `docs/tiptap-markdown-audit.md` |
 | `addNodeView` (a DOM node owns the content) | Preview handlers decorate text that stays editable | The text stays the source of truth |
 | Content can be invalid for the schema | Any string is a valid document | Markdown has no invalid input |
+
+## 12. The UI kit
+
+TipTap's Simple Editor, for Markdown, as code you own. It is not an npm package: the shadcn CLI
+copies the files into your app, and from then on they are yours to edit. Logic stays in
+`@folio-editor/react`, which you update as a dependency, so a copied component holds markup and
+styles only.
+
+```sh
+npx shadcn add <folio-registry-url>/simple-editor.json
+```
+
+| Registry item | Files |
+|---|---|
+| `folio-primitives` | `Button`, `Toolbar`, `Tooltip`, `Kbd`, `Input`, dropdown and popover wrappers, `Icon`, and `ui.css` |
+| `folio-components` | `MarkButton`, `BlockButton`, `ListButton`, `UndoRedoButtons`, `HeadingMenu`, `ListMenu`, `InsertMenu`, `LinkPopover`, `SlashMenu`, `ThemeToggle`, `ModeToggle` |
+| `simple-editor` | `SimpleEditor`: the toolbar, the document, a slash menu and a drag handle |
+
+```tsx
+import { SimpleEditor } from '@/components/folio/templates/simple-editor/simple-editor'
+
+<SimpleEditor content={markdown} onChange={save} extensions={[Mathematics]} codeLanguages={languages} />
+```
+
+The kit is styled with plain CSS. Its `--folio-ui-*` tokens are built from the editor's
+`--folio-*` scales, so the chrome and the document change together, and `.folio-theme` applies
+them to anything portalled out of the editor, such as menus. `packages/ui/registry.json` lists
+each item's files and dependencies; `pnpm --filter @folio-editor/ui registry` builds the item files
+into `packages/ui/dist/r/`, and a unit test checks that every import is covered.

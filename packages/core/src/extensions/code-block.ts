@@ -67,6 +67,8 @@ class FencePill extends WidgetType {
   }
 }
 
+const CODE_BLOCK_SHORTCUT = 'Mod-Alt-c'
+
 /** The classes of line `n` of a block whose fences are lines `first` and, when `closed`, `last`. */
 const lineClass = (n: number, first: number, last: number, closed: boolean): string => {
   const classes = ['folio-codeblock']
@@ -79,6 +81,9 @@ const lineClass = (n: number, first: number, last: number, closed: boolean): str
 /** Fenced code blocks. The fences hide until the cursor enters the block. Mod-Alt-C. */
 export const CodeBlock: Extension<CodeBlockOptions> = Extension.create<CodeBlockOptions>({
   name: 'codeBlock',
+  addMeta: () => ({
+    codeBlock: { label: 'Code block', icon: 'square-code', shortcut: CODE_BLOCK_SHORTCUT, group: 'Blocks' },
+  }),
   addOptions: () => ({ languages: [], HTMLAttributes: {} }),
   // Tokens get `tok-*` classes; style.css colours them inside code blocks only, from `--folio-code-*`.
   addCodeMirrorExtensions: () => [syntaxHighlighting(classHighlighter)],
@@ -132,5 +137,5 @@ export const CodeBlock: Extension<CodeBlockOptions> = Extension.create<CodeBlock
         return true
       },
   }),
-  addKeyboardShortcuts: () => ({ 'Mod-Alt-c': ({ editor }) => editor.commands.setCodeBlock() }),
+  addKeyboardShortcuts: () => ({ [CODE_BLOCK_SHORTCUT]: ({ editor }) => editor.commands.setCodeBlock() }),
 })

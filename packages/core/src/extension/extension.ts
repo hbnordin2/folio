@@ -40,6 +40,18 @@ interface Lifecycle<Options, Storage> {
 
 export type LifecycleHook = keyof Lifecycle<unknown, unknown>
 
+/**
+ * How a feature presents itself in a UI: its label, an icon name (a Lucide icon, in kebab case),
+ * and the keyboard shortcut its keymap binds, in CodeMirror's notation (`Mod-Shift-x`).
+ */
+export interface ExtensionMeta {
+  readonly label: string
+  readonly icon?: string
+  readonly shortcut?: string
+  /** A heading for menus that group features, such as `Text`, `Lists` or `Insert`. */
+  readonly group?: string
+}
+
 /** What `Extension.create` takes. Every key is optional except `name`. */
 export interface ExtensionConfig<Options = unknown, Storage = unknown> extends Lifecycle<Options, Storage> {
   /** Unique per editor. `editor.storage[name]` and `editor.isActive(name)` use it. */
@@ -52,6 +64,8 @@ export interface ExtensionConfig<Options = unknown, Storage = unknown> extends L
   addExtensions?(this: OptionsContext<Options>): readonly AnyExtension[]
   /** Lezer Markdown extensions for the syntax this feature adds to the dialect. */
   addMarkdownSyntax?(this: OptionsContext<Options>): readonly MarkdownExtension[]
+  /** Describes this extension's features for UIs, keyed by feature name (`bold`, `heading2`). */
+  addMeta?(this: OptionsContext<Options>): Readonly<Record<string, ExtensionMeta>>
   /** Languages for syntax highlighting inside fenced code blocks. */
   addCodeLanguages?(this: OptionsContext<Options>): readonly LanguageDescription[]
   /**
