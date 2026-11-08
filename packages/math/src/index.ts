@@ -1,4 +1,4 @@
-import { type EditorView, WidgetType } from '@codemirror/view'
+import { type EditorView, ViewPlugin, WidgetType } from '@codemirror/view'
 import { Extension, insertBlock, isInside } from '@folio-editor/core'
 import { tags } from '@lezer/highlight'
 import type { MarkdownConfig } from '@lezer/markdown'
@@ -215,6 +215,30 @@ export const Mathematics: Extension<MathOptions> = Extension.create<MathOptions>
         },
       },
     }
+  },
+  // Document mode never shows the TeX; a click on drawn math opens its block's source to edit.
+  // A native listener, because CodeMirror leaves events inside widgets alone.
+  addCodeMirrorExtensions() {
+    const { editor } = this
+    return [
+      ViewPlugin.define(view => {
+        const open = (event: MouseEvent): void => {
+          if (editor.mode !== 'document' || !(event.target instanceof Element)) return
+          const math = event.target.closest('.folio-math-inline, .folio-math-block')
+          if (!math) return
+          event.preventDefault()
+          view.focus()
+          view.dispatch({ selection: { anchor: view.posAtDOM(math) } })
+          editor.commands.revealBlock()
+        }
+        view.contentDOM.addEventListener('mousedown', open)
+        return {
+          destroy: () => {
+            view.contentDOM.removeEventListener('mousedown', open)
+          },
+        }
+      }),
+    ]
   },
   addIsActive: () => ({
     mathematics: ({ editor }) => isInside(editor.state, /^(InlineMath|BlockMath)$/),

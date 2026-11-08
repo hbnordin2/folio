@@ -4,6 +4,7 @@ import type { SyntaxNode } from '@lezer/common'
 import type { HTMLAttributes } from '../editor/types.ts'
 import { focusState } from './focus-state.ts'
 import type { Claim } from './node-view.ts'
+import { alwaysReveal, type Reveal } from './reveal.ts'
 
 /** A preview handler decides how one Lezer node looks in live mode. It never edits the text. */
 export type PreviewHandler = (ctx: PreviewContext) => void
@@ -42,15 +43,26 @@ const NO_CLAIMS: readonly Claim[] = []
 export class PreviewContext {
   readonly #out: Range<Decoration>[]
   readonly #claims: readonly Claim[]
+  readonly #reveal: Reveal
   #skip = false
   readonly state: EditorState
   readonly node: SyntaxNode
 
-  constructor(state: EditorState, node: SyntaxNode, out: Range<Decoration>[], claims: readonly Claim[] = NO_CLAIMS) {
+  /**
+   * `claims` are ranges node views draw over. `reveal` says where syntax may show under the
+   * cursor: everywhere in Live mode, only in a revealed block in document mode.
+   */
+  constructor(
+    state: EditorState,
+    node: SyntaxNode,
+    out: Range<Decoration>[],
+    scope: { readonly claims?: readonly Claim[]; readonly reveal?: Reveal } = {},
+  ) {
     this.state = state
     this.node = node
     this.#out = out
-    this.#claims = claims
+    this.#claims = scope.claims ?? NO_CLAIMS
+    this.#reveal = scope.reveal ?? alwaysReveal
   }
 
   /** Whether a node view draws over all of `from`–`to`, so nothing there may be replaced. */
@@ -76,9 +88,12 @@ export class PreviewContext {
     return this.touches(this.node.from, this.node.to)
   }
 
-  /** Whether the editor has focus and a selection range touches `from`–`to`. */
+  /**
+   * Whether the editor has focus and a selection range touches `from`–`to`, where syntax may show.
+   * In document mode this is false outside a revealed block.
+   */
   touches(from: number, to: number): boolean {
-    if (this.state.field(focusState, false) !== true) return false
+    if (this.state.field(focusState, false) !== true || !this.#reveal(this.state, from, to)) return false
     return this.state.selection.ranges.some(r => r.from <= to && r.to >= from)
   }
 

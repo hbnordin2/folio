@@ -79,6 +79,10 @@ export const Escape: Extension = Extension.create({
     Escape: ctx => {
       if (!ctx.touched) ctx.hide(ctx.from, ctx.from + 1)
     },
+    // A hard line break written as a backslash at the line's end.
+    HardBreak: ctx => {
+      if (!ctx.touched && ctx.text.startsWith('\\')) ctx.hide(ctx.from, ctx.from + 1)
+    },
   }),
 })
 

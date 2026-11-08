@@ -43,10 +43,38 @@ const editor = new Editor({
 | `extensions` | `[]` | `extensions` |
 | `editable` | `true` | `editable` |
 | `autofocus` | `false`. Also `'start'`, `'end'`, `'all'`, a position, or `true` | `autofocus` |
-| `mode` | `'live'`. `'source'` shows the plain Markdown | none |
+| `mode` | `'live'`. `'document'` edits like a word processor; `'source'` shows the plain Markdown ("Three modes", below) | none |
+| `documentMode` | `{ markdownShortcuts: 'blocks' }`. Which typed Markdown formats in document mode: `'blocks'`, `'all'` or `'none'` | none |
 | `attributes` | `{}`. Attributes for the editable element, such as `class` or `aria-label`, or `(state) => attributes` | `editorProps.attributes` |
 | `handlers` | none. DOM handlers for `click`, `drop`, `paste` and `keydown` ("DOM handlers", below) | `editorProps.handleClick` and the rest |
 | `onBeforeCreate`, `onCreate`, `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`, `onPaste`, `onDrop`, `onDelete`, `onError`, `onModeChange`, `onDestroy` | none | the same names |
+
+### Three modes
+
+| Mode | Syntax | Typing | For |
+|---|---|---|---|
+| `'document'` | never shown | like Google Docs | people who don't know Markdown |
+| `'live'` (default) | shown under the cursor | Markdown, in the style of Obsidian | people who do |
+| `'source'` | always shown | plain text | editing the Markdown itself |
+
+`setMode` switches between them, and no text changes. In document mode:
+
+- **Hidden syntax is one unit.** The arrow keys, Backspace, Delete and selection skip it whole.
+- **Formatting follows the character before the cursor,** and a toggle with nothing selected
+  applies to the next typed text.
+- **Typed characters stay literal.** Folio escapes only what an edit would turn into syntax, so
+  `2 * 3 * 4` stays as typed. A block marker such as `- `, `1. `, `> ` or `# ` still formats once
+  its space is typed; `markdownShortcuts` controls this.
+- **Docs keys:**
+  - Enter starts a paragraph (a blank line) and Shift+Enter breaks the line (a backslash).
+  - Backspace at the start of a block removes its marker, then joins it to the block before.
+- **Copy** puts rendered HTML, the reader text and the Markdown on the clipboard; a paste into a
+  Folio editor keeps the Markdown.
+- **Mod-/ (`revealBlock`)** shows the Markdown of the block holding the cursor until the cursor
+  leaves it. A click on math does the same.
+
+Some formatting has no Markdown form next to some text: an italic `*` directly before a letter is
+one case. Document mode then keeps the text exactly and drops that run's formatting.
 
 ## 3. Reading and writing content
 
@@ -88,6 +116,7 @@ Every editor has these commands, whatever its extensions:
 | `updateAttributes(name, fields)` | Rewrites only the text holding those fields | the same |
 | `toggleNode(name, attributes?)` | Runs the feature's `toggle<Name>(attributes)` | `toggleNode` |
 | `first([...commands])`, `command(fn)` | Runs commands written in place; `first` stops at the first that applies | the same |
+| `revealBlock()` | In document mode, shows the Markdown of the block holding the cursor; false in other modes | none |
 
 Extensions add commands, and TypeScript learns them through module augmentation, as in TipTap:
 
@@ -494,8 +523,8 @@ npx shadcn add <folio-registry-url>/simple-editor.json
 | Registry item | Files |
 |---|---|
 | `folio-primitives` | `Button`, `Toolbar`, `Tooltip`, `Kbd`, `Input`, dropdown and popover wrappers, `Icon`, and `ui.css` |
-| `folio-components` | `MarkButton`, `BlockButton`, `ListButton`, `UndoRedoButtons`, `HeadingMenu`, `ListMenu`, `InsertMenu`, `LinkPopover`, `SlashMenu`, `ThemeToggle`, `ModeToggle`, and the node views `ImageView` and `CalloutHeader` with `ImageWithView` and `CalloutWithView` |
-| `simple-editor` | `SimpleEditor`: the toolbar, the document, a slash menu, a drag handle, and React views for images and callout headers |
+| `folio-components` | `MarkButton`, `BlockButton`, `ListButton`, `UndoRedoButtons`, `HeadingMenu`, `ListMenu`, `InsertMenu`, `LinkPopover`, `LinkCard` (document mode's link address card), `SlashMenu`, `ThemeToggle`, `ModeToggle` (Document, Live, Markdown), and the node views `ImageView`, `CalloutHeader` and `CodeBlockHeader` with `ImageWithView`, `CalloutWithView` and `CodeBlockWithView` |
+| `simple-editor` | `SimpleEditor`: the toolbar, the document, a slash menu, a drag handle, a link card, and React views for images, callout headers and code languages. It starts in document mode; pass `mode` to change that |
 
 ```tsx
 import { SimpleEditor } from '@/components/folio/templates/simple-editor/simple-editor'

@@ -427,3 +427,36 @@
 .folio-ui-callout-title::placeholder {
   color: color-mix(in srgb, var(--folio-callout) 45%, transparent);
 }
+
+.folio-ui-link-card {
+  z-index: 50;
+  padding: 0.25rem;
+  border: 1px solid var(--folio-ui-surface-border);
+  border-radius: var(--folio-radius-lg);
+  background: var(--folio-ui-surface);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+.folio-ui-link-card-href {
+  max-width: 18rem;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  color: var(--folio-ui-active-text);
+  font: 0.8125rem / 1.4 var(--folio-ui-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folio-ui-code-head {
+  display: inline-flex;
+  width: 100%;
+}
+.folio-ui-code-language {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--folio-color-muted);
+  font: 0.75rem / 1.4 var(--folio-ui-font);
+  outline: none;
+  field-sizing: content;
+}

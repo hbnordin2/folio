@@ -121,3 +121,19 @@ export const CalloutHeader = ({ fields, update, select }: NodeViewProps): ReactN
     </span>
   )
 }
+
+/**
+ * A code block's first line in document mode: its language as a field, since the fence that holds
+ * it is never shown. The code below stays ordinary text.
+ */
+export const CodeBlockHeader = ({ fields, update }: NodeViewProps): ReactNode => (
+  <span className="folio-ui-code-head">
+    <input
+      className="folio-ui-code-language"
+      aria-label="Code language"
+      placeholder="Plain text"
+      value={text(fields['language'])}
+      onChange={event => update({ language: event.target.value.replaceAll(/[\s`]/g, '') })}
+    />
+  </span>
+)

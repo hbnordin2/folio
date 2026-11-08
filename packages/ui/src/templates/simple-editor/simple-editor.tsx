@@ -3,6 +3,7 @@ import {
   type AnyExtension,
   CharacterCount,
   DragHandle,
+  type EditorMode,
   Placeholder,
   SlashCommand,
   StarterKit,
@@ -10,9 +11,9 @@ import {
 import { EditorContent, EditorProvider, useCounts, useEditor } from '@folio-editor/react'
 import { type ReactNode, useState } from 'react'
 import { BlockButton, ListButton, MarkButton, UndoRedoButtons } from '../../components/feature-buttons.tsx'
-import { LinkPopover } from '../../components/link-popover.tsx'
+import { LinkCard, LinkPopover } from '../../components/link-popover.tsx'
 import { HeadingMenu, InsertMenu } from '../../components/menus.tsx'
-import { CalloutWithView, ImageWithView } from '../../components/node-view-extensions.ts'
+import { CalloutWithView, CodeBlockWithView, ImageWithView } from '../../components/node-view-extensions.ts'
 import { SlashMenu } from '../../components/slash-menu.tsx'
 import { SlashMenuStore } from '../../components/slash-menu-store.ts'
 import { ModeToggle, ThemeToggle } from '../../components/theme-toggle.tsx'
@@ -28,6 +29,8 @@ export interface SimpleEditorProps {
   /** Languages for code block highlighting, such as `languages` from `@codemirror/language-data`. */
   readonly codeLanguages?: readonly LanguageDescription[]
   readonly placeholder?: string
+  /** The mode to start in. Default `document`, which edits like Google Docs and never shows Markdown. */
+  readonly mode?: EditorMode
 }
 
 const WordCount = (): ReactNode => {
@@ -85,14 +88,17 @@ export const SimpleEditor = ({
   extensions = [],
   codeLanguages = [],
   placeholder = "Write, or type '/' for commands…",
+  mode = 'document',
 }: SimpleEditorProps): ReactNode => {
   const [slash] = useState(() => new SlashMenuStore())
   const editor = useEditor({
     content,
+    mode,
     autofocus: 'start',
     attributes: { 'aria-label': 'Document', spellcheck: 'true' },
     extensions: [
-      StarterKit.configure({ codeBlock: { languages: codeLanguages }, image: false, callout: false }),
+      StarterKit.configure({ codeBlock: false, image: false, callout: false }),
+      CodeBlockWithView.configure({ languages: codeLanguages }),
       ImageWithView,
       CalloutWithView,
       Placeholder.configure({ placeholder }),
@@ -115,6 +121,7 @@ export const SimpleEditor = ({
           <EditorContent editor={editor} />
         </main>
         <SlashMenu store={slash} />
+        <LinkCard />
       </div>
     </EditorProvider>
   )

@@ -1,5 +1,6 @@
 import { type Extension as CodeMirrorExtension, Compartment, EditorState, StateEffect } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { documentMode } from '../document/document-mode.ts'
 import type { AnyExtension, ExtensionMeta } from '../extension/extension.ts'
 import { creationOnlyField, ExtensionManager } from '../extension/extension-manager.ts'
 import { attributesAtSelection, type FieldValue, fieldsMatch } from '../extension/fields.ts'
@@ -13,6 +14,7 @@ import {
   emitTransaction,
   featureExtensions,
   focusAt,
+  type Previews,
   previewFor,
 } from './editor-setup.ts'
 import { Emitter } from './event-emitter.ts'
@@ -21,6 +23,7 @@ import { readerText } from './reader-text.ts'
 import type {
   CanCommands,
   ChainedCommands,
+  DocumentModeOptions,
   EditorEvents,
   EditorMode,
   EditorOptions,
@@ -43,7 +46,8 @@ export class Editor extends Emitter<EditorEvents> {
   readonly #extensions: AnyExtension[]
   readonly #overrides = new Map<string, object>()
   #manager: ExtensionManager
-  #preview: CodeMirrorExtension
+  #previews: Previews
+  readonly #documentOptions: DocumentModeOptions
   #meta: Map<string, ExtensionMeta>
   #handlers: DOMHandlers | undefined
   #currentMode: EditorMode
@@ -62,7 +66,8 @@ export class Editor extends Emitter<EditorEvents> {
     this.#commandManager = new CommandManager(this, () => ({ ...coreCommands, ...this.#manager.commands }))
     this.#currentMode = options.mode ?? 'live'
     this.#handlers = options.handlers
-    this.#preview = previewFor(this, this.#manager)
+    this.#previews = previewFor(this, this.#manager)
+    this.#documentOptions = options.documentMode ?? {}
     this.#meta = this.#manager.meta
 
     this.view = new EditorView({
@@ -94,14 +99,16 @@ export class Editor extends Emitter<EditorEvents> {
   }
 
   #modeExtensions(mode: EditorMode): CodeMirrorExtension {
-    return [EditorView.editorAttributes.of({ class: `folio folio-${mode}` }), mode === 'live' ? this.#preview : []]
+    const rules = mode === 'document' ? documentMode(this, this.#previews.resolved, this.#documentOptions) : []
+    const preview = { source: [], live: this.#previews.live, document: this.#previews.document }[mode]
+    return [EditorView.editorAttributes.of({ class: `folio folio-${mode}` }), preview, rules]
   }
 
   /** Rebuild everything extensions contribute, after the extension list or an extension's options changed. */
   #rebuild(): void {
     const all = [...this.#extensions]
     this.#manager = new ExtensionManager(this, all, { overrides: this.#overrides, storage: this.#manager.storage })
-    this.#preview = previewFor(this, this.#manager)
+    this.#previews = previewFor(this, this.#manager)
     this.#meta = this.#manager.meta
     this.view.dispatch({
       effects: [
@@ -129,15 +136,12 @@ export class Editor extends Emitter<EditorEvents> {
 
   /** Replace the document. With `emitUpdate: false`, no `update` event fires. */
   setMarkdown(markdownText: string, options: { emitUpdate?: boolean } = {}): void {
-    const { emitUpdate = true } = options
-    const spec = { changes: { from: 0, to: this.view.state.doc.length, insert: markdownText }, userEvent: 'set' }
-    if (emitUpdate) {
-      this.view.dispatch(spec)
-      return
-    }
-    this.#silent = true
+    this.#silent = options.emitUpdate === false
     try {
-      this.view.dispatch(spec)
+      this.view.dispatch({
+        changes: { from: 0, to: this.view.state.doc.length, insert: markdownText },
+        userEvent: 'set',
+      })
     } finally {
       this.#silent = false
     }

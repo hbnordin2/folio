@@ -22,6 +22,7 @@ export type {
   Command,
   CommandProps,
   Commands,
+  DocumentModeOptions,
   EditorEvents,
   EditorMode,
   EditorOptions,

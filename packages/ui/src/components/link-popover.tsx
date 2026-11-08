@@ -1,4 +1,5 @@
-import { type LinkControls, useLink } from '@folio-editor/react'
+import { type Editor, linkAt } from '@folio-editor/core'
+import { BubbleMenu, type LinkControls, useCurrentEditor, useLink } from '@folio-editor/react'
 import { type ReactNode, useState } from 'react'
 import { Icon } from '../icons.tsx'
 import { Button } from '../primitives/button.tsx'
@@ -99,5 +100,52 @@ export const LinkPopover = (): ReactNode => {
         />
       </PopoverContent>
     </Popover>
+  )
+}
+
+const showCard = ({ editor, from, to }: { editor: Editor; from: number; to: number }): boolean =>
+  editor.mode === 'document' && from === to && editor.isFocused && linkAt(editor.state, from) !== null
+
+/**
+ * Document mode's link card: never showing a link's Markdown, it shows the address over the link
+ * at the cursor, with edit, open and remove.
+ */
+export const LinkCard = (): ReactNode => {
+  const editor = useCurrentEditor()
+  const link = useLink()
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  if (!link.isAvailable) return null
+  return (
+    <BubbleMenu editor={editor} shouldShow={showCard} className="folio-ui-link-card" role="dialog" aria-label="Link">
+      {editing ? (
+        <LinkEditor
+          link={link}
+          draft={draft}
+          setDraft={setDraft}
+          close={() => {
+            setEditing(false)
+          }}
+        />
+      ) : (
+        <div className="folio-ui-link-popover">
+          <a className="folio-ui-link-card-href" href={link.href} target="_blank" rel="noopener noreferrer">
+            {link.href}
+          </a>
+          <Button
+            tooltip="Edit link"
+            onClick={() => {
+              setDraft(link.href)
+              setEditing(true)
+            }}
+          >
+            <Icon name="link" />
+          </Button>
+          <Button tooltip="Remove link" onClick={link.unsetLink}>
+            <Icon name="trash" />
+          </Button>
+        </div>
+      )}
+    </BubbleMenu>
   )
 }

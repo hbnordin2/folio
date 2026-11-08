@@ -1,7 +1,11 @@
 import { syntaxTree } from '@codemirror/language'
 import type { EditorState } from '@codemirror/state'
+import type { SyntaxNode } from '@lezer/common'
 
-/** Lezer nodes that are syntax, not text a reader sees. `getText()` drops them. */
+/**
+ * Lezer nodes that are syntax, not text a reader sees. `getText()` drops them. Raw HTML is not
+ * among them: Folio shows it as flagged text and never renders it.
+ */
 const SYNTAX_NODES = new Set([
   'HeaderMark',
   'QuoteMark',
@@ -17,9 +21,15 @@ const SYNTAX_NODES = new Set([
   'HighlightMark',
   'CalloutMark',
   'TableDelimiter',
-  'HTMLTag',
   'Escape',
 ])
+
+/**
+ * A bracket of `[text]` with no address. Lezer parses it as a link, but without a reference it is
+ * literal text, and Folio draws it as text.
+ */
+const isLiteralBracket = (node: SyntaxNode): boolean =>
+  node.name === 'LinkMark' && node.parent?.name === 'Link' && node.parent.getChild('URL') === null
 
 /** Marks that the space after them belongs to. */
 const SPACED_MARKS = new Set(['HeaderMark', 'QuoteMark', 'ListMark', 'TaskMarker', 'CalloutMark'])
@@ -31,8 +41,9 @@ export const readerText = (state: EditorState, from = 0, to: number = state.doc.
     from,
     to,
     enter: node => {
-      if (!SYNTAX_NODES.has(node.name)) return true
-      let end = node.to
+      if (!SYNTAX_NODES.has(node.name) || isLiteralBracket(node.node)) return true
+      // An escape hides only its backslash: `\*` reads as `*`.
+      let end = node.name === 'Escape' ? node.from + 1 : node.to
       if (SPACED_MARKS.has(node.name) && state.sliceDoc(end, end + 1) === ' ') end++
       cut.push([Math.max(node.from, from), Math.min(end, to)])
       return false
@@ -46,5 +57,5 @@ export const readerText = (state: EditorState, from = 0, to: number = state.doc.
     pos = Math.max(pos, end)
   }
   if (pos < to) out += state.sliceDoc(pos, to)
-  return out.replaceAll(/\(\s*\)/g, '')
+  return out
 }

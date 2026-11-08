@@ -1,3 +1,4 @@
+import { togglePending } from '../document/pending.ts'
 import type { CommandProps } from '../editor/types.ts'
 import { Extension, type ExtensionConfig } from '../extension/extension.ts'
 import { toggleWrap } from '../helpers/text-commands.ts'
@@ -41,7 +42,13 @@ export const Mark: {
     const markNode = syntax.markNode ?? `${node}Mark`
     const command = `toggle${pascalCase(own.name)}`
     const cls = className ?? `folio-${kebabCase(own.name)}`
-    const commands = { [command]: () => (props: CommandProps) => toggleWrap(props, syntax.delimiter) }
+    const pending = { open: syntax.delimiter, close: syntax.delimiter, node }
+    // In document mode a toggle with nothing selected applies to the text typed next.
+    const toggle = (props: CommandProps): boolean =>
+      props.editor.mode === 'document' && props.state.selection.main.empty
+        ? togglePending(props, pending)
+        : toggleWrap(props, syntax.delimiter)
+    const commands = { [command]: () => toggle }
     const generated: ExtensionConfig<Options, Storage> = {
       name: own.name,
       ...(syntax.node === undefined && { addMarkdownSyntax: () => [delimiterSyntax(node, syntax.delimiter)] }),

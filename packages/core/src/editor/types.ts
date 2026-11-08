@@ -13,8 +13,11 @@ export interface TextRange {
 /** Where `focus()` and `autofocus` put the cursor. */
 export type FocusPosition = 'start' | 'end' | 'all' | number | boolean | null
 
-/** Live mode renders the Markdown in place; source mode shows it as plain text. */
-export type EditorMode = 'live' | 'source'
+/**
+ * `document` edits like a word processor and never shows syntax; `live` renders the Markdown in
+ * place and shows syntax under the cursor; `source` shows the plain Markdown.
+ */
+export type EditorMode = 'document' | 'live' | 'source'
 
 /** Attributes for an element Folio draws. `class` values are merged, other keys are replaced. */
 export type HTMLAttributes = Record<string, string>
@@ -77,6 +80,11 @@ export interface Commands<ReturnType = unknown> {
     first: (commands: readonly Command[]) => ReturnType
     /** Run one command written in place. */
     command: (command: Command) => ReturnType
+    /**
+     * In document mode, show the Markdown of the block holding the cursor, as Live mode does, until
+     * the cursor leaves it; again to hide it. False in other modes.
+     */
+    revealBlock: () => ReturnType
   }
 }
 
@@ -124,6 +132,15 @@ export interface EditorEvents {
   destroy: { editor: Editor }
 }
 
+export interface DocumentModeOptions {
+  /**
+   * Which typed Markdown still formats in document mode: `blocks` (default) keeps `# `, `- `,
+   * `1. ` and `> ` at the start of a line, `all` also keeps inline syntax such as `**x**`, `none`
+   * keeps nothing, so every typed character stays literal.
+   */
+  readonly markdownShortcuts?: 'blocks' | 'all' | 'none'
+}
+
 /** What `editor.setOptions` can change on a running editor. */
 export type RunningOptions = Pick<EditorOptions, 'attributes' | 'editable' | 'mode' | 'handlers'>
 
@@ -140,6 +157,8 @@ export interface EditorOptions extends EventHandlers {
   readonly editable?: boolean
   readonly autofocus?: FocusPosition
   readonly mode?: EditorMode
+  /** How document mode treats typed Markdown. See `DocumentModeOptions`. */
+  readonly documentMode?: DocumentModeOptions
   /** Attributes for the editable element, such as `class` or `aria-label`, or a function of the state. */
   readonly attributes?: HTMLAttributes | ((state: EditorState) => HTMLAttributes)
   /** DOM event handlers, TipTap's `editorProps`. They run before every extension's `addDOMHandlers`. */

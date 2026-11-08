@@ -30,13 +30,15 @@ export const ThemeToggle = (): ReactNode => {
   )
 }
 
-/** Live preview or plain Markdown: the same document either way. */
+const MODE_LABELS: Readonly<Record<EditorMode, string>> = { document: 'Document', live: 'Live', source: 'Markdown' }
+
+/** Document, Live or Markdown: the same document in each. */
 export const ModeToggle = (): ReactNode => {
   const editor = useCurrentEditor()
   const mode = useEditorState({ editor, selector: ({ editor: e }): EditorMode => e.mode }) ?? 'live'
   return (
     <div className="folio-ui-segmented" role="group" aria-label="Editor mode">
-      {(['live', 'source'] as const).map(value => (
+      {(['document', 'live', 'source'] as const).map(value => (
         <button
           key={value}
           type="button"
@@ -47,7 +49,7 @@ export const ModeToggle = (): ReactNode => {
             editor?.setMode(value)
           }}
         >
-          {value === 'live' ? 'Live' : 'Markdown'}
+          {MODE_LABELS[value]}
         </button>
       ))}
     </div>

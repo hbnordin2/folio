@@ -13,6 +13,7 @@ import {
 } from '../extension/fields.ts'
 import { nameMatches } from '../helpers/syntax.ts'
 import { focusState } from './focus-state.ts'
+import type { Reveal } from './reveal.ts'
 
 /** What a node view receives. Each function finds the node when it runs; none holds a position. */
 export interface NodeViewProps<F extends Fields = Readonly<Record<string, FieldValue>>> {
@@ -71,8 +72,8 @@ const covered = (state: EditorState, node: SyntaxNode, covers: NodeViewRenderer[
 }
 
 /** Whether `range` is shown as source, and whether a selection covers it whole. */
-const selectionOver = (state: EditorState, range: Claim): { revealed: boolean; selected: boolean } => {
-  const focused = state.field(focusState, false) === true
+const selectionOver = (state: EditorState, range: Claim, reveal: Reveal): { revealed: boolean; selected: boolean } => {
+  const focused = state.field(focusState, false) === true && reveal(state, range.from, range.to)
   let revealed = false
   let selected = false
   for (const r of state.selection.ranges) {
@@ -243,13 +244,14 @@ export const drawNodeView = (
   pass: {
     readonly kind: EngineKind
     readonly blockHandled: boolean
+    readonly reveal: Reveal
     readonly claims: Claim[]
     readonly out: Range<Decoration>[]
   },
 ): void => {
   const { kind, blockHandled, claims, out } = pass
   const range = covered(state, node, view.renderer.covers)
-  const { revealed, selected } = selectionOver(state, range)
+  const { revealed, selected } = selectionOver(state, range, pass.reveal)
   if (revealed) return
   claims.push(range)
   const multiline = state.doc.lineAt(range.from).number !== state.doc.lineAt(range.to).number

@@ -8,7 +8,7 @@ import {
 import { EditorView } from '@codemirror/view'
 import type { ExtensionManager } from '../extension/extension-manager.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
-import { previewEngine, resolvePreview } from '../preview/preview-plugin.ts'
+import { previewEngine, type ResolvedPreview, resolvePreview } from '../preview/preview-plugin.ts'
 import { type DOMHandlers, domHandlers, emitDeletions } from './dom-handlers.ts'
 import type { Editor } from './editor.ts'
 import { reportOnce } from './report-error.ts'
@@ -25,18 +25,28 @@ export const contentAttributes = (attributes: EditorOptions['attributes']): Code
     ? EditorView.contentAttributes.of(view => mergeAttributes({ class: 'folio-content' }, attributes(view.state)))
     : EditorView.contentAttributes.of(mergeAttributes({ class: 'folio-content' }, attributes))
 
-/** The live-mode preview engines for the manager's extensions. */
-export const previewFor = (editor: Editor, manager: ExtensionManager): CodeMirrorExtension =>
-  previewEngine(
-    resolvePreview(manager.preview, {
-      views: manager.nodeViews,
-      globalAttributes: manager.globalAttributes,
-      syntaxNodes: manager.syntaxNodes,
-      report: (key, error, source) => {
-        reportOnce(editor, key, error, source)
-      },
-    }),
-  )
+/** The preview for the manager's extensions, and its engines for Live and document mode. */
+export interface Previews {
+  readonly resolved: ResolvedPreview
+  readonly live: CodeMirrorExtension
+  readonly document: CodeMirrorExtension
+}
+
+export const previewFor = (editor: Editor, manager: ExtensionManager): Previews => {
+  const resolved = resolvePreview(manager.preview, {
+    views: manager.nodeViews,
+    globalAttributes: manager.globalAttributes,
+    syntaxNodes: manager.syntaxNodes,
+    report: (key, error, source) => {
+      reportOnce(editor, key, error, source)
+    },
+  })
+  return {
+    resolved,
+    live: previewEngine(resolved, { document: false }),
+    document: previewEngine(resolved, { document: true }),
+  }
+}
 
 /** Everything the extensions contribute apart from the preview: grammar, DOM handlers, keymaps, raw extensions. */
 export const featureExtensions = (

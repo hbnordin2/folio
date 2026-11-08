@@ -1,3 +1,4 @@
+import { syntaxTree } from '@codemirror/language'
 import {
   type ChangeSet,
   EditorSelection,
@@ -7,6 +8,7 @@ import {
   type TransactionSpec,
 } from '@codemirror/state'
 import { nodeAtSelection, updateFieldsSpec } from '../extension/fields.ts'
+import { revealedBlock, setRevealedBlock } from '../preview/reveal.ts'
 import type { Editor } from './editor.ts'
 import type {
   CanCommands,
@@ -260,6 +262,18 @@ export const coreCommands: Partial<RawCommands> = {
       return Reflect.apply(toggle, commands, attributes === undefined ? [] : [attributes]) === true
     },
   first: list => props => list.some(run => run(props)),
+  revealBlock:
+    () =>
+    ({ editor, state, dispatch }) => {
+      if (editor.mode !== 'document') return false
+      const head = state.selection.main.head
+      let node = syntaxTree(state).resolveInner(head, 1)
+      while (node.parent && node.parent.name !== 'Document') node = node.parent
+      const open = state.field(revealedBlock, false)
+      const block = node.parent ? { from: node.from, to: node.to } : { from: head, to: head }
+      dispatch?.({ effects: setRevealedBlock.of(open ? null : block) })
+      return true
+    },
   command: run => props => run(props),
   selectAll:
     () =>

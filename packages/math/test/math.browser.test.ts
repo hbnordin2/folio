@@ -60,4 +60,13 @@ describe('math rendering', () => {
     expect(editor.getMarkdown()).toBe('$$\n\n$$')
     expect(editor.state.selection.main.head).toBe(3)
   })
+
+  it('in document mode, a click on drawn math shows its TeX to edit', async () => {
+    const editor = makeEditor(String.raw`e is $e^{i\pi}$ ok`)
+    editor.setMode('document')
+    const math = editor.view.contentDOM.querySelector<HTMLElement>(':scope .folio-math-inline')
+    expect(math).not.toBeNull()
+    math?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    await expect.poll(() => editor.view.contentDOM.textContent).toContain('$e^{i')
+  })
 })

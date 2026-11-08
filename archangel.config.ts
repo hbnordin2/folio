@@ -34,6 +34,7 @@ export default defineConfig({
     'library-source': 'packages/*/src/**',
     'core-kernel': [
       'packages/core/src/definition/**',
+      'packages/core/src/document/**',
       'packages/core/src/editor/**',
       'packages/core/src/extension/**',
       'packages/core/src/preview/**',

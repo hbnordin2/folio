@@ -170,3 +170,47 @@ Each step ends green on `scripts/check`.
 6. Controls: link card, code language, math, `revealBlock`.
 7. Definitions and `addDocumentMode`.
 8. The kit's toggle and starting mode.
+
+## As built
+
+Where the code differs from the design above, and why:
+
+- **The cursor's side is chosen when text is typed, not after every move.** Typed text goes before
+  a hidden run touching the cursor, and after it at the start of a block or after a link's address.
+  That gives the same result without moving the cursor on every selection change.
+- **A bare block marker waits for its space.** In CommonMark, a lone `-` or `1.` on a line is
+  already an empty list item, but Docs formats only after the space. Folio escapes the typed
+  marker (`\-`), and typing the space turns it into the real marker.
+- **Escaping stops at the first level that works.** Folio tries the text as typed, then with the
+  typed punctuation escaped, then also escaping the syntax the text completed. Escaping only the
+  closing backtick of `` `a` `` still leaves a code span.
+- **Formatting falls back in three steps:**
+  1. Inside the run.
+  2. After the run, with the formatting pending, so the next character resumes it.
+  3. Without that run's formatting, keeping the text exactly. Markdown cannot write some
+     combinations: an italic `*` directly before a letter (`*\**a`) does not close.
+- **Math opens its source on click,** using `revealBlock`, and is then edited as in Live mode,
+  which already previews it. There is no separate TeX popover.
+- **No `addDocumentMode` key.** Document mode reads what each preview handler hides, so every
+  definition and hand-written extension gets the cursor, deletion and escaping rules without a new
+  key. `Mark.create` generates pending formatting for its toggle.
+- **The arrow keys, Home and End are bound to CodeMirror's motion commands.** These skip atomic
+  ranges; the browser's own caret cannot step over hidden text.
+- **Every write also checks the line's block.** A typed `1.` makes an empty list item while the
+  number still shows, so comparing text alone is not enough. Unless the typed text completes a
+  marker shortcut, the line's top-level block must stay what it was.
+- **Some punctuation is escaped from the start.** A typed `*`, `_`, `~`, `=`, backtick, bracket or
+  backslash directly against hidden syntax gets a backslash. Unescaped, a later letter can change
+  CommonMark's flanking rules and turn it, or the syntax beside it, into something else. Other
+  punctuation, such as `!` after bold text, stays as typed.
+- **A character counts as escaped only after an odd number of backslashes:** `\\_` leaves the `_`
+  bare.
+- **`getText()` bugs found by the property tests, and fixed.** It used to drop:
+  - escaped characters entirely, instead of only their backslash
+  - every `()`
+  - raw HTML tags, which Folio shows as flagged text
+  - the brackets of a bare `[text]` with no address, which is literal text
+- **Not yet:**
+  - `isActive` does not reflect pending formatting, so a toolbar button shows as pressed only once
+    text is typed.
+  - Text typed during IME composition is left to the browser, unescaped.

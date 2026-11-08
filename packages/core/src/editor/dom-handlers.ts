@@ -1,5 +1,6 @@
 import { type Extension as CodeMirrorExtension, Prec, type Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { documentPaste, FOLIO_MARKDOWN } from '../document/paste-hook.ts'
 import { type FeatureNode, featureAt } from '../extension/fields.ts'
 import type { Editor } from './editor.ts'
 
@@ -94,6 +95,14 @@ export const domHandlers = (editor: Editor, handlers: readonly DOMHandlers[]): C
         const markdown = converted ?? plain
         const props = { editor, event, markdown, files: [...data.files] }
         if (handlers.some(h => h.paste?.(props) === true)) return true
+        const inDocument = editor.view.state.facet(documentPaste)
+        if (inDocument) {
+          return inDocument(editor.view, {
+            markdown,
+            converted: converted !== null,
+            folio: data.getData(FOLIO_MARKDOWN),
+          })
+        }
         return insertPaste(editor, { event, markdown, plain, converted: converted !== null })
       },
     }),
