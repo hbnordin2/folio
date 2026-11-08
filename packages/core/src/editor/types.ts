@@ -133,6 +133,8 @@ export interface EditorEvents {
   linkEditor: { editor: Editor; from: number; to: number; href: string }
   /** A right-click in a mode the `ContextMenu` extension covers: what is under the pointer. */
   contextMenu: ContextMenuProps
+  /** Paint format turned on or off: `sticky` when it stays on after applying. */
+  formatPainter: { editor: Editor; active: boolean; sticky: boolean }
   /** Asks a UI to open the dialog `name`, such as `wordCount` or `shortcuts`. */
   dialog: { editor: Editor; name: string }
   /**
@@ -154,7 +156,7 @@ export interface DocumentModeOptions {
 }
 
 /** What `editor.setOptions` can change on a running editor. */
-export type RunningOptions = Pick<EditorOptions, 'attributes' | 'editable' | 'mode' | 'handlers'>
+export type RunningOptions = Pick<EditorOptions, 'attributes' | 'editable' | 'mode' | 'handlers' | 'documentMode'>
 
 type EventHandlers = {
   [K in keyof EditorEvents as `on${Capitalize<K>}`]?: (props: EditorEvents[K]) => void

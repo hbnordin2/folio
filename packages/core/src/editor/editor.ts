@@ -14,6 +14,7 @@ import {
   emitTransaction,
   featureExtensions,
   focusAt,
+  noSuchExtension,
   type Previews,
   previewFor,
 } from './editor-setup.ts'
@@ -47,7 +48,7 @@ export class Editor extends Emitter<EditorEvents> {
   readonly #overrides = new Map<string, object>()
   #manager: ExtensionManager
   #previews: Previews
-  readonly #documentOptions: DocumentModeOptions
+  #documentOptions: DocumentModeOptions
   #meta: Map<string, ExtensionMeta>
   #handlers: DOMHandlers | undefined
   #currentMode: EditorMode
@@ -273,28 +274,23 @@ export class Editor extends Emitter<EditorEvents> {
    * They merge with the options it has; what every extension contributes is rebuilt.
    */
   configureExtension(name: string, options: object): void {
-    if (this.#manager.extensions.every(ext => ext.name !== name)) {
-      throw new Error(
-        `Folio: no extension is named "${name}". configureExtension() changes an installed extension; add new ones with registerExtension().`,
-      )
-    }
+    if (this.#manager.extensions.every(ext => ext.name !== name)) throw noSuchExtension(name)
     this.#overrides.set(name, { ...this.#overrides.get(name), ...options })
     this.#rebuild()
   }
 
-  /** Change options of the running editor: `attributes`, `editable`, `mode` and `handlers`. */
+  /** Change options of the running editor: `attributes`, `editable`, `mode`, `handlers` and `documentMode`. */
   setOptions(options: RunningOptions): void {
     if (options.attributes !== undefined) {
       this.view.dispatch({ effects: this.#attributes.reconfigure(contentAttributes(options.attributes)) })
     }
     if (options.editable !== undefined) this.setEditable(options.editable)
     if (options.mode !== undefined) this.setMode(options.mode)
-    if (options.handlers !== undefined) {
-      this.#handlers = options.handlers
-      this.view.dispatch({
-        effects: this.#features.reconfigure(featureExtensions(this, this.#manager, this.#handlers)),
-      })
-    }
+    if (options.handlers !== undefined) this.#handlers = options.handlers
+    if (options.documentMode !== undefined)
+      this.#documentOptions = { ...this.#documentOptions, ...options.documentMode }
+    // Handlers and document mode are read where everything extensions contribute is built.
+    if (options.handlers !== undefined || options.documentMode !== undefined) this.#rebuild()
   }
 
   setEditable(editable: boolean): void {

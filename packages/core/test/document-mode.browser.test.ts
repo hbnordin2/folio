@@ -148,6 +148,19 @@ describe('document mode', () => {
     expect(editor.getMarkdown()).toBe('**bolder**')
   })
 
+  it('setOptions changes the shortcuts of a running editor', async () => {
+    const editor = inDocument('')
+    await focusAt(editor, 0)
+    editor.setOptions({ documentMode: { markdownShortcuts: 'none' } })
+    typeChars(editor, '- a')
+    expect(editor.getText()).toBe('- a')
+    expect(editor.getMarkdown()).toBe(String.raw`\- a`)
+    editor.setMarkdown('')
+    editor.setOptions({ documentMode: { markdownShortcuts: 'blocks' } })
+    typeChars(editor, '- a')
+    expect(editor.getMarkdown()).toBe('- a')
+  })
+
   it('with no shortcuts, any typed text is exactly what the reader sees', async () => {
     const editor = inDocument('', { documentMode: { markdownShortcuts: 'none' } })
     await focusAt(editor, 0)

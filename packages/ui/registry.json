@@ -11,14 +11,23 @@
       "dependencies": [
         "@folio-editor/react",
         "@radix-ui/react-dropdown-menu",
+        "@radix-ui/react-menubar",
         "@radix-ui/react-popover",
         "@radix-ui/react-tooltip",
         "lucide-react",
         "react-dom"
       ],
       "files": [
-        { "path": "src/lib/cn.ts", "type": "registry:lib", "target": "components/folio/lib/cn.ts" },
-        { "path": "src/icons.tsx", "type": "registry:ui", "target": "components/folio/icons.tsx" },
+        {
+          "path": "src/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "components/folio/lib/cn.ts"
+        },
+        {
+          "path": "src/icons.tsx",
+          "type": "registry:ui",
+          "target": "components/folio/icons.tsx"
+        },
         {
           "path": "src/primitives/button.tsx",
           "type": "registry:ui",
@@ -34,8 +43,21 @@
           "type": "registry:ui",
           "target": "components/folio/primitives/input.tsx"
         },
-        { "path": "src/primitives/kbd.tsx", "type": "registry:ui", "target": "components/folio/primitives/kbd.tsx" },
-        { "path": "src/primitives/menu.tsx", "type": "registry:ui", "target": "components/folio/primitives/menu.tsx" },
+        {
+          "path": "src/primitives/kbd.tsx",
+          "type": "registry:ui",
+          "target": "components/folio/primitives/kbd.tsx"
+        },
+        {
+          "path": "src/primitives/menu.tsx",
+          "type": "registry:ui",
+          "target": "components/folio/primitives/menu.tsx"
+        },
+        {
+          "path": "src/primitives/menubar.tsx",
+          "type": "registry:ui",
+          "target": "components/folio/primitives/menubar.tsx"
+        },
         {
           "path": "src/primitives/toolbar.tsx",
           "type": "registry:ui",
@@ -46,14 +68,18 @@
           "type": "registry:ui",
           "target": "components/folio/primitives/tooltip.tsx"
         },
-        { "path": "src/styles/ui.css", "type": "registry:file", "target": "components/folio/styles/ui.css" }
+        {
+          "path": "src/styles/ui.css",
+          "type": "registry:file",
+          "target": "components/folio/styles/ui.css"
+        }
       ]
     },
     {
       "name": "folio-components",
       "type": "registry:component",
       "title": "Folio toolbar components",
-      "description": "Mark, block and list buttons, heading, list and insert menus, link popover, slash menu and toggles.",
+      "description": "Mark, block and list buttons, Docs' menu bar, toolbar and menus, link popover, slash menu, dialogs and toggles.",
       "registryDependencies": ["folio-primitives"],
       "dependencies": ["@floating-ui/react", "@folio-editor/core", "@folio-editor/react", "react-dom"],
       "files": [
@@ -136,6 +162,96 @@
           "path": "src/components/theme-toggle.tsx",
           "type": "registry:component",
           "target": "components/folio/components/theme-toggle.tsx"
+        },
+        {
+          "path": "src/components/menu-tree.ts",
+          "type": "registry:lib",
+          "target": "components/folio/components/menu-tree.ts"
+        },
+        {
+          "path": "src/components/docs-menus.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/docs-menus.tsx"
+        },
+        {
+          "path": "src/components/docs-format-menus.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/docs-format-menus.tsx"
+        },
+        {
+          "path": "src/components/menu-render.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/menu-render.tsx"
+        },
+        {
+          "path": "src/components/menu-bar.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/menu-bar.tsx"
+        },
+        {
+          "path": "src/components/menu-search.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/menu-search.tsx"
+        },
+        {
+          "path": "src/components/preferences.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/preferences.tsx"
+        },
+        {
+          "path": "src/components/paint-format.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/paint-format.tsx"
+        },
+        {
+          "path": "src/components/zoom-menu.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/zoom-menu.tsx"
+        },
+        {
+          "path": "src/components/mode-menu.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/mode-menu.tsx"
+        },
+        {
+          "path": "src/components/toolbar-overflow.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/toolbar-overflow.tsx"
+        },
+        {
+          "path": "src/components/docs-toolbar.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/docs-toolbar.tsx"
+        },
+        {
+          "path": "src/components/doc-header.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/doc-header.tsx"
+        },
+        {
+          "path": "src/components/document-files.ts",
+          "type": "registry:lib",
+          "target": "components/folio/components/document-files.ts"
+        },
+        {
+          "path": "src/components/theme.ts",
+          "type": "registry:lib",
+          "target": "components/folio/components/theme.ts"
+        },
+        {
+          "path": "src/components/preferences-state.ts",
+          "type": "registry:lib",
+          "target": "components/folio/components/preferences-state.ts"
+        },
+        {
+          "path": "src/components/chrome-keys.ts",
+          "type": "registry:lib",
+          "target": "components/folio/components/chrome-keys.ts"
+        },
+        {
+          "path": "src/components/page-zoom.ts",
+          "type": "registry:lib",
+          "target": "components/folio/components/page-zoom.ts"
         }
       ]
     },
@@ -143,7 +259,7 @@
       "name": "simple-editor",
       "type": "registry:block",
       "title": "Simple Editor",
-      "description": "TipTap's Simple Editor for Markdown: a toolbar, the document, a slash menu and a drag handle.",
+      "description": "TipTap's Simple Editor for Markdown, laid out as Google Docs: menu bar, toolbar, the page, a slash menu and a drag handle.",
       "registryDependencies": ["folio-components"],
       "dependencies": ["@codemirror/language", "@folio-editor/core", "@folio-editor/react"],
       "files": [

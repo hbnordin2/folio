@@ -38,8 +38,10 @@ describe("the template's Docs chrome", () => {
   })
 
   it('the insert menu inserts a table by size', async () => {
+    await page.viewport(1280, 800)
     const { screen, markdown } = await renderEditor('')
-    await screen.getByRole('button', { name: 'Insert' }).click()
+    await screen.getByRole('menuitem', { name: 'Insert' }).click()
+    await page.getByRole('menuitem', { name: /^Table/ }).click()
     await page.getByRole('button', { name: '3 × 4 table' }).click()
     await expect.poll(() => markdown().split('\n').length).toBe(5)
     expect(markdown().split('\n', 1)[0]?.split('|').length).toBe(5)

@@ -1,23 +1,15 @@
 import type { EditorMode } from '@folio-editor/core'
 import { useCurrentEditor, useEditorState } from '@folio-editor/react'
-import { type ReactNode, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Icon } from '../icons.tsx'
 import { Button } from '../primitives/button.tsx'
-
-type Theme = 'light' | 'dark'
-
-const systemTheme = (): Theme => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+import { MODE_LABELS, setTheme, systemTheme, useTheme } from './theme.ts'
 
 /** Light and dark, written to `<html data-theme>`, which the stylesheets read. */
 export const ThemeToggle = (): ReactNode => {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const set = document.documentElement.dataset['theme']
-    return set === 'dark' || set === 'light' ? set : systemTheme()
-  })
-  useEffect(() => {
-    document.documentElement.dataset['theme'] = theme
-  }, [theme])
-  const next: Theme = theme === 'dark' ? 'light' : 'dark'
+  const setting = useTheme()
+  const theme = setting === 'system' ? systemTheme() : setting
+  const next = theme === 'dark' ? 'light' : 'dark'
   return (
     <Button
       tooltip={`Switch to ${next} mode`}
@@ -29,8 +21,6 @@ export const ThemeToggle = (): ReactNode => {
     </Button>
   )
 }
-
-const MODE_LABELS: Readonly<Record<EditorMode, string>> = { document: 'Document', live: 'Live', source: 'Markdown' }
 
 /** Document, Live or Markdown: the same document in each. */
 export const ModeToggle = (): ReactNode => {

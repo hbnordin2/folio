@@ -64,7 +64,7 @@ export const DropdownMenuSub = ({
   children,
 }: {
   readonly label: string
-  readonly icon?: string
+  readonly icon?: string | undefined
   readonly children: ReactNode
 }): ReactNode => (
   <RadixMenu.Sub>

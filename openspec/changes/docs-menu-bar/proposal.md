@@ -53,7 +53,8 @@ possible.
 
 ## Impact
 
-- **Core:** a new `extensions/format-painter.ts`, added to the StarterKit.
+- **Core:** a new `extensions/format-painter.ts`, added to the StarterKit; `setOptions` takes
+  `documentMode`.
 - **UI kit:**
   - a menubar primitive, built on `@radix-ui/react-menubar` (a new dependency), as shadcn's
     Menubar is

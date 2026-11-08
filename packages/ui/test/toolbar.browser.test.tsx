@@ -1,6 +1,9 @@
-import { HeadingMenu, MarkButton, Toolbar, ToolbarGroup, UndoRedoButtons } from '@folio-editor/ui'
+import '@folio-editor/core/style.css'
+import '@folio-editor/ui/style.css'
+import { HeadingMenu, MarkButton, SimpleEditor, Toolbar, ToolbarGroup, UndoRedoButtons } from '@folio-editor/ui'
 import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
 import { makeEditor, renderWith } from './render.tsx'
 
 const toolbar = (
@@ -64,5 +67,61 @@ describe('toolbar', () => {
     await expect.element(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
     editor.commands.insertMarkdown('b')
     await expect.element(screen.getByRole('button', { name: 'Undo' })).toBeEnabled()
+  })
+})
+
+/** The names of the template toolbar's buttons, in order. */
+const names = (): string[] =>
+  Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[role="toolbar"][aria-label="Formatting"] button'),
+    b => b.getAttribute('aria-label') ?? '',
+  )
+
+describe("the template's toolbar", () => {
+  it("the toolbar holds Docs' controls in Docs' order", async () => {
+    await page.viewport(1440, 900)
+    await render(<SimpleEditor content="text" />)
+    await expect
+      .poll(names)
+      .toEqual([
+        'Search the menus',
+        'Undo',
+        'Redo',
+        'Print',
+        'Paint format',
+        'Zoom',
+        'Styles',
+        'Bold',
+        'Italic',
+        'Highlight',
+        'Link',
+        'Image',
+        'Task list',
+        'Bullet list',
+        'Numbered list',
+        'Decrease indent',
+        'Increase indent',
+        'Clear formatting',
+        'Editor mode',
+        'Hide the menus',
+      ])
+  })
+
+  it('controls that do not fit move into More and still work', async () => {
+    await page.viewport(600, 800)
+    let markdown = 'item'
+    await render(
+      <SimpleEditor
+        content={markdown}
+        onChange={md => {
+          markdown = md
+        }}
+      />,
+    )
+    await expect.poll(names).toContain('More')
+    expect(names()).not.toContain('Numbered list')
+    await page.getByRole('button', { name: 'More' }).click()
+    await page.getByRole('menuitem', { name: /^Numbered list/ }).click()
+    await expect.poll(() => markdown).toBe('1. item')
   })
 })

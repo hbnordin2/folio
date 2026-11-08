@@ -1,5 +1,6 @@
 import '@folio-editor/core/style.css'
 import '@folio-editor/ui/style.css'
+import '../src/templates/simple-editor/simple-editor.css'
 import { SimpleEditor } from '@folio-editor/ui'
 import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -13,7 +14,8 @@ document.head.append(stillness)
 const THEMES = ['light', 'dark'] as const
 const BACKGROUND = { light: '#ffffff', dark: '#0e0e11' } as const
 
-const renderTemplate = async (theme: (typeof THEMES)[number]): Promise<void> => {
+const renderTemplate = async (theme: (typeof THEMES)[number], width = 1024): Promise<void> => {
+  await page.viewport(width, 768)
   document.documentElement.dataset['theme'] = theme
   document.body.style.background = BACKGROUND[theme]
   document.body.style.margin = '0'
@@ -39,6 +41,19 @@ describe('template look', () => {
       await page.getByRole('textbox', { name: 'Document' }).click()
       await userEvent.keyboard('{Control>}{End}{/Control}\n/')
       await expect.element(page.getByRole('listbox', { name: 'Insert block' })).toMatchScreenshot(`slash-menu-${theme}`)
+    })
+
+    it(`the menu bar and toolbar look as reviewed (${theme})`, async () => {
+      await renderTemplate(theme, 1280)
+      const header = document.querySelector('.folio-docs-chrome')
+      if (!header) throw new Error('no header drawn')
+      await expect.element(page.elementLocator(header)).toMatchScreenshot(`docs-chrome-${theme}`)
+    })
+
+    it(`the More menu looks as reviewed (${theme})`, async () => {
+      await renderTemplate(theme, 600)
+      await page.getByRole('button', { name: 'More' }).click()
+      await expect.element(page.getByRole('menu', { name: 'More' })).toMatchScreenshot(`more-menu-${theme}`)
     })
   }
 })

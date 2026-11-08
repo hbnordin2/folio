@@ -92,3 +92,9 @@ export const focusAt = (view: EditorView, position: FocusPosition): void => {
           : null
   if (anchor !== null) view.dispatch({ selection: { anchor }, scrollIntoView: true })
 }
+
+/** The error for `configureExtension` with a name no installed extension has. */
+export const noSuchExtension = (name: string): Error =>
+  new Error(
+    `Folio: no extension is named "${name}". configureExtension() changes an installed extension; add new ones with registerExtension().`,
+  )

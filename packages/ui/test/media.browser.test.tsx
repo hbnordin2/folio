@@ -7,6 +7,7 @@ import { render } from 'vitest-browser-react'
 
 describe('media in the kit', () => {
   it('the kit draws, removes and inserts media', async () => {
+    await page.viewport(1280, 800)
     let markdown = 'Intro\n\n![Demo](demo.mp4)'
     const screen = await render(
       <SimpleEditor
@@ -30,7 +31,7 @@ describe('media in the kit', () => {
     await page.getByRole('menuitem', { name: 'Remove video' }).click()
     await expect.poll(() => markdown).toBe('Intro\n\n')
 
-    await screen.getByRole('button', { name: 'Insert' }).click()
+    await screen.getByRole('menuitem', { name: 'Insert' }).click()
     await page.getByRole('menuitem', { name: 'Audio or video…' }).click()
     const dialog = page.getByRole('dialog', { name: 'Insert audio or video' })
     await expect.element(dialog).toBeVisible()

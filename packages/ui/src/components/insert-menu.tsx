@@ -11,7 +11,7 @@ import { Tooltip } from '../primitives/tooltip.tsx'
 const GRID = 10
 
 /** Docs' table picker: hover a size, click to insert a table that many columns wide and rows tall. */
-const TableGrid = ({ onPick }: { readonly onPick: (columns: number, rows: number) => void }): ReactNode => {
+export const TableGrid = ({ onPick }: { readonly onPick: (columns: number, rows: number) => void }): ReactNode => {
   const [size, setSize] = useState({ columns: 1, rows: 1 })
   return (
     <div className="folio-ui-table-grid" role="group" aria-label="Table size">
@@ -46,7 +46,7 @@ const TableGrid = ({ onPick }: { readonly onPick: (columns: number, rows: number
 }
 
 /** What the insert dialog inserts: an image, or audio, video and embeds. */
-type InsertKind = 'image' | 'media'
+export type InsertKind = 'image' | 'media'
 
 const DIALOG_TEXT: Readonly<
   Record<InsertKind, { title: string; icon: string; accept: string; field: string; placeholder: string }>
@@ -71,7 +71,7 @@ const DIALOG_TEXT: Readonly<
  * Docs' image dialog: upload a file, when an upload function is given, or insert by URL. Both kinds
  * insert `![](url)`, which the editor draws by the URL.
  */
-const ImageDialog = ({
+export const ImageDialog = ({
   kind,
   upload,
   onClose,

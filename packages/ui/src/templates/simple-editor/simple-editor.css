@@ -13,18 +13,19 @@
 
 /* Narrow screens: the toolbar moves to the bottom, within reach of a thumb. */
 @media (max-width: 480px) {
-  .folio-simple-editor .folio-simple-toolbar {
+  .folio-simple-editor .folio-simple-toolbar,
+  .folio-page .folio-docs-toolbar[data-variant="fixed"] {
     position: fixed;
+    right: 0;
+    left: 0;
+    margin: 0;
+    border-radius: 0;
     top: auto;
     bottom: 0;
     height: calc(var(--folio-ui-toolbar-height) + env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
     border-top: 1px solid var(--folio-ui-surface-border);
     border-bottom: 0;
-  }
-  .folio-simple-editor .folio-ui-count,
-  .folio-simple-editor .folio-ui-segmented {
-    display: none;
   }
   .folio-simple-content {
     padding-bottom: var(--folio-ui-toolbar-height);
@@ -42,6 +43,8 @@
   --folio-page-heading: #000;
   --folio-page-subheading: #434343;
   --folio-page-minor: #666;
+  --folio-page-toolbar: #edf2fa;
+  --folio-page-zoom: 1;
   background: var(--folio-page-canvas);
 }
 @media (prefers-color-scheme: dark) {
@@ -52,6 +55,7 @@
     --folio-page-heading: #f1f1f1;
     --folio-page-subheading: #d0d0d0;
     --folio-page-minor: #a8a8a8;
+    --folio-page-toolbar: #2d2e30;
   }
 }
 :root[data-theme="dark"] .folio-page,
@@ -62,6 +66,25 @@
   --folio-page-heading: #f1f1f1;
   --folio-page-subheading: #d0d0d0;
   --folio-page-minor: #a8a8a8;
+  --folio-page-toolbar: #2d2e30;
+}
+
+/* Docs' header: the title row and menu bar over a rounded toolbar, on the canvas colour, kept in view. */
+.folio-docs-chrome {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--folio-page-canvas);
+}
+.folio-page .folio-docs-toolbar[data-variant="fixed"] {
+  position: static;
+  width: auto;
+  min-height: 2.5rem;
+  margin: 0.25rem 0.75rem 0.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--folio-page-toolbar);
 }
 
 .folio-page-canvas {
@@ -72,9 +95,9 @@
   padding: 1.5rem 1rem 3rem;
 }
 .folio-page .folio-page-sheet {
-  flex: 0 1 var(--folio-page-width);
+  flex: 0 1 calc(var(--folio-page-width) * var(--folio-page-zoom));
   min-width: 0;
-  min-height: 1056px;
+  min-height: calc(1056px * var(--folio-page-zoom));
   background: var(--folio-page-sheet);
   box-shadow:
     0 1px 3px var(--folio-page-edge),
@@ -82,10 +105,11 @@
 }
 .folio-page .folio.cm-editor {
   --folio-font: Arial, "Liberation Sans", Helvetica, sans-serif;
-  --folio-font-size: 11pt;
+  --folio-font-size: calc(11pt * var(--folio-page-zoom));
   --folio-line-height: 1.38;
   --folio-content-width: none;
-  --folio-content-padding: var(--folio-page-margin) var(--folio-page-margin) 30vh;
+  --folio-content-padding: calc(var(--folio-page-margin) * var(--folio-page-zoom))
+    calc(var(--folio-page-margin) * var(--folio-page-zoom)) 30vh;
   background: transparent;
 }
 .folio-page .folio.cm-editor .folio-heading {
@@ -93,28 +117,28 @@
   font-weight: 400;
 }
 .folio-page .folio.cm-editor .folio-heading-1 {
-  font-size: 20pt;
-  padding-top: 14pt;
+  font-size: calc(20pt * var(--folio-page-zoom));
+  padding-top: calc(14pt * var(--folio-page-zoom));
 }
 .folio-page .folio.cm-editor .folio-heading-2 {
-  font-size: 16pt;
-  padding-top: 12pt;
+  font-size: calc(16pt * var(--folio-page-zoom));
+  padding-top: calc(12pt * var(--folio-page-zoom));
 }
 .folio-page .folio.cm-editor .folio-heading-3 {
   color: var(--folio-page-subheading);
-  font-size: 14pt;
-  padding-top: 10pt;
+  font-size: calc(14pt * var(--folio-page-zoom));
+  padding-top: calc(10pt * var(--folio-page-zoom));
 }
 .folio-page .folio.cm-editor .folio-heading-4,
 .folio-page .folio.cm-editor .folio-heading-5,
 .folio-page .folio.cm-editor .folio-heading-6 {
   color: var(--folio-page-minor);
-  font-size: 12pt;
-  padding-top: 8pt;
+  font-size: calc(12pt * var(--folio-page-zoom));
+  padding-top: calc(8pt * var(--folio-page-zoom));
 }
 .folio-page .folio.cm-editor .folio-heading-5,
 .folio-page .folio.cm-editor .folio-heading-6 {
-  font-size: 11pt;
+  font-size: calc(11pt * var(--folio-page-zoom));
 }
 .folio-page .folio.cm-editor .folio-heading-6 {
   font-style: italic;

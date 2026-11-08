@@ -7,6 +7,7 @@ import type { CodeBlockOptions } from './code-block.ts'
 import { CodeBlock } from './code-block.ts'
 import { DocsKeymap } from './docs-keymap.ts'
 import { Find } from './find.ts'
+import { FormatPainter } from './format-painter.ts'
 import type { HeadingOptions } from './heading.ts'
 import { Heading } from './heading.ts'
 import type { HistoryOptions } from './history.ts'
@@ -50,6 +51,7 @@ export interface StarterKitOptions {
   readonly history?: false | Partial<HistoryOptions>
   readonly docsKeymap?: false
   readonly find?: false
+  readonly formatPainter?: false
 }
 
 const KIT: Readonly<Record<keyof StarterKitOptions, AnyExtension>> = {
@@ -77,6 +79,7 @@ const KIT: Readonly<Record<keyof StarterKitOptions, AnyExtension>> = {
   history: History,
   docsKeymap: DocsKeymap,
   find: Find,
+  formatPainter: FormatPainter,
 }
 
 /**

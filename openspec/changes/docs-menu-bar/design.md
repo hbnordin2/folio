@@ -242,3 +242,22 @@ own.
   - a click on a word places the cursor in it
   - Fit fits the canvas
 - **Screenshots:** the header in light and dark, and the open "More" menu.
+
+## Changes made while building
+
+- **Copy and paste text formatting work only in document mode.** Mod-Alt-c is the code block's
+  shortcut in TipTap's API, and Folio keeps it. Document mode is the mode that edits like Docs, so
+  there `FormatPainter` takes Mod-Alt-c and Mod-Alt-v first, at a priority above the code block's.
+  Live and Markdown modes keep the code block's key.
+- **`setOptions` takes `documentMode`.** "Automatically detect lists" switches
+  `markdownShortcuts` on a running editor. A change to `handlers` or `documentMode` now rebuilds
+  what extensions contribute, which is the same path that `configureExtension` takes.
+- **Insert › Image is one item, not a submenu.** The image dialog already offers both upload and
+  URL, so "Upload from computer" and "By URL" would open the same dialog.
+- **The Modal primitive keeps focus while its parent re-renders, and starts on the first field.**
+  The menu search found two problems in the Modal. It re-ran its focus effect whenever it was given
+  a new `onClose`, which sent each keystroke's focus to the close button. And it focused the close
+  button before the dialog's own field.
+- **Helpers live in their own files.** Print and download, the theme, preferences, the chrome's
+  keys and page zoom moved to `.ts` files, as the fast-refresh lint requires. Components and their
+  helpers stay apart.

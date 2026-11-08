@@ -23,6 +23,7 @@
     "@folio-editor/core": "workspace:*",
     "@folio-editor/react": "workspace:*",
     "@radix-ui/react-dropdown-menu": "catalog:",
+    "@radix-ui/react-menubar": "catalog:",
     "@radix-ui/react-popover": "catalog:",
     "@radix-ui/react-tooltip": "catalog:",
     "lucide-react": "catalog:",

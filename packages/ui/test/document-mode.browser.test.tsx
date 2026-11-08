@@ -2,7 +2,7 @@ import '@folio-editor/core/style.css'
 import '@folio-editor/ui/style.css'
 import { SimpleEditor } from '@folio-editor/ui'
 import { describe, expect, it } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 const CONTENT = 'See [docs](https://a.dev) now\n\n```ts\ncode\n```'
@@ -23,10 +23,13 @@ const renderEditor = async () => {
 describe('the template in document mode', () => {
   it('starts in document mode, with three modes to choose from', async () => {
     const { screen } = await renderEditor()
-    const group = screen.getByRole('group', { name: 'Editor mode' })
-    await expect.element(group.getByRole('button', { name: 'Document' })).toHaveAttribute('aria-pressed', 'true')
-    await expect.element(group.getByRole('button', { name: 'Live' })).toBeVisible()
-    await expect.element(group.getByRole('button', { name: 'Markdown' })).toBeVisible()
+    const modes = screen.getByRole('button', { name: 'Editor mode' })
+    await expect.element(modes).toHaveTextContent('Document')
+    await modes.click()
+    await expect.element(page.getByRole('menuitem', { name: /^Document/ })).toBeVisible()
+    await expect.element(page.getByRole('menuitem', { name: /^Live/ })).toBeVisible()
+    await expect.element(page.getByRole('menuitem', { name: /^Markdown/ })).toBeVisible()
+    await userEvent.keyboard('{Escape}')
     expect(document.querySelector('.cm-content')?.textContent).not.toContain('](')
   })
 

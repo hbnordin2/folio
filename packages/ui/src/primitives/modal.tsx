@@ -13,15 +13,24 @@ export interface ModalProps {
  */
 export const Modal = ({ label, onClose, children }: ModalProps): ReactNode => {
   const panel = useRef<HTMLDivElement>(null)
+  // The latest `onClose`, so a parent that makes a new one each render does not reset focus.
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
   useEffect(() => {
     const before = document.activeElement
-    const first = panel.current?.querySelector<HTMLElement>('input, button, [tabindex]')
+    // The first field of the body, ahead of the close button in the head.
+    const body = panel.current?.querySelector<HTMLElement>(
+      ':scope > :not(.folio-ui-modal-head):is(input, button, [tabindex]), :scope > :not(.folio-ui-modal-head) :is(input, button, [tabindex])',
+    )
+    const first = body ?? panel.current?.querySelector<HTMLElement>('input, button, [tabindex]')
     first?.focus()
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') close.current()
     }
     const onPointer = (event: MouseEvent): void => {
-      if (event.target instanceof Node && panel.current?.contains(event.target) !== true) onClose()
+      if (event.target instanceof Node && panel.current?.contains(event.target) !== true) close.current()
     }
     document.addEventListener('keydown', onKey)
     document.addEventListener('mousedown', onPointer)
@@ -30,7 +39,7 @@ export const Modal = ({ label, onClose, children }: ModalProps): ReactNode => {
       document.removeEventListener('mousedown', onPointer)
       if (before instanceof HTMLElement) before.focus()
     }
-  }, [onClose])
+  }, [])
   return createPortal(
     <div className="folio-theme folio-ui-modal-backdrop">
       <div ref={panel} className="folio-ui-modal" role="dialog" aria-modal="true" aria-label={label}>
