@@ -22,7 +22,7 @@ const SYNTAX_NODES = new Set([
 ])
 
 /** Marks that the space after them belongs to. */
-const SPACED_MARKS = new Set(['HeaderMark', 'QuoteMark', 'ListMark', 'TaskMarker'])
+const SPACED_MARKS = new Set(['HeaderMark', 'QuoteMark', 'ListMark', 'TaskMarker', 'CalloutMark'])
 
 /** The text a reader sees between `from` and `to`: the Markdown with its syntax characters removed. */
 export const readerText = (state: EditorState, from = 0, to: number = state.doc.length): string => {

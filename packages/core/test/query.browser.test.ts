@@ -28,4 +28,14 @@ describe('$nodes', () => {
     expect(fresh?.setMarkdown('### A')).toBe(true)
     expect(editor.getMarkdown()).toContain('### A\n\nText')
   })
+
+  it("a callout's [!type] is syntax, not a link, and a link in its title still is", () => {
+    const editor = makeEditor('> [!tip]- See [docs](https://a.dev)\n> body [x](https://x.dev)\n\n> [!note]\n> plain')
+    expect(editor.$nodes('link').map(l => l.fields['href'])).toEqual(['https://a.dev', 'https://x.dev'])
+    editor.commands.setTextSelection(3)
+    expect(editor.isActive('link')).toBe(false)
+    // An untitled callout's first line has no text, as an empty heading's has none.
+    expect(editor.getText()).toBe('See docs\nbody x\n\n\nplain')
+    expect(editor.$nodes('callout').map(c => c.fields['type'])).toEqual(['tip', 'note'])
+  })
 })

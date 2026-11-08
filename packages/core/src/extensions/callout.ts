@@ -12,11 +12,10 @@ import { ICONS, type IconPaths, svgIcon } from '../preview/svg-icon.ts'
 /** `> [!type]± Title`: the type, the fold sign, and the title. */
 const CALLOUT_HEAD = /^\s*>\s?\[!([\w-]+)\]([-+]?)[ \t]*/
 
-const SPACE = 32
-const TAB = 9
-const GREATER_THAN = 62
+/** `[!type]±` at the start of a callout's content, with the spaces after it. */
+const CALLOUT_MARK_AND_GAP = /^(?<mark>\[![\w-]+\][-+]?)[ \t]*/
 
-const isSpace = (ch: number | undefined): boolean => ch === SPACE || ch === TAB
+const GREATER_THAN = 62
 
 /**
  * Obsidian callouts as their own block, `Callout`, so a quote and a callout never compete. It is a
@@ -24,6 +23,7 @@ const isSpace = (ch: number | undefined): boolean => ch === SPACE || ch === TAB
  */
 export const calloutSyntax: MarkdownConfig = {
   defineNodes: [
+    { name: 'CalloutMark' },
     {
       name: 'Callout',
       block: true,
@@ -31,7 +31,7 @@ export const calloutSyntax: MarkdownConfig = {
       composite: (cx, line) => {
         if (line.next !== GREATER_THAN) return false
         line.addMarker(cx.elt('QuoteMark', cx.lineStart + line.pos, cx.lineStart + line.pos + 1))
-        line.moveBase(line.pos + (isSpace(line.text.codePointAt(line.pos + 1)) ? 2 : 1))
+        line.moveBase(line.pos + (/[ \t]/.test(line.text.charAt(line.pos + 1)) ? 2 : 1))
         return true
       },
     },
@@ -44,7 +44,14 @@ export const calloutSyntax: MarkdownConfig = {
         if (line.next !== GREATER_THAN || !CALLOUT_HEAD.test(line.text.slice(line.pos))) return false
         cx.startComposite('Callout', line.pos)
         cx.addElement(cx.elt('QuoteMark', cx.lineStart + line.pos, cx.lineStart + line.pos + 1))
-        line.moveBase(line.pos + (isSpace(line.text.codePointAt(line.pos + 1)) ? 2 : 1))
+        const content = line.pos + (/[ \t]/.test(line.text.charAt(line.pos + 1)) ? 2 : 1)
+        // `[!type]±` is the callout's own syntax. As a `CalloutMark` it is not left in the title's
+        // paragraph, where the inline parser would read it as a link. `moveBase` does not move
+        // `line.pos`, so positions are counted from `content`. `CALLOUT_HEAD` matched, so it does too.
+        const head = CALLOUT_MARK_AND_GAP.exec(line.text.slice(content))
+        const markEnd = content + (head?.groups?.['mark']?.length ?? 0)
+        cx.addElement(cx.elt('CalloutMark', cx.lineStart + content, cx.lineStart + markEnd))
+        line.moveBase(content + (head?.[0].length ?? 0))
         return null
       },
     },
