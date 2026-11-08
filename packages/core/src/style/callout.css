@@ -1,0 +1,72 @@
+/* Obsidian callouts. Part of `@folio-editor/core/style.css`. */
+
+/* ---- Callouts ---- */
+
+.folio.cm-editor .folio-callout {
+  --folio-callout: var(--folio-callout-note);
+  padding: 0 1em 0 1.25em;
+  background: color-mix(in srgb, var(--folio-callout) 6%, transparent);
+  box-shadow: inset 0.1875em 0 0 var(--folio-callout);
+}
+.folio.cm-editor .folio-callout-first {
+  padding-top: 0.75em;
+  border-top-right-radius: var(--folio-radius-md);
+}
+.folio.cm-editor .folio-callout-last {
+  padding-bottom: 0.75em;
+  border-bottom-right-radius: var(--folio-radius-md);
+}
+.folio.cm-editor .folio-callout-tip,
+.folio.cm-editor .folio-callout-success {
+  --folio-callout: var(--folio-callout-tip);
+}
+.folio.cm-editor .folio-callout-warning {
+  --folio-callout: var(--folio-callout-warning);
+}
+.folio.cm-editor .folio-callout-danger {
+  --folio-callout: var(--folio-callout-danger);
+}
+.folio.cm-editor .folio-callout-question {
+  --folio-callout: var(--folio-callout-question);
+}
+.folio.cm-editor .folio-callout-quote {
+  --folio-callout: var(--folio-color-muted);
+}
+.folio.cm-editor .folio-callout-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375em;
+  margin-right: 0.375em;
+  vertical-align: -0.125em;
+}
+.folio.cm-editor .folio-callout-icon {
+  width: 1.05em;
+  height: 1.05em;
+  color: var(--folio-callout);
+}
+.folio.cm-editor .folio-callout-title {
+  color: var(--folio-callout);
+  font-weight: 600;
+}
+.folio.cm-editor .folio-callout-toggle {
+  display: inline-flex;
+  order: -1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--folio-radius-sm);
+  background: none;
+  color: var(--folio-callout);
+  cursor: pointer;
+}
+.folio.cm-editor .folio-callout-toggle:focus-visible {
+  outline: 2px solid var(--folio-color-accent);
+}
+.folio.cm-editor .folio-callout-chevron {
+  width: 1em;
+  height: 1em;
+  transform: rotate(90deg);
+  transition: transform var(--folio-duration) var(--folio-easing);
+}
+.folio.cm-editor .folio-callout-toggle.is-folded .folio-callout-chevron {
+  transform: rotate(0deg);
+}

@@ -1,21 +1,20 @@
-import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
-import {
-  type Extension as CodeMirrorExtension,
-  Compartment,
-  EditorSelection,
-  EditorState,
-  StateEffect,
-  type Transaction,
-} from '@codemirror/state'
+import { type Extension as CodeMirrorExtension, Compartment, EditorState, StateEffect } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import type { AnyExtension, ExtensionMeta } from '../extension/extension.ts'
 import { creationOnlyField, ExtensionManager } from '../extension/extension-manager.ts'
 import { attributesAtSelection, type FieldValue, fieldsMatch } from '../extension/fields.ts'
 import { focusState, trackFocus } from '../preview/focus-state.ts'
-import { mergeAttributes } from '../preview/preview-context.ts'
-import { previewEngine, resolvePreview } from '../preview/preview-plugin.ts'
+import { type NodeHandle, queryNodes } from '../query/node-handle.ts'
 import { CommandManager, coreCommands } from './command-manager.ts'
-import { domHandlers, emitDeletions } from './dom-handlers.ts'
+import type { DOMHandlers } from './dom-handlers.ts'
+import {
+  contentAttributes,
+  editableExtensions,
+  emitTransaction,
+  featureExtensions,
+  focusAt,
+  previewFor,
+} from './editor-setup.ts'
 import { Emitter } from './event-emitter.ts'
 import { subscribeOptionHandlers } from './option-handlers.ts'
 import { readerText } from './reader-text.ts'
@@ -27,13 +26,9 @@ import type {
   EditorOptions,
   FocusPosition,
   RawCommands,
+  RunningOptions,
   SingleCommands,
 } from './types.ts'
-
-const editableExtensions = (editable: boolean): CodeMirrorExtension => [
-  EditorView.editable.of(editable),
-  EditorState.readOnly.of(!editable),
-]
 
 /**
  * A Markdown editor. The document is the Markdown string: `getMarkdown()` returns it unchanged
@@ -43,53 +38,50 @@ export class Editor extends Emitter<EditorEvents> {
   readonly #commandManager: CommandManager
   readonly #mode = new Compartment()
   readonly #editable = new Compartment()
-  readonly #preview: CodeMirrorExtension
-  readonly #meta: Map<string, ExtensionMeta>
+  readonly #attributes = new Compartment()
+  readonly #features = new Compartment()
+  readonly #extensions: AnyExtension[]
+  readonly #overrides = new Map<string, object>()
+  #manager: ExtensionManager
+  #preview: CodeMirrorExtension
+  #meta: Map<string, ExtensionMeta>
+  #handlers: DOMHandlers | undefined
   #currentMode: EditorMode
   #destroyed = false
   /** While set, `update` and `transaction` events are not emitted (`setMarkdown` with `emitUpdate: false`). */
   #silent = false
   readonly view: EditorView
-  readonly extensionManager: ExtensionManager
 
   constructor(options: EditorOptions = {}) {
     super()
     subscribeOptionHandlers(this, options)
     this.emit('beforeCreate', { editor: this })
 
-    this.extensionManager = new ExtensionManager(this, options.extensions ?? [])
-    this.#commandManager = new CommandManager(this, () => ({ ...coreCommands, ...this.extensionManager.commands }))
+    this.#extensions = [...(options.extensions ?? [])]
+    this.#manager = new ExtensionManager(this, this.#extensions)
+    this.#commandManager = new CommandManager(this, () => ({ ...coreCommands, ...this.#manager.commands }))
     this.#currentMode = options.mode ?? 'live'
-    const editable = options.editable ?? true
-
-    const preview = previewEngine(resolvePreview(this.extensionManager.preview, this.extensionManager.nodeViews))
-    const manager = this.extensionManager
+    this.#handlers = options.handlers
+    this.#preview = previewFor(this, this.#manager)
+    this.#meta = this.#manager.meta
 
     this.view = new EditorView({
       state: EditorState.create({
         doc: options.content ?? '',
         extensions: [
-          markdown({
-            base: markdownLanguage,
-            extensions: manager.markdownSyntax,
-            codeLanguages: manager.codeLanguages,
-          }),
+          this.#features.of(featureExtensions(this, this.#manager, this.#handlers)),
           focusState,
           trackFocus,
           EditorView.lineWrapping,
-          this.#mode.of(this.#modeExtensions(this.#currentMode, preview)),
-          this.#editable.of(editableExtensions(editable)),
-          EditorView.contentAttributes.of(mergeAttributes({ class: 'folio-content' }, options.attributes)),
-          domHandlers(this, [...(options.handlers ? [options.handlers] : []), ...manager.domHandlers]),
+          this.#mode.of(this.#modeExtensions(this.#currentMode)),
+          this.#editable.of(editableExtensions(options.editable ?? true)),
+          this.#attributes.of(contentAttributes(options.attributes)),
           EditorView.updateListener.of(update => {
-            for (const transaction of update.transactions) this.#afterTransaction(transaction, update.docChanged)
+            for (const transaction of update.transactions) emitTransaction(this, transaction, update.docChanged)
           }),
-          ...manager.codeMirrorExtensions,
         ],
       }),
     })
-    this.#preview = preview
-    this.#meta = manager.meta
 
     if (options.element) this.mount(options.element)
     if (options.autofocus !== undefined && options.autofocus !== false) this.focusNow(options.autofocus)
@@ -97,26 +89,31 @@ export class Editor extends Emitter<EditorEvents> {
     queueMicrotask(() => {
       if (this.#destroyed) return
       this.emit('create', { editor: this })
-      manager.emit('onCreate', { editor: this })
+      this.#manager.emit('onCreate', { editor: this })
     })
   }
 
-  #modeExtensions(mode: EditorMode, preview = this.#preview): CodeMirrorExtension {
-    return [EditorView.editorAttributes.of({ class: `folio folio-${mode}` }), mode === 'live' ? preview : []]
+  #modeExtensions(mode: EditorMode): CodeMirrorExtension {
+    return [EditorView.editorAttributes.of({ class: `folio folio-${mode}` }), mode === 'live' ? this.#preview : []]
   }
 
-  #afterTransaction(transaction: Transaction, docChanged: boolean): void {
-    const payload = { editor: this, transaction }
-    this.emit('transaction', payload)
-    this.extensionManager.emit('onTransaction', payload)
-    if (transaction.docChanged) {
-      emitDeletions(this, transaction)
-      this.emit('update', payload)
-      this.extensionManager.emit('onUpdate', payload)
-    } else if (!docChanged && transaction.selection !== undefined) {
-      this.emit('selectionUpdate', payload)
-      this.extensionManager.emit('onSelectionUpdate', payload)
-    }
+  /** Rebuild everything extensions contribute, after the extension list or an extension's options changed. */
+  #rebuild(): void {
+    const all = [...this.#extensions]
+    this.#manager = new ExtensionManager(this, all, { overrides: this.#overrides, storage: this.#manager.storage })
+    this.#preview = previewFor(this, this.#manager)
+    this.#meta = this.#manager.meta
+    this.view.dispatch({
+      effects: [
+        this.#features.reconfigure(featureExtensions(this, this.#manager, this.#handlers)),
+        this.#mode.reconfigure(this.#modeExtensions(this.#currentMode)),
+      ],
+    })
+  }
+
+  /** The installed extensions, flattened and in priority order. */
+  get extensionManager(): ExtensionManager {
+    return this.#manager
   }
 
   // ---- Content ----
@@ -195,6 +192,16 @@ export class Editor extends Emitter<EditorEvents> {
     return spec ? attributesAtSelection(this.state, spec) : {}
   }
 
+  /** Every `name` node in the document whose fields equal `fields`, such as `$nodes('heading', { level: 2 })`. */
+  $nodes(name: string, fields: Readonly<Record<string, unknown>> = {}): NodeHandle[] {
+    return queryNodes(this, name, fields)
+  }
+
+  /** The first `name` node in the document whose fields equal `fields`, or `null`. */
+  $node(name: string, fields: Readonly<Record<string, unknown>> = {}): NodeHandle | null {
+    return queryNodes(this, name, fields)[0] ?? null
+  }
+
   /** How a feature presents itself in a UI, or `undefined` when no installed extension describes it. */
   getMeta(feature: string): ExtensionMeta | undefined {
     return this.#meta.get(feature)
@@ -230,24 +237,59 @@ export class Editor extends Emitter<EditorEvents> {
   }
 
   /**
-   * Add an extension's keyboard shortcuts and CodeMirror extensions to the running editor, as a
-   * menu component does when it mounts. Returns a function that removes them again. Syntax,
-   * preview handlers and commands are fixed when the editor is created, so an extension with any
-   * of those belongs in the editor's `extensions` option instead.
+   * Add an extension to the running editor, as a menu component does when it mounts. Returns a
+   * function that removes it again. An extension with only keyboard shortcuts and CodeMirror
+   * extensions is appended; one with syntax, preview handlers, commands or other keys read at
+   * creation rebuilds what every extension contributes, and the document re-parses.
    */
   registerExtension(extension: AnyExtension): () => void {
-    const found = creationOnlyField(extension)
-    if (found !== undefined) {
+    if (creationOnlyField(extension) === undefined) {
+      const compartment = new Compartment()
+      this.view.dispatch({
+        effects: StateEffect.appendConfig.of(compartment.of(this.#manager.codeMirrorExtensionsOf(extension))),
+      })
+      return () => {
+        if (!this.#destroyed) this.view.dispatch({ effects: compartment.reconfigure([]) })
+      }
+    }
+    this.#extensions.push(extension)
+    this.#rebuild()
+    this.#manager.emit('onCreate', { editor: this }, extension.name)
+    return () => {
+      const at = this.#extensions.indexOf(extension)
+      if (at === -1 || this.#destroyed) return
+      this.#manager.emit('onDestroy', { editor: this }, extension.name)
+      this.#extensions.splice(at, 1)
+      this.#rebuild()
+    }
+  }
+
+  /**
+   * Give an installed extension new options, such as Placeholder's text or Link's `openOnClick`.
+   * They merge with the options it has; what every extension contributes is rebuilt.
+   */
+  configureExtension(name: string, options: object): void {
+    if (this.#manager.extensions.every(ext => ext.name !== name)) {
       throw new Error(
-        `Folio: "${extension.name}" has ${found}, which takes effect only when the editor is created. Pass it in the editor's \`extensions\` option instead of registerExtension().`,
+        `Folio: no extension is named "${name}". configureExtension() changes an installed extension; add new ones with registerExtension().`,
       )
     }
-    const compartment = new Compartment()
-    this.view.dispatch({
-      effects: StateEffect.appendConfig.of(compartment.of(this.extensionManager.codeMirrorExtensionsOf(extension))),
-    })
-    return () => {
-      if (!this.#destroyed) this.view.dispatch({ effects: compartment.reconfigure([]) })
+    this.#overrides.set(name, { ...this.#overrides.get(name), ...options })
+    this.#rebuild()
+  }
+
+  /** Change options of the running editor: `attributes`, `editable`, `mode` and `handlers`. */
+  setOptions(options: RunningOptions): void {
+    if (options.attributes !== undefined) {
+      this.view.dispatch({ effects: this.#attributes.reconfigure(contentAttributes(options.attributes)) })
+    }
+    if (options.editable !== undefined) this.setEditable(options.editable)
+    if (options.mode !== undefined) this.setMode(options.mode)
+    if (options.handlers !== undefined) {
+      this.#handlers = options.handlers
+      this.view.dispatch({
+        effects: this.#features.reconfigure(featureExtensions(this, this.#manager, this.#handlers)),
+      })
     }
   }
 
@@ -266,19 +308,7 @@ export class Editor extends Emitter<EditorEvents> {
 
   /** Focus now. Inside a chain, use the `focus()` command instead. */
   focusNow(position: FocusPosition = null): void {
-    const view = this.view
-    view.focus()
-    const length = view.state.doc.length
-    const anchor =
-      position === 'start'
-        ? 0
-        : position === 'end'
-          ? length
-          : typeof position === 'number'
-            ? Math.min(position, length)
-            : null
-    if (position === 'all') view.dispatch({ selection: EditorSelection.single(0, length) })
-    else if (anchor !== null) view.dispatch({ selection: { anchor }, scrollIntoView: true })
+    focusAt(this.view, position)
   }
 
   destroy(): void {

@@ -3,6 +3,7 @@ import type { ChangeSpec, EditorState, Range } from '@codemirror/state'
 import { Decoration, type EditorView, WidgetType } from '@codemirror/view'
 import type { SyntaxNode } from '@lezer/common'
 import type { Editor } from '../editor/editor.ts'
+import { reportOnce } from '../editor/report-error.ts'
 import {
   type Fields,
   type FieldValue,
@@ -158,23 +159,44 @@ class NodeViewWidget extends WidgetType {
   readonly installed: InstalledView
   readonly fields: Fields
   readonly selected: boolean
+  /** The Markdown the view covers, shown instead when the view throws. */
+  readonly source: string
 
-  constructor(installed: InstalledView, fields: Fields, selected: boolean) {
+  constructor(installed: InstalledView, fields: Fields, selected: boolean, source: string) {
     super()
     this.installed = installed
     this.fields = fields
     this.selected = selected
+    this.source = source
+  }
+
+  #report(error: unknown): void {
+    reportOnce(this.installed.editor, this.installed.renderer, error, `the node view for ${this.installed.feature}`)
   }
 
   override eq(other: NodeViewWidget): boolean {
     return (
-      other.installed === this.installed && other.selected === this.selected && sameFields(other.fields, this.fields)
+      other.installed === this.installed &&
+      other.selected === this.selected &&
+      other.source === this.source &&
+      sameFields(other.fields, this.fields)
     )
   }
 
   toDOM(): HTMLElement {
     let element: HTMLElement | null = null
-    const view = this.installed.renderer.create(propsFor(this.installed, this.fields, this.selected, () => element))
+    let view: NodeView | null = null
+    try {
+      view = this.installed.renderer.create(propsFor(this.installed, this.fields, this.selected, () => element))
+    } catch (error) {
+      this.#report(error)
+    }
+    if (!view) {
+      const fallback = document.createElement('span')
+      fallback.className = 'folio-node-view-failed'
+      fallback.textContent = this.source
+      return fallback
+    }
     element = view.dom
     view.dom.classList.add('folio-node-view')
     markSelected(view.dom, this.selected)
@@ -185,7 +207,12 @@ class NodeViewWidget extends WidgetType {
   override updateDOM(dom: HTMLElement): boolean {
     const entry = mounted.get(dom)
     if (entry?.installed !== this.installed || !entry.view.update) return false
-    entry.view.update(propsFor(this.installed, this.fields, this.selected, () => dom))
+    try {
+      entry.view.update(propsFor(this.installed, this.fields, this.selected, () => dom))
+    } catch (error) {
+      this.#report(error)
+      return false
+    }
     markSelected(dom, this.selected)
     return true
   }
@@ -228,7 +255,8 @@ export const drawNodeView = (
   const multiline = state.doc.lineAt(range.from).number !== state.doc.lineAt(range.to).number
   const owner: EngineKind = blockHandled || multiline ? 'block' : 'inline'
   if (owner !== kind) return
-  const widget = new NodeViewWidget(view, readNodeFields(state, node, view.spec), selected)
+  const source = state.sliceDoc(range.from, range.to)
+  const widget = new NodeViewWidget(view, readNodeFields(state, node, view.spec), selected, source)
   out.push(Decoration.replace({ widget, block: multiline }).range(range.from, range.to))
 }
 

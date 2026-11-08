@@ -6,7 +6,7 @@ import {
   Transaction,
   type TransactionSpec,
 } from '@codemirror/state'
-import { updateFieldsSpec } from '../extension/fields.ts'
+import { nodeAtSelection, updateFieldsSpec } from '../extension/fields.ts'
 import type { Editor } from './editor.ts'
 import type {
   CanCommands,
@@ -16,6 +16,7 @@ import type {
   FocusPosition,
   RawCommands,
   SingleCommands,
+  TextRange,
 } from './types.ts'
 
 type CommandFactory = (...args: unknown[]) => Command
@@ -185,6 +186,14 @@ export class CommandManager {
   }
 }
 
+/** A position or range, kept inside the document. */
+const clampRange = (state: EditorState, position: number | TextRange): TextRange => {
+  const clamp = (n: number): number => Math.max(0, Math.min(n, state.doc.length))
+  if (typeof position === 'number') return { from: clamp(position), to: clamp(position) }
+  const [from, to] = [clamp(position.from), clamp(position.to)]
+  return from <= to ? { from, to } : { from: to, to: from }
+}
+
 /** The commands every editor has, whatever its extensions. */
 export const coreCommands: Partial<RawCommands> = {
   focus: position => props => {
@@ -212,6 +221,46 @@ export const coreCommands: Partial<RawCommands> = {
       dispatch?.(update)
       return true
     },
+  insertMarkdownAt:
+    (position, markdown) =>
+    ({ state, dispatch }) => {
+      const { from, to } = clampRange(state, position)
+      dispatch?.({ changes: { from, to, insert: markdown }, userEvent: 'input' })
+      return true
+    },
+  deleteRange:
+    range =>
+    ({ state, dispatch }) => {
+      const { from, to } = clampRange(state, range)
+      if (to <= from) return false
+      dispatch?.({ changes: { from, to }, userEvent: 'delete' })
+      return true
+    },
+  setTextSelection:
+    position =>
+    ({ state, dispatch }) => {
+      const { from, to } = clampRange(state, position)
+      dispatch?.({ selection: EditorSelection.single(from, to), scrollIntoView: true })
+      return true
+    },
+  extendRange:
+    name =>
+    ({ editor, state, dispatch }) => {
+      const spec = editor.extensionManager.syntaxNodes.get(name)
+      const node = spec && nodeAtSelection(state, spec)
+      if (!node) return false
+      dispatch?.({ selection: EditorSelection.single(node.from, node.to) })
+      return true
+    },
+  toggleNode:
+    (name, attributes) =>
+    ({ commands }) => {
+      const toggle: unknown = Reflect.get(commands, `toggle${name.charAt(0).toUpperCase()}${name.slice(1)}`)
+      if (typeof toggle !== 'function') return false
+      return Reflect.apply(toggle, commands, attributes === undefined ? [] : [attributes]) === true
+    },
+  first: list => props => list.some(run => run(props)),
+  command: run => props => run(props),
   selectAll:
     () =>
     ({ state, dispatch }) => {

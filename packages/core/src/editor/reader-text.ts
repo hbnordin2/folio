@@ -24,25 +24,27 @@ const SYNTAX_NODES = new Set([
 /** Marks that the space after them belongs to. */
 const SPACED_MARKS = new Set(['HeaderMark', 'QuoteMark', 'ListMark', 'TaskMarker'])
 
-/** The text a reader sees: the Markdown with its syntax characters removed. */
-export const readerText = (state: EditorState): string => {
+/** The text a reader sees between `from` and `to`: the Markdown with its syntax characters removed. */
+export const readerText = (state: EditorState, from = 0, to: number = state.doc.length): string => {
   const cut: [number, number][] = []
   syntaxTree(state).iterate({
+    from,
+    to,
     enter: node => {
       if (!SYNTAX_NODES.has(node.name)) return true
-      let to = node.to
-      if (SPACED_MARKS.has(node.name) && state.sliceDoc(to, to + 1) === ' ') to++
-      cut.push([node.from, to])
+      let end = node.to
+      if (SPACED_MARKS.has(node.name) && state.sliceDoc(end, end + 1) === ' ') end++
+      cut.push([Math.max(node.from, from), Math.min(end, to)])
       return false
     },
   })
   const ordered = cut.toSorted((a, b) => a[0] - b[0])
   let out = ''
-  let pos = 0
-  for (const [from, to] of ordered) {
-    if (from > pos) out += state.sliceDoc(pos, from)
-    pos = Math.max(pos, to)
+  let pos = from
+  for (const [start, end] of ordered) {
+    if (start > pos) out += state.sliceDoc(pos, start)
+    pos = Math.max(pos, end)
   }
-  out += state.sliceDoc(pos)
+  if (pos < to) out += state.sliceDoc(pos, to)
   return out.replaceAll(/\(\s*\)/g, '')
 }

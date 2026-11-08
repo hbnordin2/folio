@@ -25,6 +25,7 @@ const SUBSCRIBERS: { readonly [K in keyof EditorEvents]: Subscriber } = {
   paste: subscriber('paste', o => o.onPaste),
   drop: subscriber('drop', o => o.onDrop),
   delete: subscriber('delete', o => o.onDelete),
+  error: subscriber('error', o => o.onError),
   modeChange: subscriber('modeChange', o => o.onModeChange),
   destroy: subscriber('destroy', o => o.onDestroy),
 }

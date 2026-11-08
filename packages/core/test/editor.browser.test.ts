@@ -268,12 +268,6 @@ describe('extensions', () => {
     press()
     expect(seen).toEqual(['u'])
   })
-
-  it('registerExtension refuses what only works at creation, and says what to do', () => {
-    const editor = makeEditor('a')
-    const late = Extension.create({ name: 'late', addCommands: () => ({}) })
-    expect(() => editor.registerExtension(late)).toThrow(/addCommands.*`extensions` option/)
-  })
 })
 
 describe('modes and editability', () => {

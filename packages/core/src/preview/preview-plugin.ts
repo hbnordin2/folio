@@ -3,7 +3,14 @@ import type { EditorState, Extension, Range } from '@codemirror/state'
 import { StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
 import type { SyntaxNode } from '@lezer/common'
+import type { SyntaxNodeSpec } from '../extension/fields.ts'
 import { focusState } from './focus-state.ts'
+import {
+  attributesLookup,
+  drawGlobalAttributes,
+  type FeatureAttributes,
+  type GlobalAttributes,
+} from './global-attributes.ts'
 import { type Claim, drawNodeView, type EngineKind, type InstalledView, viewLookup } from './node-view.ts'
 import { PreviewContext, type PreviewHandler, type PreviewHandlers } from './preview-context.ts'
 
@@ -13,6 +20,9 @@ export interface ResolvedPreview {
   readonly block: ReadonlyMap<string, PreviewHandler>
   readonly views: (name: string) => InstalledView | null
   readonly hasViews: boolean
+  readonly attributes: (name: string) => FeatureAttributes | null
+  /** Report an error thrown by `key`, a handler or renderer, once. */
+  readonly report: (key: object, error: unknown, source: string) => void
 }
 
 type HandlerMap = Map<string, PreviewHandler>
@@ -29,12 +39,35 @@ const claim = (handlers: PreviewHandlers, inline: HandlerMap, block: HandlerMap)
 /** Merge handler maps in priority order: the first extension to name a node owns it. */
 export const resolvePreview = (
   all: readonly PreviewHandlers[],
-  views: readonly InstalledView[] = [],
+  extras: {
+    readonly views?: readonly InstalledView[]
+    readonly globalAttributes?: readonly GlobalAttributes[]
+    readonly syntaxNodes?: ReadonlyMap<string, SyntaxNodeSpec>
+    readonly report?: ResolvedPreview['report']
+  } = {},
 ): ResolvedPreview => {
+  const { views = [], globalAttributes = [], syntaxNodes = new Map<string, SyntaxNodeSpec>() } = extras
+  const report = extras.report ?? reportToPage
   const inline: HandlerMap = new Map()
   const block: HandlerMap = new Map()
   for (const handlers of all) claim(handlers, inline, block)
-  return { inline, block, views: viewLookup(views), hasViews: views.length > 0 }
+  return {
+    inline,
+    block,
+    views: viewLookup(views),
+    hasViews: views.length > 0,
+    attributes: attributesLookup(globalAttributes, syntaxNodes),
+    report,
+  }
+}
+
+const pageReported = new WeakSet<object>()
+
+/** Without an editor to report to: the page's error reporting, once per handler. */
+const reportToPage: ResolvedPreview['report'] = (key, error) => {
+  if (pageReported.has(key)) return
+  pageReported.add(key)
+  reportError(error)
 }
 
 /**
@@ -54,12 +87,22 @@ const collect = (
     from: range.from,
     to: range.to,
     enter: ref => {
+      const global = kind === 'inline' ? resolved.attributes(ref.name) : null
+      if (global) drawGlobalAttributes(state, ref.node, global, out)
       const view = resolved.views(ref.name)
       if (view) drawNodeView(state, ref.node, view, { kind, blockHandled: resolved.block.has(ref.name), claims, out })
       const handler = handlers.get(ref.name)
       if (!handler) return true
-      const ctx = new PreviewContext(state, ref.node, out, claims)
-      handler(ctx)
+      const drawn: Range<Decoration>[] = []
+      const ctx = new PreviewContext(state, ref.node, drawn, claims)
+      try {
+        handler(ctx)
+      } catch (error) {
+        // The node shows as text: keep nothing the handler drew and leave its children alone.
+        resolved.report(handler, error, `the preview handler for ${ref.name}`)
+        return false
+      }
+      out.push(...drawn)
       return !ctx.skipped
     },
   })
@@ -102,6 +145,17 @@ const addGaps = (
 const treeOrFocusChanged = (update: { state: EditorState; startState: EditorState }): boolean =>
   syntaxTree(update.state) !== syntaxTree(update.startState) ||
   update.state.field(focusState, false) !== update.startState.field(focusState, false)
+
+/** Both engines' decorations over the whole document, for drawing it without a view. */
+export const wholeDocument = (state: EditorState, resolved: ResolvedPreview): DecorationSet[] => {
+  const all = { from: 0, to: state.doc.length }
+  const inline: Range<Decoration>[] = []
+  collect(state, resolved, { kind: 'inline', ...all }, inline)
+  addGaps(state, all, inline)
+  const block: Range<Decoration>[] = []
+  collect(state, resolved, { kind: 'block', ...all }, block)
+  return [Decoration.set(block, true), Decoration.set(inline, true)]
+}
 
 /**
  * The two engines. Inline handlers run over the visible ranges only, in a ViewPlugin. Block

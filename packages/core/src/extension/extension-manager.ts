@@ -6,6 +6,7 @@ import type { MarkdownExtension } from '@lezer/markdown'
 import type { DOMHandlers } from '../editor/dom-handlers.ts'
 import type { Editor } from '../editor/editor.ts'
 import type { EditorEvents, RawCommands } from '../editor/types.ts'
+import type { GlobalAttributes } from '../preview/global-attributes.ts'
 import type { InstalledView } from '../preview/node-view.ts'
 import type { PreviewHandlers } from '../preview/preview-context.ts'
 import type {
@@ -30,6 +31,7 @@ const CREATION_ONLY = [
   'addIsActive',
   'addSyntaxNodes',
   'addNodeView',
+  'addGlobalAttributes',
   'addDOMHandlers',
   'addCodeLanguages',
   'addExtensions',
@@ -40,11 +42,20 @@ const CREATION_ONLY = [
 export const creationOnlyField = (ext: AnyExtension): (typeof CREATION_ONLY)[number] | undefined =>
   CREATION_ONLY.find(key => ext.config[key] !== undefined)
 
-const flatten = (list: readonly AnyExtension[]): AnyExtension[] =>
-  list.flatMap(ext => {
+/** The list with every bundled extension in it, each given the options `overrides` holds for its name. */
+const flatten = (list: readonly AnyExtension[], overrides: ReadonlyMap<string, object>): AnyExtension[] =>
+  list.flatMap(original => {
+    const options = overrides.get(original.name)
+    const ext = options ? original.configure(options) : original
     const children = ext.field('addExtensions')?.(optionsContext(ext))
-    return [ext, ...flatten(children ?? [])]
+    return [ext, ...flatten(children ?? [], overrides)]
   })
+
+/** What a rebuilt manager carries over: options set on a running editor, and each extension's storage. */
+export interface ManagerCarry {
+  readonly overrides: ReadonlyMap<string, object>
+  readonly storage: Readonly<Record<string, unknown>>
+}
 
 /**
  * Turns the `extensions` list into one flat, ordered list, and collects what each contributes.
@@ -57,10 +68,13 @@ export class ExtensionManager {
   readonly extensions: readonly AnyExtension[]
   readonly storage: Record<string, unknown> = {}
 
-  constructor(editor: Editor, list: readonly AnyExtension[]) {
+  constructor(editor: Editor, list: readonly AnyExtension[], carry?: ManagerCarry) {
     this.#editor = editor
+    const kept = carry?.storage ?? {}
     // `toSorted` is stable, which keeps list order among equal priorities.
-    this.extensions = flatten(list).toSorted((a, b) => b.priority - a.priority)
+    this.extensions = flatten(list, carry?.overrides ?? new Map<string, object>()).toSorted(
+      (a, b) => b.priority - a.priority,
+    )
     const seen = new Set<string>()
     for (const ext of this.extensions) {
       if (seen.has(ext.name)) {
@@ -69,7 +83,9 @@ export class ExtensionManager {
         )
       }
       seen.add(ext.name)
-      this.storage[ext.name] = ext.field('addStorage')?.(optionsContext(ext)) ?? {}
+      this.storage[ext.name] = Object.hasOwn(kept, ext.name)
+        ? kept[ext.name]
+        : (ext.field('addStorage')?.(optionsContext(ext)) ?? {})
     }
   }
 
@@ -152,6 +168,11 @@ export class ExtensionManager {
     })
   }
 
+  /** Every extension's global attributes, highest priority first. */
+  get globalAttributes(): GlobalAttributes[] {
+    return this.extensions.flatMap(ext => ext.field('addGlobalAttributes')?.(optionsContext(ext)) ?? [])
+  }
+
   /** Every extension's DOM handlers, highest priority first. */
   get domHandlers(): DOMHandlers[] {
     return this.extensions.flatMap(ext => ext.field('addDOMHandlers')?.(this.#context(ext)) ?? [])
@@ -200,9 +221,10 @@ export class ExtensionManager {
     return out
   }
 
-  /** Call one lifecycle hook on every extension. */
-  emit<K extends LifecycleHook>(hook: K, payload: EditorEvents[HookEvent<K>]): void {
+  /** Call one lifecycle hook on every extension, or only on the one named `only`. */
+  emit<K extends LifecycleHook>(hook: K, payload: EditorEvents[HookEvent<K>], only?: string): void {
     for (const ext of this.extensions) {
+      if (only !== undefined && ext.name !== only) continue
       // Every hook takes the payload of its own event, which the signature above ties to `hook`.
       const run: ConfigFn | undefined = ext.field(hook)
       run?.(this.#context(ext), payload)

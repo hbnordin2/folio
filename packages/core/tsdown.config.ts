@@ -6,5 +6,8 @@ export default defineConfig({
   platform: 'browser',
   dts: true,
   sourcemap: true,
-  copy: [{ from: 'src/style.css', to: 'dist' }],
+  copy: [
+    { from: 'src/style.css', to: 'dist' },
+    { from: 'src/style', to: 'dist' },
+  ],
 })

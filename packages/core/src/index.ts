@@ -29,6 +29,7 @@ export type {
   HTMLAttributes,
   RawCommands,
   SingleCommands,
+  TextRange,
 } from './editor/types.ts'
 export type {
   AnyExtension,
@@ -62,6 +63,8 @@ export type { DraggableBlock, DragHandleOptions } from './extensions/drag-handle
 export { blockAt, DragHandle, dropTargets, moveBlockSpec } from './extensions/drag-handle.ts'
 export type { FileHandlerOptions } from './extensions/file-handler.ts'
 export { FileHandler } from './extensions/file-handler.ts'
+export type { FocusOptions } from './extensions/focus.ts'
+export { Focus } from './extensions/focus.ts'
 export type { HeadingLevel, HeadingOptions } from './extensions/heading.ts'
 export { Heading } from './extensions/heading.ts'
 export type { HistoryOptions } from './extensions/history.ts'
@@ -79,7 +82,7 @@ export type { MenuOptions } from './extensions/menus.ts'
 export { BubbleMenu, FloatingMenu } from './extensions/menus.ts'
 export { htmlToMarkdown } from './extensions/paste/html-to-markdown.ts'
 export { MarkdownPaste } from './extensions/paste/markdown-paste.ts'
-export type { PlaceholderOptions } from './extensions/placeholder.ts'
+export type { PlaceholderOptions, PlaceholderProps } from './extensions/placeholder.ts'
 export { Placeholder } from './extensions/placeholder.ts'
 export type { SlashCommandOptions, SlashItem } from './extensions/slash-command.ts'
 export { defaultSlashItems, filterSlashItems, SlashCommand } from './extensions/slash-command.ts'
@@ -101,9 +104,12 @@ export {
   toggleWrap,
   toggleWrapSpec,
 } from './helpers/text-commands.ts'
+export type { GlobalAttributes } from './preview/global-attributes.ts'
 export type { NodeView, NodeViewProps, NodeViewRenderer } from './preview/node-view.ts'
 export type { PreviewHandler, PreviewHandlers, PreviewSpec } from './preview/preview-context.ts'
 export { mergeAttributes, PreviewContext } from './preview/preview-context.ts'
+export type { NodeHandle } from './query/node-handle.ts'
+export { renderToHTML } from './render/render-to-html.ts'
 export type {
   SuggestionKeyDownProps,
   SuggestionOptions,
@@ -113,3 +119,5 @@ export type {
 } from './suggestion/suggestion.ts'
 export { findSuggestion, Suggestion } from './suggestion/suggestion.ts'
 export { highlightSyntax } from './syntax/highlight.ts'
+export type { FolioToken } from './tokens.ts'
+export { FOLIO_TOKENS } from './tokens.ts'

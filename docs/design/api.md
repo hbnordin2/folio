@@ -44,9 +44,9 @@ const editor = new Editor({
 | `editable` | `true` | `editable` |
 | `autofocus` | `false`. Also `'start'`, `'end'`, `'all'`, a position, or `true` | `autofocus` |
 | `mode` | `'live'`. `'source'` shows the plain Markdown | none |
-| `attributes` | `{}`. Attributes for the editable element, such as `class` or `aria-label` | `editorProps.attributes` |
+| `attributes` | `{}`. Attributes for the editable element, such as `class` or `aria-label`, or `(state) => attributes` | `editorProps.attributes` |
 | `handlers` | none. DOM handlers for `click`, `drop`, `paste` and `keydown` ("DOM handlers", below) | `editorProps.handleClick` and the rest |
-| `onBeforeCreate`, `onCreate`, `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`, `onPaste`, `onDrop`, `onDelete`, `onModeChange`, `onDestroy` | none | the same names |
+| `onBeforeCreate`, `onCreate`, `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`, `onPaste`, `onDrop`, `onDelete`, `onError`, `onModeChange`, `onDestroy` | none | the same names |
 
 ## 3. Reading and writing content
 
@@ -74,6 +74,20 @@ editor.can().toggleBold()   // would it apply? Nothing changes.
 ```
 
 A chain is one transaction, so one undo step reverts the whole chain.
+
+Every editor has these commands, whatever its extensions:
+
+| Command | Does | TipTap equivalent |
+|---|---|---|
+| `setMarkdown(md)`, `insertMarkdown(md)` | Replaces the document; inserts at the selection | `setContent`, `insertContent` |
+| `insertMarkdownAt(pos \| { from, to }, md)` | Inserts at a position, or in place of a range | `insertContentAt` |
+| `deleteRange({ from, to })` | Deletes a range | the same |
+| `setTextSelection(pos \| { from, to })` | Moves the cursor or selects | the same |
+| `selectAll()`, `focus(position?)` | | the same |
+| `extendRange(name)` | Selects the whole `name` node at the selection | `extendMarkRange` |
+| `updateAttributes(name, fields)` | Rewrites only the text holding those fields | the same |
+| `toggleNode(name, attributes?)` | Runs the feature's `toggle<Name>(attributes)` | `toggleNode` |
+| `first([...commands])`, `command(fn)` | Runs commands written in place; `first` stops at the first that applies | the same |
 
 Extensions add commands, and TypeScript learns them through module augmentation, as in TipTap:
 
@@ -108,10 +122,40 @@ editor.storage.characterCount.words()
 Each extension answers `isActive` for its own names. Folio asks the Lezer syntax tree at the
 selection, so "active" always means "the Markdown here is that syntax".
 
-Menu components attach to a running editor with `editor.registerExtension(extension)`, which returns
-a function that removes it again, like TipTap's `registerPlugin`. It accepts keyboard shortcuts and
-CodeMirror extensions; syntax, preview handlers and commands are fixed when the editor is created,
-so it throws, naming the key, for an extension that has them.
+`$nodes` and `$node` query the whole document by feature, for outlines, tables of contents and
+linters, without touching Lezer:
+
+```ts
+editor.$nodes('heading', { level: 2 }).map(h => h.text)   // every level-2 heading's text
+editor.$node('link')?.update({ href })                       // the first link
+```
+
+A handle has `name`, `from`, `to`, `text` (without syntax), `markdown`, `fields`, `parent` and
+`children` (the nearest feature nodes around and inside it), `update(fields)` and
+`setMarkdown(md)`. It is a snapshot: once the document changes, its writes return false, so query
+again.
+
+### Changing a running editor
+
+| Call | Changes |
+|---|---|
+| `editor.setOptions({ attributes, editable, mode, handlers })` | Those options |
+| `editor.configureExtension(name, options)` | An installed extension's options, such as Placeholder's text or Link's `openOnClick`, merged with what it has; this works for extensions inside a kit too |
+| `editor.registerExtension(extension)` | Adds any extension, and returns a function that removes it, like TipTap's `registerPlugin` |
+
+An extension with only keyboard shortcuts and CodeMirror extensions, such as a menu, is added
+without a rebuild. Any other change rebuilds what every extension contributes, and the document
+re-parses; each extension keeps its storage. A registered extension gets `onCreate`, and
+`onDestroy` when it is removed.
+
+### Rendering without an editor
+
+`renderToHTML(markdown, extensions)` returns the document drawn as an unfocused editor draws it,
+with the same classes, so `style.css` gives it the same look: for previews, emails and printing.
+Widgets draw themselves with the DOM, so it needs one: a browser, or on a server a DOM
+implementation such as happy-dom. Node views are not drawn (their preview handlers' drawing is),
+and code inside fences gets the Markdown tree's highlighting only, since nested languages load
+asynchronously.
 
 ## 6. Events
 
@@ -129,6 +173,7 @@ function that removes the handler, and `off` also works.
 | `paste` | before a paste is inserted, unless a DOM handler took it | `{ editor, event, markdown }`. Set `markdown` to change what is inserted |
 | `drop` | something was dropped on the editor, before the DOM handlers | `{ editor, event, pos, files }` |
 | `delete` | a transaction removed text; once per removed range | `{ editor, transaction, from, to, text }`, with `from` and `to` in the document before it |
+| `error` | a preview handler or node view threw; each is reported once and its node shows as text. Without a listener, the error goes to `reportError` | `{ editor, error, source }` |
 | `modeChange` | `setMode` switched live and source | `{ editor, mode }` |
 | `destroy` | `destroy()` ran | `{ editor }` |
 
@@ -166,6 +211,7 @@ Highlight.extend({ addKeyboardShortcuts: () => ({ 'Mod-h': ({ editor }) => edito
 | `addSyntaxNodes` | The syntax node each feature is, with its fields | the schema's attributes |
 | `addNodeView` | Draws the extension's feature with your element while the cursor is outside it (below) | `addNodeView` |
 | `addDOMHandlers` | Clicks, drops, pastes and keys, after the editor's `handlers` (below) | `editorProps` in a plugin |
+| `addGlobalAttributes` | Attributes on other extensions' elements: `[{ types: ['heading'], attributes: ({ node, state }) => ({ id }) }]` | `addGlobalAttributes` |
 | `addIsActive` | Answers `editor.isActive(name, attributes)`, where fields do not | `isActive` |
 | `addCommands`, `addKeyboardShortcuts` | Behaviour | the same |
 | `addCodeLanguages` | Languages for highlighting inside fenced code | `CodeBlockLowlight` |
@@ -328,14 +374,31 @@ upload ends, at the drop position moved by any edits made meanwhile.
 Folio ships no inline styles that you cannot override.
 
 - Every element Folio draws has a stable class in the `folio-` namespace: `folio-heading folio-heading-2`, `folio-strong`, `folio-syntax` (revealed delimiters), `folio-task-checkbox`,
-  `folio-table`, `folio-callout folio-callout-tip`, and so on. ``packages/core/src/style.css` lists them, each with its token.
+  `folio-table`, `folio-callout folio-callout-tip`, and so on. `packages/core/src/style/` lists them, each with its token.
 - `@folio-editor/core/style.css` is the default look, TipTap's look. It reads CSS custom properties
   (`--folio-color-text`, `--folio-color-accent`, `--folio-font-mono`, `--folio-radius`, …) and has a
   dark variant under `prefers-color-scheme` and `[data-theme="dark"]`. Skip the import to style
   from nothing.
 - Every extension takes `HTMLAttributes`, merged onto what it draws, so a utility-class setup such as
   Tailwind works without a stylesheet.
-- The editable element gets `attributes` from the editor options.
+- The editable element gets `attributes` from the editor options, fixed or worked out from the
+  state.
+
+What reaches an element, in order, each adding to the one before: the base class (`folio-<name>`),
+the extension's `HTMLAttributes`, then global attributes from `addGlobalAttributes`. A node view
+replaces the drawn element entirely. A block feature gets global attributes on its lines, an
+inline one on a span over its text.
+
+- `Focus.configure({ className, mode })` puts `is-active-block` on the lines of the block holding
+  the cursor: the top-level block (`shallowest`, the default) or the innermost (`deepest`).
+- `Placeholder.configure({ placeholder: ({ node, empty }) => … })` shows per-block text, such as
+  `Heading 2` on a line holding only `## `; `node` is the feature on the line with its fields, or
+  `null`. The line gets `is-empty`.
+- A node view drawn while a selection covers it whole gets `data-selected`.
+- The stylesheet is in partials: `@folio-editor/core/style/tokens.css` and `style/base.css`, plus
+  `code.css`, `callout.css`, `table.css` and `drag-handle.css` for the features you use. `style.css`
+  imports them all.
+- `FOLIO_TOKENS` lists every custom property, and `FolioToken` is its type, for CSS-in-JS themes.
 
 ## 9. Menus and suggestions
 

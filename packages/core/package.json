@@ -21,6 +21,7 @@
       "default": "./dist/index.js"
     },
     "./style.css": "./dist/style.css",
+    "./style/*.css": "./dist/style/*.css",
     "./package.json": "./package.json"
   },
   "files": [
@@ -28,7 +29,7 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "publint": "publint --strict && attw --pack --profile esm-only --exclude-entrypoints ./style.css",
+    "publint": "publint --strict && attw --pack --profile esm-only --exclude-entrypoints ./style.css ./style/tokens.css ./style/base.css ./style/code.css ./style/callout.css ./style/table.css ./style/drag-handle.css",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

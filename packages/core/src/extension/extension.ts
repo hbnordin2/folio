@@ -4,6 +4,7 @@ import type { MarkdownExtension } from '@lezer/markdown'
 import type { DOMHandlers } from '../editor/dom-handlers.ts'
 import type { Editor } from '../editor/editor.ts'
 import type { EditorEvents, RawCommands } from '../editor/types.ts'
+import type { GlobalAttributes } from '../preview/global-attributes.ts'
 import type { NodeViewRenderer } from '../preview/node-view.ts'
 import type { PreviewHandlers } from '../preview/preview-context.ts'
 import type { SyntaxNodeSpec } from './fields.ts'
@@ -89,6 +90,8 @@ export interface ExtensionConfig<Options = unknown, Storage = unknown> extends L
    * make the renderer. See `docs/design/api.md`, "Node views".
    */
   addNodeView?(this: OptionsContext<Options>): NodeViewRenderer
+  /** Attributes for other extensions' elements, such as an `id` on every heading. */
+  addGlobalAttributes?(this: OptionsContext<Options>): readonly GlobalAttributes[]
   /** Handlers for clicks, drops, pastes and keys, run by priority after the editor's `handlers`. */
   addDOMHandlers?(this: ExtensionContext<Options, Storage>): DOMHandlers
   /** Answers `editor.isActive(name, attributes)` for the names this extension owns. */

@@ -25,6 +25,11 @@ export class Emitter<Events extends object> {
     for (const handler of round) handler(payload)
   }
 
+  /** Whether any handler listens to `event`. */
+  listens(event: keyof Events): boolean {
+    return (this.#handlers[event]?.size ?? 0) > 0
+  }
+
   removeAll(): void {
     this.#handlers = {}
   }

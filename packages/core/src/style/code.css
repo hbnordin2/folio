@@ -1,0 +1,89 @@
+/* Fenced code blocks and their highlighting. Part of `@folio-editor/core/style.css`. */
+
+/* ---- Code blocks ---- */
+
+.folio.cm-editor .folio-codeblock {
+  padding: 0 1em;
+  border-right: 1px solid var(--folio-code-border);
+  border-left: 1px solid var(--folio-code-border);
+  background: var(--folio-code-background);
+  color: var(--folio-code-text);
+  font-family: var(--folio-font-mono);
+  font-size: 0.875em;
+}
+.folio.cm-editor .folio-codeblock-start {
+  border-top: 1px solid var(--folio-code-border);
+  border-top-left-radius: var(--folio-radius-sm);
+  border-top-right-radius: var(--folio-radius-sm);
+}
+.folio.cm-editor .folio-codeblock-end {
+  border-bottom: 1px solid var(--folio-code-border);
+  border-bottom-left-radius: var(--folio-radius-sm);
+  border-bottom-right-radius: var(--folio-radius-sm);
+}
+/* The fence lines are the block's top and bottom padding, and hold the language pill. */
+/* TipTap pads a code block by 1em; the fence lines are that padding. */
+.folio.cm-editor .folio-codeblock-fence {
+  font-size: 0.75em;
+  line-height: 1rem;
+}
+.folio.cm-editor .folio-codeblock-pill {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5em;
+  width: 100%;
+  font-family: var(--folio-font);
+}
+.folio.cm-editor .folio-codeblock-language {
+  color: var(--folio-color-muted);
+}
+.folio.cm-editor .folio-codeblock-copy {
+  padding: 0.1em 0.5em;
+  border: 0;
+  border-radius: var(--folio-radius-sm);
+  background: var(--folio-color-subtle);
+  color: var(--folio-color-muted);
+  font: inherit;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--folio-duration) var(--folio-easing),
+    background-color var(--folio-duration) var(--folio-easing);
+}
+.folio.cm-editor .folio-codeblock-fence:hover .folio-codeblock-copy,
+.folio.cm-editor .folio-codeblock-copy:focus-visible,
+.folio.cm-editor .folio-codeblock-copy[data-state="done"] {
+  opacity: 1;
+}
+.folio.cm-editor .folio-codeblock-copy:hover {
+  background: var(--folio-color-border);
+}
+.folio.cm-editor .folio-codeblock .tok-keyword,
+.folio.cm-editor .folio-codeblock .tok-operator {
+  color: var(--folio-code-keyword);
+}
+.folio.cm-editor .folio-codeblock .tok-string,
+.folio.cm-editor .folio-codeblock .tok-string2 {
+  color: var(--folio-code-string);
+}
+.folio.cm-editor .folio-codeblock .tok-number,
+.folio.cm-editor .folio-codeblock .tok-bool,
+.folio.cm-editor .folio-codeblock .tok-atom {
+  color: var(--folio-code-number);
+}
+.folio.cm-editor .folio-codeblock .tok-comment {
+  color: var(--folio-code-comment);
+  font-style: italic;
+}
+.folio.cm-editor .folio-codeblock .tok-variableName.tok-definition,
+.folio.cm-editor .folio-codeblock .tok-function {
+  color: var(--folio-code-function);
+}
+.folio.cm-editor .folio-codeblock .tok-typeName,
+.folio.cm-editor .folio-codeblock .tok-className {
+  color: var(--folio-code-type);
+}
+.folio.cm-editor .folio-codeblock .tok-propertyName {
+  color: var(--folio-code-property);
+}

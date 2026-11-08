@@ -4,6 +4,12 @@ import type { Fields } from '../extension/fields.ts'
 import type { DOMHandlers } from './dom-handlers.ts'
 import type { Editor } from './editor.ts'
 
+/** A stretch of the document, as positions in the Markdown. */
+export interface TextRange {
+  readonly from: number
+  readonly to: number
+}
+
 /** Where `focus()` and `autofocus` put the cursor. */
 export type FocusPosition = 'start' | 'end' | 'all' | number | boolean | null
 
@@ -57,6 +63,20 @@ export interface Commands<ReturnType = unknown> {
      * field cannot be written.
      */
     updateAttributes: (name: string, fields: Fields) => ReturnType
+    /** Insert Markdown at a position, or in place of a range. */
+    insertMarkdownAt: (position: number | TextRange, markdown: string) => ReturnType
+    /** Delete a range. */
+    deleteRange: (range: TextRange) => ReturnType
+    /** Put the cursor at a position, or select a range. */
+    setTextSelection: (position: number | TextRange) => ReturnType
+    /** Select the whole `name` node at the selection, such as a link. TipTap's `extendMarkRange`. */
+    extendRange: (name: string) => ReturnType
+    /** Run the feature's toggle, `toggle<Name>(attributes)`, as every definition generates. */
+    toggleNode: (name: string, attributes?: Readonly<Record<string, unknown>>) => ReturnType
+    /** Run each command until one returns true. */
+    first: (commands: readonly Command[]) => ReturnType
+    /** Run one command written in place. */
+    command: (command: Command) => ReturnType
   }
 }
 
@@ -95,9 +115,17 @@ export interface EditorEvents {
   drop: { editor: Editor; event: DragEvent; pos: number; files: readonly File[] }
   /** Fires once for each range of text a transaction removes. `from` and `to` are in the document before it. */
   delete: { editor: Editor; transaction: Transaction; from: number; to: number; text: string }
+  /**
+   * A preview handler or node view threw. Each one is reported once; its node shows as text. With
+   * no handler, the error goes to the page's error reporting.
+   */
+  error: { editor: Editor; error: unknown; source: string }
   modeChange: { editor: Editor; mode: EditorMode }
   destroy: { editor: Editor }
 }
+
+/** What `editor.setOptions` can change on a running editor. */
+export type RunningOptions = Pick<EditorOptions, 'attributes' | 'editable' | 'mode' | 'handlers'>
 
 type EventHandlers = {
   [K in keyof EditorEvents as `on${Capitalize<K>}`]?: (props: EditorEvents[K]) => void
@@ -112,8 +140,8 @@ export interface EditorOptions extends EventHandlers {
   readonly editable?: boolean
   readonly autofocus?: FocusPosition
   readonly mode?: EditorMode
-  /** Attributes for the editable element, such as `class` or `aria-label`. */
-  readonly attributes?: HTMLAttributes
+  /** Attributes for the editable element, such as `class` or `aria-label`, or a function of the state. */
+  readonly attributes?: HTMLAttributes | ((state: EditorState) => HTMLAttributes)
   /** DOM event handlers, TipTap's `editorProps`. They run before every extension's `addDOMHandlers`. */
   readonly handlers?: DOMHandlers
 }

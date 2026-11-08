@@ -1,0 +1,258 @@
+/* The editor surface, revealed syntax, block spacing, lists, inline marks, media and placeholders. Part of `@folio-editor/core/style.css`. */
+
+/* ---- Surface ---- */
+
+.folio.cm-editor {
+  background: transparent;
+}
+.folio.cm-editor.cm-focused {
+  outline: none;
+}
+.folio.cm-editor .cm-scroller {
+  font-family: var(--folio-font);
+  line-height: var(--folio-line-height);
+  font-optical-sizing: auto;
+}
+.folio.cm-editor .folio-content {
+  max-width: var(--folio-content-width);
+  margin: 0 auto;
+  padding: var(--folio-content-padding);
+  caret-color: var(--folio-color-accent);
+}
+@media (max-width: 480px) {
+  .folio {
+    --folio-content-padding: 1rem 1.5rem 30vh;
+  }
+}
+/* Gutter markers are positioned against their line. */
+.folio.cm-editor .cm-line {
+  position: relative;
+  padding: 0;
+}
+.folio.cm-editor .cm-cursor {
+  border-left: 2px solid var(--folio-color-accent);
+}
+.folio.cm-editor .cm-selectionBackground,
+.folio.cm-editor.cm-focused .cm-selectionBackground,
+.folio.cm-editor .folio-content ::selection {
+  background: var(--folio-color-selection);
+}
+.folio-source.cm-editor .folio-content {
+  font-family: var(--folio-font-mono);
+  font-size: 0.875em;
+}
+
+/* ---- Syntax revealed under the cursor ---- */
+
+@keyframes folio-reveal {
+  from {
+    opacity: 0;
+  }
+}
+.folio.cm-editor .folio-syntax {
+  color: var(--folio-color-syntax);
+  font-weight: 400;
+  font-style: normal;
+  animation: folio-reveal var(--folio-duration-short) var(--folio-easing);
+}
+/* A block marker hangs in the gutter, ending where the text starts, so the text never moves. */
+.folio.cm-editor .folio-gutter {
+  position: absolute;
+  right: 100%;
+  padding-right: var(--folio-marker-gap);
+  white-space: pre;
+}
+
+/* ---- Blocks and the space between them ---- */
+
+.folio.cm-editor .cm-line.folio-gap {
+  line-height: var(--folio-block-gap);
+}
+
+.folio.cm-editor .folio-heading {
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+/* TipTap's heading margins, less the gap line above that already supplies part of it. */
+.folio.cm-editor .folio-heading-1 {
+  font-size: 1.5em;
+  padding-top: calc(3em - var(--folio-block-gap));
+}
+.folio.cm-editor .folio-heading-2 {
+  font-size: 1.25em;
+  padding-top: calc(2.5em - var(--folio-block-gap));
+}
+.folio.cm-editor .folio-heading-3 {
+  font-size: 1.125em;
+  font-weight: 600;
+  padding-top: calc(2em - var(--folio-block-gap));
+}
+.folio.cm-editor .folio-heading-4,
+.folio.cm-editor .folio-heading-5,
+.folio.cm-editor .folio-heading-6 {
+  font-size: 1em;
+  font-weight: 600;
+  padding-top: calc(2em - var(--folio-block-gap));
+}
+.folio.cm-editor .folio-content > .cm-line:first-child {
+  padding-top: 0;
+}
+.folio.cm-editor .folio-setext-underline {
+  color: var(--folio-color-syntax);
+  font-size: 0.6em;
+}
+
+.folio.cm-editor .folio-blockquote {
+  padding-left: 1em;
+  box-shadow: inset 0.25em 0 0 var(--folio-color-quote-bar);
+}
+
+.folio.cm-editor .folio-hr-line {
+  padding: 1.25em 0;
+}
+.folio.cm-editor .folio-hr {
+  display: inline-block;
+  width: 100%;
+  height: 1px;
+  vertical-align: middle;
+  background: var(--folio-color-border);
+}
+
+/* ---- Lists ---- */
+
+.folio.cm-editor .folio-list-line {
+  padding-left: calc(var(--folio-depth) * var(--folio-list-indent));
+}
+/* The marker slot: right-aligned against the item's text, at its depth. */
+.folio.cm-editor .folio-list-marker {
+  position: absolute;
+  right: calc(100% - var(--folio-depth) * var(--folio-list-indent));
+  padding-right: var(--folio-marker-gap);
+  white-space: pre;
+}
+.folio.cm-editor .folio-list-number {
+  font-variant-numeric: tabular-nums;
+}
+.folio.cm-editor .folio-bullet::before {
+  content: "";
+  display: inline-block;
+  width: 0.34em;
+  height: 0.34em;
+  margin-right: 0.15em;
+  vertical-align: 0.18em;
+  border-radius: 50%;
+  background: currentColor;
+}
+.folio.cm-editor .folio-bullet-2::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.folio.cm-editor .folio-bullet-3::before {
+  border-radius: 1px;
+}
+
+.folio.cm-editor .folio-task-checkbox input {
+  appearance: none;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  vertical-align: -0.15em;
+  border: 1px solid var(--folio-checkbox-border);
+  border-radius: 0.25rem;
+  background: var(--folio-checkbox-background);
+  cursor: pointer;
+  transition:
+    background-color 80ms ease-out,
+    border-color 80ms ease-out;
+}
+.folio.cm-editor .folio-task-checkbox input:checked {
+  border-color: var(--folio-checkbox-checked);
+  background: var(--folio-checkbox-checked);
+}
+.folio.cm-editor .folio-task-checkbox input:focus-visible {
+  outline: 2px solid var(--folio-color-accent);
+  outline-offset: 2px;
+}
+/* The check: a mask, so its colour is a token in both themes. */
+.folio.cm-editor .folio-task-checkbox:has(input:checked)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.125em;
+  width: 0.75em;
+  height: 0.75em;
+  transform: translateY(-58%);
+  background: var(--folio-checkbox-check);
+  pointer-events: none;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M21.41 4.59a2 2 0 0 1 0 2.82l-11 11a2 2 0 0 1-2.82 0l-5-5a2 2 0 1 1 2.82-2.82L9 14.17l9.59-9.58a2 2 0 0 1 2.82 0Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.folio.cm-editor .folio-task-done {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+/* ---- Inline marks ---- */
+
+.folio.cm-editor .folio-strong {
+  font-weight: 700;
+}
+.folio.cm-editor .folio-em {
+  font-style: italic;
+}
+.folio.cm-editor .folio-strike {
+  text-decoration: line-through;
+}
+.folio.cm-editor .folio-highlight {
+  background: var(--folio-color-highlight);
+  border-radius: 0.125rem;
+}
+.folio.cm-editor .folio-code {
+  padding: 0.1em 0.2em;
+  border: 1px solid var(--folio-inline-code-border);
+  border-radius: var(--folio-radius-sm);
+  background: var(--folio-inline-code-background);
+  color: var(--folio-inline-code-text);
+  font-family: var(--folio-font-mono);
+  font-size: 0.875em;
+  line-height: 1.4;
+}
+.folio.cm-editor .folio-link {
+  color: var(--folio-color-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.folio.cm-editor .folio-link-url {
+  font-size: 0.875em;
+}
+
+/* ---- Media and other text ---- */
+
+.folio.cm-editor .folio-image,
+.folio.cm-editor .folio-embed {
+  display: block;
+  max-width: 100%;
+  margin: 0.25rem 0;
+  border: 0;
+  border-radius: var(--folio-radius-md);
+}
+.folio.cm-editor .folio-embed {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.folio.cm-editor .folio-html {
+  text-decoration: underline dotted var(--folio-color-danger);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.folio.cm-editor .folio-placeholder {
+  color: var(--folio-color-syntax);
+  font-style: italic;
+  pointer-events: none;
+  user-select: none;
+}
