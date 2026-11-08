@@ -1,4 +1,4 @@
-import { type Extension as CodeMirrorExtension, Compartment, type EditorState, StateEffect } from '@codemirror/state'
+import { type Extension as CodeMirrorExtension, Compartment, type EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { documentMode } from '../document/document-mode.ts'
 import type { AnyExtension, ExtensionMeta } from '../extension/extension.ts'
@@ -9,6 +9,7 @@ import { type NodeHandle, queryNodes } from '../query/node-handle.ts'
 import { CommandManager, coreCommands } from './command-manager.ts'
 import type { DOMHandlers } from './dom-handlers.ts'
 import {
+  appendRemovably,
   contentAttributes,
   editableExtensions,
   editorState,
@@ -242,6 +243,11 @@ export class Editor extends Emitter<EditorEvents> {
     return this.#currentMode
   }
 
+  /** Which typed Markdown makes blocks. Outside document mode it is all of it: typed Markdown is the text. */
+  get markdownShortcuts(): NonNullable<DocumentModeOptions['markdownShortcuts']> {
+    return this.#currentMode === 'document' ? (this.#documentOptions.markdownShortcuts ?? 'blocks') : 'all'
+  }
+
   get isDestroyed(): boolean {
     return this.#destroyed
   }
@@ -262,13 +268,7 @@ export class Editor extends Emitter<EditorEvents> {
    */
   registerExtension(extension: AnyExtension): () => void {
     if (creationOnlyField(extension) === undefined) {
-      const compartment = new Compartment()
-      this.view.dispatch({
-        effects: StateEffect.appendConfig.of(compartment.of(this.#manager.codeMirrorExtensionsOf(extension))),
-      })
-      return () => {
-        if (!this.#destroyed) this.view.dispatch({ effects: compartment.reconfigure([]) })
-      }
+      return appendRemovably(this, this.#manager.codeMirrorExtensionsOf(extension))
     }
     this.#extensions.push(extension)
     this.#rebuild()

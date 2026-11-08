@@ -1,8 +1,10 @@
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import {
   type Extension as CodeMirrorExtension,
+  Compartment,
   EditorSelection,
   EditorState,
+  StateEffect,
   type Transaction,
 } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
@@ -107,6 +109,15 @@ export const focusAt = (view: EditorView, position: FocusPosition): void => {
           ? Math.min(position, length)
           : null
   if (anchor !== null) view.dispatch({ selection: { anchor }, scrollIntoView: true })
+}
+
+/** Add `extensions` to the running editor. Returns a function that removes them again. */
+export const appendRemovably = (editor: Editor, extensions: CodeMirrorExtension): (() => void) => {
+  const compartment = new Compartment()
+  editor.view.dispatch({ effects: StateEffect.appendConfig.of(compartment.of(extensions)) })
+  return () => {
+    if (!editor.isDestroyed) editor.view.dispatch({ effects: compartment.reconfigure([]) })
+  }
 }
 
 /** The error for `configureExtension` with a name no installed extension has. */

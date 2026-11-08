@@ -64,7 +64,9 @@ const editor = new Editor({
   applies to the next typed text.
 - **Typed characters stay literal.** Folio escapes only what an edit would turn into syntax, so
   `2 * 3 * 4` stays as typed. A block marker such as `- `, `1. `, `> ` or `# ` still formats once
-  its space is typed; `markdownShortcuts` controls this.
+  its space is typed; `markdownShortcuts` controls this. `editor.markdownShortcuts` reads the setting
+  in force: `'all'` outside document mode, where typed Markdown is simply the text. A difference
+  from TipTap, whose documents have no typed syntax to report.
 - **Docs keys:**
   - Enter starts a paragraph (a blank line) and Shift+Enter breaks the line (a backslash).
   - Backspace at the start of a block removes its marker, then joins it to the block before.
@@ -483,6 +485,10 @@ SlashCommand.configure({
 
 `Suggestion` is the general utility under `SlashCommand`, for `@mentions`, `[[links]]` or `:emoji:`.
 Its `render` contract is TipTap's, so an existing TipTap suggestion UI ports with small changes.
+
+A `SlashItem` can carry `markdown`, the characters that make its block when typed at the start of a
+line, such as `##`. The kit's menu shows it beside the title unless `editor.markdownShortcuts` is
+`'none'`. Folio-specific: TipTap's items carry no syntax.
 
 ## 10. React
 

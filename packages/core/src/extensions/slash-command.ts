@@ -7,6 +7,8 @@ import { Suggestion, type SuggestionRange, type SuggestionRenderer } from '../su
 export interface SlashItem {
   readonly title: string
   readonly description?: string
+  /** What typing at the start of a line makes this block, such as `##`. Show it only if it is true here. */
+  readonly markdown?: string
   /** Extra words the query matches, such as `h1` for "Heading 1". */
   readonly aliases?: readonly string[]
   readonly group?: string
@@ -41,35 +43,52 @@ export const defaultSlashItems: readonly SlashItem[] = [
   {
     group: 'Text',
     title: 'Heading 1',
+    markdown: '#',
     aliases: ['h1', 'title'],
     command: replacing(e => e.commands.setHeading({ level: 1 })),
   },
   {
     group: 'Text',
     title: 'Heading 2',
+    markdown: '##',
     aliases: ['h2', 'subtitle'],
     command: replacing(e => e.commands.setHeading({ level: 2 })),
   },
-  { group: 'Text', title: 'Heading 3', aliases: ['h3'], command: replacing(e => e.commands.setHeading({ level: 3 })) },
+  {
+    group: 'Text',
+    title: 'Heading 3',
+    markdown: '###',
+    aliases: ['h3'],
+    command: replacing(e => e.commands.setHeading({ level: 3 })),
+  },
   {
     group: 'Lists',
     title: 'Bullet list',
+    markdown: '-',
     aliases: ['ul', 'unordered'],
     command: replacing(e => e.commands.toggleBulletList()),
   },
   {
     group: 'Lists',
     title: 'Numbered list',
+    markdown: '1.',
     aliases: ['ol', 'ordered'],
     command: replacing(e => e.commands.toggleOrderedList()),
   },
   {
     group: 'Lists',
     title: 'Task list',
+    markdown: '- [ ]',
     aliases: ['todo', 'checkbox'],
     command: replacing(e => e.commands.toggleTaskList()),
   },
-  { group: 'Blocks', title: 'Quote', aliases: ['blockquote'], command: replacing(e => e.commands.toggleBlockquote()) },
+  {
+    group: 'Blocks',
+    title: 'Quote',
+    markdown: '>',
+    aliases: ['blockquote'],
+    command: replacing(e => e.commands.toggleBlockquote()),
+  },
   {
     group: 'Blocks',
     title: 'Callout',

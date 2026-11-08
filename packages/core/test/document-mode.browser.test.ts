@@ -1,5 +1,5 @@
 import { EditorView } from '@codemirror/view'
-import { type Editor, type EditorOptions, StarterKit } from '@folio-editor/core'
+import { defaultSlashItems, type Editor, type EditorOptions, StarterKit } from '@folio-editor/core'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -24,6 +24,24 @@ const key = (editor: Editor, name: string): void => {
 }
 
 describe('document mode', () => {
+  it('every default slash hint makes its block when typed', async () => {
+    const hints = defaultSlashItems.flatMap(item => item.markdown ?? [])
+    expect(hints).toStrictEqual(['#', '##', '###', '-', '1.', '- [ ]', '>'])
+    for (const hint of hints) {
+      const editor = inDocument('')
+      await focusAt(editor, 0)
+      typeChars(editor, `${hint} a`)
+      expect(editor.getMarkdown()).toBe(`${hint} a`)
+      expect(editor.getText()).toBe('a')
+    }
+  })
+
+  it('editor.markdownShortcuts says what typed Markdown does', () => {
+    expect(inDocument('').markdownShortcuts).toBe('blocks')
+    expect(inDocument('', { documentMode: { markdownShortcuts: 'none' } }).markdownShortcuts).toBe('none')
+    expect(makeEditor('', { documentMode: { markdownShortcuts: 'none' } }).markdownShortcuts).toBe('all')
+  })
+
   it('never shows syntax, and switching modes changes no text', async () => {
     const doc = '# Title\n\nSome **bold** and [a link](https://a.dev).'
     const editor = inDocument(doc)

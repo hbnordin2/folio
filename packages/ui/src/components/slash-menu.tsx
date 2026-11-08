@@ -79,6 +79,11 @@ export const SlashMenu = ({ store }: { readonly store: SlashMenuStore }): ReactN
           >
             <Icon name={ICON_FOR[item.title] ?? 'pilcrow'} />
             <span className="folio-ui-menu-label">{item.title}</span>
+            {item.markdown === undefined || editor.markdownShortcuts === 'none' ? null : (
+              <span className="folio-ui-menu-shortcut" aria-hidden="true">
+                {item.markdown}
+              </span>
+            )}
           </div>
         </div>
       ))}
