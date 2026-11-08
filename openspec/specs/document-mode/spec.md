@@ -143,7 +143,7 @@ click, and in the UI kit a link card and a code block's language.
 #### Scenario: The template's controls
 
 - **WHEN** the Simple Editor opens, a code block's language field is typed into, and the cursor is put in a link
-- **THEN** the mode toggle offers Document, Live and Markdown with Document pressed, the fence's language changes, and a card shows the link's address and removes the link
+- **THEN** the mode menu reads Document and offers Document, Live and Markdown, the fence's language changes, and a card shows the link's address and removes the link
 - **TEST** `packages/ui/test/document-mode.browser.test.tsx` › "starts in document mode, with three modes to choose from"
 - **TEST** `packages/ui/test/document-mode.browser.test.tsx` › "a code block shows its language as a field"
 - **TEST** `packages/ui/test/document-mode.browser.test.tsx` › "the link card shows the address of the link at the cursor and removes it"

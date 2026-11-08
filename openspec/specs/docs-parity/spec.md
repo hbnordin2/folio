@@ -140,9 +140,9 @@ their typographic forms, never in code, and undo straight after MUST restore wha
 
 ### Requirement: Docs' page and chrome in the template
 
-The Simple Editor MUST show Docs' page look, toolbar order, a style dropdown, an insert menu with a
-table grid, a document outline, and word-count and shortcut dialogs, and the table commands MUST
-rewrite the table's Markdown.
+The Simple Editor MUST show Docs' page look, a menu bar and toolbar in Docs' order, a style
+dropdown, an Insert menu with a table grid, a document outline, and word-count and shortcut
+dialogs, and the table commands MUST rewrite the table's Markdown.
 
 #### Scenario: The style dropdown
 
@@ -165,6 +165,6 @@ rewrite the table's Markdown.
 
 #### Scenario: Inserting a table by size
 
-- **WHEN** a 3 × 4 cell is chosen in the insert menu's table grid
+- **WHEN** a 3 × 4 cell is chosen in the menu bar's Insert › Table grid
 - **THEN** a table with 3 columns, a header row and 3 body rows is inserted
 - **TEST** `packages/ui/test/docs-chrome.browser.test.tsx` › "the insert menu inserts a table by size"
