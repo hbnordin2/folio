@@ -21,3 +21,9 @@ export const documentPaste: Facet<DocumentPaste, DocumentPaste | null> = Facet.d
 >({
   combine: values => values[0] ?? null,
 })
+
+/** Document mode's deletion of the selection's visible text, while document mode is on. */
+export const documentDelete: Facet<(view: EditorView) => boolean, ((view: EditorView) => boolean) | null> =
+  Facet.define<(view: EditorView) => boolean, ((view: EditorView) => boolean) | null>({
+    combine: values => values[0] ?? null,
+  })

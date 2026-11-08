@@ -1,3 +1,4 @@
+import { EditorSelection } from '@codemirror/state'
 import { togglePending } from '../document/pending.ts'
 import type { CommandProps } from '../editor/types.ts'
 import { Extension, type ExtensionConfig } from '../extension/extension.ts'
@@ -5,6 +6,7 @@ import { toggleWrap } from '../helpers/text-commands.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
 import { type DefinitionKeys, type DefinitionOptions, generatedUi, htmlAttributes, isCommands } from './common.ts'
 import { delimiterSyntax } from './delimiter-syntax.ts'
+import { toggleMarkSpec, wordAround } from './mark-toggle.ts'
 import { kebabCase, pascalCase } from './names.ts'
 
 /**
@@ -43,11 +45,25 @@ export const Mark: {
     const command = `toggle${pascalCase(own.name)}`
     const cls = className ?? `folio-${kebabCase(own.name)}`
     const pending = { open: syntax.delimiter, close: syntax.delimiter, node }
-    // In document mode a toggle with nothing selected applies to the text typed next.
-    const toggle = (props: CommandProps): boolean =>
-      props.editor.mode === 'document' && props.state.selection.main.empty
-        ? togglePending(props, pending)
-        : toggleWrap(props, syntax.delimiter)
+    const mark = { node, delimiter: syntax.delimiter }
+    // With a selection, the whole selection gets the mark once, or loses it. In document mode, with
+    // nothing selected, a toggle inside a word formats the word, and between words the text typed next.
+    const toggle = (props: CommandProps): boolean => {
+      const sel = props.state.selection.main
+      const word = props.editor.mode === 'document' && sel.empty ? wordAround(props.state, sel.head) : null
+      if (word) {
+        const spec = toggleMarkSpec(props.state, mark, word)
+        props.dispatch?.({
+          ...spec,
+          selection: EditorSelection.cursor(props.state.changes(spec.changes ?? []).mapPos(sel.head, 1)),
+        })
+        return true
+      }
+      if (props.editor.mode === 'document' && sel.empty) return togglePending(props, pending)
+      if (sel.empty || syntax.atomic === true) return toggleWrap(props, syntax.delimiter)
+      props.dispatch?.(toggleMarkSpec(props.state, mark, sel))
+      return true
+    }
     const commands = { [command]: () => toggle }
     const generated: ExtensionConfig<Options, Storage> = {
       name: own.name,

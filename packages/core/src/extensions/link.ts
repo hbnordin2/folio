@@ -34,6 +34,11 @@ declare module '@folio-editor/core' {
       setLink: (attributes: { href: string }) => ReturnType
       /** Replace the link at the cursor with its text. */
       unsetLink: () => ReturnType
+      /**
+       * Ask the UI to open its link dialog, with the `linkEditor` event. False when nothing listens,
+       * so Mod-K falls back to writing `[text]()`.
+       */
+      openLinkEditor: () => ReturnType
     }
   }
 }
@@ -128,6 +133,18 @@ export const Link: Extension<LinkOptions> = Node.create<LinkOptions>({
         })
         return true
       },
+    openLinkEditor:
+      () =>
+      ({ editor, state }) => {
+        if (!editor.listens('linkEditor')) return false
+        const sel = state.selection.main
+        const link = linkAt(state, sel.head)
+        const range = link
+          ? { from: link.from, to: link.to, href: link.href }
+          : { from: sel.from, to: sel.to, href: '' }
+        editor.emit('linkEditor', { editor, ...range })
+        return true
+      },
     unsetLink:
       () =>
       ({ state, dispatch }) => {
@@ -146,6 +163,7 @@ export const Link: Extension<LinkOptions> = Node.create<LinkOptions>({
     // In a link, select its URL. Otherwise wrap the selection as `[text]()` with the cursor where the
     // URL goes, or insert `[]()` with the cursor where the text goes.
     [LINK_SHORTCUT]: ({ editor }) => {
+      if (editor.commands.openLinkEditor()) return true
       const state = editor.state
       const sel = state.selection.main
       const link = linkAt(state, sel.head)

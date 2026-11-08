@@ -1,6 +1,6 @@
 import { type Editor, linkAt } from '@folio-editor/core'
 import { BubbleMenu, type LinkControls, useCurrentEditor, useLink } from '@folio-editor/react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { Icon } from '../icons.tsx'
 import { Button } from '../primitives/button.tsx'
 import { Input } from '../primitives/input.tsx'
@@ -70,9 +70,19 @@ const LinkEditor = ({ link, draft, setDraft, close }: LinkEditorProps): ReactNod
  * to the editor either way.
  */
 export const LinkPopover = (): ReactNode => {
+  const editor = useCurrentEditor()
   const link = useLink()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
+  // Mod-K asks for the link dialog; this popover is it.
+  useEffect(
+    () =>
+      editor?.on('linkEditor', ({ href }) => {
+        setDraft(href)
+        setOpen(true)
+      }),
+    [editor],
+  )
   if (!link.isAvailable) return null
   return (
     <Popover

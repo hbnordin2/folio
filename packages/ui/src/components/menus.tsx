@@ -1,5 +1,5 @@
 import type { HeadingLevel } from '@folio-editor/core'
-import { type Feature, useCurrentEditor, useCurrentHeading, useHeadingLevel, useList } from '@folio-editor/react'
+import { type Feature, useCurrentHeading, useHeadingLevel, useList } from '@folio-editor/react'
 import type { ReactNode } from 'react'
 import { Icon } from '../icons.tsx'
 import { Button } from '../primitives/button.tsx'
@@ -69,39 +69,6 @@ export const ListMenu = (): ReactNode => {
         <FeatureItem feature={bullet} />
         <FeatureItem feature={ordered} />
         <FeatureItem feature={task} />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-/** The insert menu: table, divider, image and math, for whichever extensions are installed. */
-export const InsertMenu = (): ReactNode => {
-  const editor = useCurrentEditor()
-  if (!editor) return null
-  const items = [
-    { feature: 'table', run: () => editor.chain().focus().insertTable().run() },
-    { feature: 'horizontalRule', run: () => editor.chain().focus().setHorizontalRule().run() },
-    { feature: 'image', run: () => editor.chain().focus().setImage({ src: 'https://' }).run() },
-    { feature: 'mathematics', run: () => editor.chain().focus().insertMarkdown('$$\n\n$$').run() },
-  ].flatMap(item => {
-    const meta = editor.getMeta(item.feature)
-    return meta ? [{ ...item, meta }] : []
-  })
-  if (items.length === 0) return null
-  return (
-    <DropdownMenu modal={false}>
-      <Tooltip label="Insert">
-        <DropdownMenuTrigger asChild>
-          <Button aria-label="Insert" className="folio-ui-button-menu">
-            <Icon name="plus" />
-            <span className="folio-ui-button-text">Insert</span>
-          </Button>
-        </DropdownMenuTrigger>
-      </Tooltip>
-      <DropdownMenuContent label="Insert">
-        {items.map(item => (
-          <DropdownMenuItem key={item.feature} label={item.meta.label} icon={item.meta.icon} onSelect={item.run} />
-        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )

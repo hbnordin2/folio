@@ -123,6 +123,13 @@ export const replaceAt = <T>(list: readonly T[], index: number, value: T): T[] =
 
 export const removeAt = <T>(list: readonly T[], index: number): T[] => list.filter((_, i) => i !== index)
 
+/** `list` with `value` inserted before `index`. */
+export const insertAt = <T>(list: readonly T[], index: number, value: T): T[] => [
+  ...list.slice(0, index),
+  value,
+  ...list.slice(index),
+]
+
 export const blankRow = (model: TableModel): string[] => model.header.map(() => '')
 
 export const cellText = (model: TableModel, { row, column }: CellPosition): string =>

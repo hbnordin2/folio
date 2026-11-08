@@ -152,9 +152,9 @@ export class Editor extends Emitter<EditorEvents> {
     super.emit(event, payload)
   }
 
-  /** The text a reader sees: the Markdown with its syntax characters removed. */
-  getText(): string {
-    return readerText(this.view.state)
+  /** The text a reader sees, of the document or of `range`: the Markdown without its syntax. */
+  getText(range?: { readonly from: number; readonly to: number }): string {
+    return readerText(this.view.state, range?.from, range?.to)
   }
 
   get isEmpty(): boolean {

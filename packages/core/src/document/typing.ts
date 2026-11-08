@@ -8,6 +8,7 @@ import {
   delimitersOf,
   emptyFormattingChanges,
   formattingAt,
+  growOverEmptied,
   hiddenIn,
   insertionPoint,
   isLiteral,
@@ -32,7 +33,8 @@ const escapedMarker = (state: EditorState, at: number): { from: number; text: st
 /** Delete the selection's visible text. Returns where typing continues. */
 const replaceSelection = (edit: Edit, range: { from: number; to: number }, resolved: ResolvedPreview): number => {
   if (range.to <= range.from) return range.from
-  edit.apply(deleteVisibleChanges(edit.state, resolved, range.from, range.to))
+  const grown = growOverEmptied(edit.state, range.from, range.to)
+  edit.apply(deleteVisibleChanges(edit.state, resolved, grown.from, grown.to))
   edit.apply(emptyFormattingChanges(edit.state, edit.changes.mapPos(range.from, -1)))
   return edit.changes.mapPos(range.from, -1)
 }
@@ -118,7 +120,7 @@ export const typeText = (
     options.shortcuts === 'all' &&
     hiddenIn(edit.state, options.resolved, cursor - 1, cursor).some(h => !h.widget && h.from < cursor && h.to >= cursor)
   view.dispatch({
-    ...edit.finish(cursor, typed.pending),
+    ...edit.finish(cursor, typed.pending, text.trim() === '' && /\S/.test(state.sliceDoc(at - 1, at))),
     effects: [setPending.of(typed.pending), setTypedSyntax.of(hiddenNow)],
   })
   return true

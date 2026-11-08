@@ -180,8 +180,11 @@ export const deleteVisibleChanges = (
   to: number,
 ): ChangeSpec[] => {
   const keep: Run[] = []
+  const whole = formattingWithin(state, from, to)
   for (const h of hiddenIn(state, resolved, from, to)) {
     if (h.widget || h.to <= from || h.from >= to) continue
+    // The syntax of formatting deleted whole goes with it.
+    if (whole.some(n => n.from <= h.from && h.to <= n.to)) continue
     const line = state.doc.lineAt(h.from)
     const joined = line.from > from && h.from < line.from + prefixLength(line.text)
     if (!joined) keep.push({ from: Math.max(h.from, from), to: Math.min(h.to, to) })
@@ -194,6 +197,20 @@ export const deleteVisibleChanges = (
   }
   if (pos < to) changes.push({ from: pos, to })
   return changes
+}
+
+/** Formatting nodes that lie wholly between `from` and `to`. */
+const formattingWithin = (state: EditorState, from: number, to: number): Run[] => {
+  const out: Run[] = []
+  syntaxTree(state).iterate({
+    from,
+    to,
+    enter: ref => {
+      if (ref.from >= from && ref.to <= to && isFormatting(ref.node)) out.push({ from: ref.from, to: ref.to })
+      return true
+    },
+  })
+  return out
 }
 
 /** The edits that remove formatting left with no text near `pos`, such as `****` or `[](url)`. */

@@ -1,6 +1,7 @@
 import { Extension } from '../../extension/extension.ts'
 import { isInside } from '../../helpers/syntax.ts'
 import { insertBlock } from '../../helpers/text-commands.ts'
+import { type TableCell, tableCommands } from './table-commands.ts'
 import { emptyTable, serializeTable, type TableFormatting } from './table-model.ts'
 import { TableWidget } from './table-widget.ts'
 
@@ -11,7 +12,19 @@ export interface TableOptions {
 
 declare module '@folio-editor/core' {
   interface Commands<ReturnType> {
-    table: { insertTable: (attributes?: { rows?: number; columns?: number }) => ReturnType }
+    table: {
+      insertTable: (attributes?: { rows?: number; columns?: number }) => ReturnType
+      /** Add a body row above the cell's row (the first row for a header cell). */
+      addRowBefore: (cell: TableCell) => ReturnType
+      addRowAfter: (cell: TableCell) => ReturnType
+      addColumnBefore: (cell: TableCell) => ReturnType
+      addColumnAfter: (cell: TableCell) => ReturnType
+      /** Delete the cell's body row; the header row stays. */
+      deleteRow: (cell: TableCell) => ReturnType
+      /** Delete the cell's column, or the table when it is the last one. */
+      deleteColumn: (cell: TableCell) => ReturnType
+      deleteTable: (cell: TableCell) => ReturnType
+    }
   }
 }
 
@@ -40,6 +53,7 @@ export const Table: Extension<TableOptions> = Extension.create<TableOptions>({
         ({ rows = 2, columns = 2 } = {}) =>
         props =>
           insertBlock(props, serializeTable(emptyTable(rows, columns), formatting), 2),
+      ...tableCommands(formatting),
     }
   },
 })

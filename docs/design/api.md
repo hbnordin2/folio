@@ -70,8 +70,38 @@ const editor = new Editor({
   - Backspace at the start of a block removes its marker, then joins it to the block before.
 - **Copy** puts rendered HTML, the reader text and the Markdown on the clipboard; a paste into a
   Folio editor keeps the Markdown.
-- **Mod-/ (`revealBlock`)** shows the Markdown of the block holding the cursor until the cursor
+- **Mod-Alt-/ (`revealBlock`)** shows the Markdown of the block holding the cursor until the cursor
   leaves it. A click on math does the same.
+
+**Google Docs' gestures** that Markdown can carry:
+
+- **Selections and words:**
+  - Bold, italic and the other marks on a selection that is partly formatted make the whole
+    selection formatted once; again removes it, splitting a run around the selection.
+  - With the cursor inside a word, a toggle formats the word.
+  - Enter or Backspace on an empty list item ends the list.
+  - Undo takes typed text back a word at a time.
+- **Keys:**
+  - Mod-\\ clears formatting, keeping links.
+  - Alt+Shift+5 strikes through; Mod-] and Mod-[ indent and outdent list items.
+  - Mod-K asks for the link dialog through the `linkEditor` event.
+  - Mod-/ and Mod-Shift-C ask for the shortcut and word-count dialogs through the `dialog` event,
+    and Mod-F and Mod-H ask for the find bar the same way. Without a listener, the browser's find
+    runs.
+- **`ContextMenu`:** in document mode, a right-click moves the cursor as Docs does and emits
+  `contextMenu` with what is under the pointer: the feature node, a table cell, whether in a list.
+  The kit draws the menu. Shift+right-click keeps the browser's menu.
+- **`Find`:** searches the reader's text, so `bold` matches across `**` and a link matches its text.
+  - `findText(query, { caseSensitive, wholeWord })`, `findNext()`, `findPrevious()`
+  - `replace(text)` and `replaceAll(text)`, which write the replacement as typed text, so document
+    mode keeps it literal
+  - `clearFind()`; `findState(state)` gives the matches and the current one
+- **`Autocorrect`** (document mode by default): curly quotes, en and em dashes, `…`, ©, ® and ™,
+  and arrows, never in code. Each is its own undo step.
+- **Table commands** for a `TableCell` (`{ table, row, column }`): `addRowBefore`, `addRowAfter`,
+  `addColumnBefore`, `addColumnAfter`, `deleteRow`, `deleteColumn` and `deleteTable`.
+- **Other new commands:** `deleteSelection()`, `clearFormatting()`, `indent()`, `outdent()` and
+  `openDialog(name)`.
 
 Some formatting has no Markdown form next to some text: an italic `*` directly before a letter is
 one case. Document mode then keeps the text exactly and drops that run's formatting.
@@ -201,6 +231,9 @@ function that removes the handler, and `off` also works.
 | `focus` / `blur` | focus entered or left the editor | `{ editor, event }` |
 | `paste` | before a paste is inserted, unless a DOM handler took it | `{ editor, event, markdown }`. Set `markdown` to change what is inserted |
 | `drop` | something was dropped on the editor, before the DOM handlers | `{ editor, event, pos, files }` |
+| `contextMenu` | a right-click the `ContextMenu` extension covers | `{ editor, x, y, node, empty, cell, inList }` |
+| `linkEditor` | Mod-K asks a UI for its link dialog | `{ editor, from, to, href }` |
+| `dialog` | a shortcut asks a UI for a dialog: `wordCount`, `shortcuts`, `find`, `replace` | `{ editor, name }` |
 | `delete` | a transaction removed text; once per removed range | `{ editor, transaction, from, to, text }`, with `from` and `to` in the document before it |
 | `error` | a preview handler or node view threw; each is reported once and its node shows as text. Without a listener, the error goes to `reportError` | `{ editor, error, source }` |
 | `modeChange` | `setMode` switched live and source | `{ editor, mode }` |
@@ -523,8 +556,8 @@ npx shadcn add <folio-registry-url>/simple-editor.json
 | Registry item | Files |
 |---|---|
 | `folio-primitives` | `Button`, `Toolbar`, `Tooltip`, `Kbd`, `Input`, dropdown and popover wrappers, `Icon`, and `ui.css` |
-| `folio-components` | `MarkButton`, `BlockButton`, `ListButton`, `UndoRedoButtons`, `HeadingMenu`, `ListMenu`, `InsertMenu`, `LinkPopover`, `LinkCard` (document mode's link address card), `SlashMenu`, `ThemeToggle`, `ModeToggle` (Document, Live, Markdown), and the node views `ImageView`, `CalloutHeader` and `CodeBlockHeader` with `ImageWithView`, `CalloutWithView` and `CodeBlockWithView` |
-| `simple-editor` | `SimpleEditor`: the toolbar, the document, a slash menu, a drag handle, a link card, and React views for images, callout headers and code languages. It starts in document mode; pass `mode` to change that |
+| `folio-components` | `MarkButton`, `BlockButton`, `ListButton`, `UndoRedoButtons`, `HeadingMenu`, `ListMenu`, `InsertMenu`, `LinkPopover`, `LinkCard` (document mode's link address card), `EditorContextMenu` (Docs' right-click menu), `StyleMenu` (Normal text, Heading 1–6), `InsertMenu` (image dialog, table size grid), `FindBar`, `EditorDialogs` (word count, shortcuts), `DocumentOutline`, `PrintButton`, `DownloadButton`, `CommandButton`, `SlashMenu`, `ThemeToggle`, `ModeToggle` (Document, Live, Markdown), and the node views `ImageView`, `CalloutHeader` and `CodeBlockHeader` with `ImageWithView`, `CalloutWithView` and `CodeBlockWithView` |
+| `simple-editor` | `SimpleEditor`, laid out as Google Docs: a toolbar in Docs' order over a white page on a grey canvas, the outline beside it, the right-click menu, find bar, dialogs and link card, a slash menu, a drag handle, and React views for images, callout headers and code languages. It starts in document mode; pass `mode` to change that, `upload` to upload images, and `outline={false}` to hide the outline |
 
 ```tsx
 import { SimpleEditor } from '@/components/folio/templates/simple-editor/simple-editor'

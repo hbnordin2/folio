@@ -1,3 +1,4 @@
+import { isolateHistory } from '@codemirror/commands'
 import { ChangeSet, type ChangeSpec, EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state'
 import { type PendingMark, setPending } from './pending.ts'
 
@@ -23,8 +24,10 @@ export class Edit {
   }
 
   /** One transaction with these changes, the cursor at `cursor` in the result, and pending marks. */
-  finish(cursor: number, pending: readonly PendingMark[]): TransactionSpec {
+  finish(cursor: number, pending: readonly PendingMark[], endsWord = false): TransactionSpec {
     return {
+      // Undo takes typed text back a word at a time.
+      ...(endsWord && { annotations: isolateHistory.of('after') }),
       changes: this.changes,
       selection: EditorSelection.cursor(Math.min(cursor, this.state.doc.length)),
       effects: setPending.of(pending),

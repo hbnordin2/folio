@@ -130,10 +130,10 @@ describe('document mode', () => {
     expect(target.getMarkdown()).toBe('a **b** c')
   })
 
-  it('Mod-/ shows the Markdown of the block holding the cursor', async () => {
+  it('Mod-Alt-/ shows the Markdown of the block holding the cursor', async () => {
     const editor = inDocument('**bold** here\n\nother')
     await focusAt(editor, 3)
-    key(editor, 'Mod-/')
+    key(editor, 'Mod-Alt-/')
     await until(() => editor.view.contentDOM.textContent.includes('**'))
     expect(editor.view.contentDOM.textContent).toContain('**bold** here')
     editor.commands.setTextSelection(editor.state.doc.length)

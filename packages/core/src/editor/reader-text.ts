@@ -34,8 +34,8 @@ const isLiteralBracket = (node: SyntaxNode): boolean =>
 /** Marks that the space after them belongs to. */
 const SPACED_MARKS = new Set(['HeaderMark', 'QuoteMark', 'ListMark', 'TaskMarker', 'CalloutMark'])
 
-/** The text a reader sees between `from` and `to`: the Markdown with its syntax characters removed. */
-export const readerText = (state: EditorState, from = 0, to: number = state.doc.length): string => {
+/** The syntax ranges between `from` and `to` that a reader does not see, in order. */
+const syntaxRanges = (state: EditorState, from: number, to: number): [number, number][] => {
   const cut: [number, number][] = []
   syntaxTree(state).iterate({
     from,
@@ -49,13 +49,30 @@ export const readerText = (state: EditorState, from = 0, to: number = state.doc.
       return false
     },
   })
-  const ordered = cut.toSorted((a, b) => a[0] - b[0])
-  let out = ''
+  return cut.toSorted((a, b) => a[0] - b[0])
+}
+
+/** The reader's text between `from` and `to`, with the document position of each of its characters. */
+export const readerTextWithPositions = (
+  state: EditorState,
+  from = 0,
+  to: number = state.doc.length,
+): { text: string; positions: number[] } => {
+  let text = ''
+  const positions: number[] = []
+  const take = (start: number, end: number): void => {
+    text += state.sliceDoc(start, end)
+    for (let p = start; p < end; p++) positions.push(p)
+  }
   let pos = from
-  for (const [start, end] of ordered) {
-    if (start > pos) out += state.sliceDoc(pos, start)
+  for (const [start, end] of syntaxRanges(state, from, to)) {
+    if (start > pos) take(pos, start)
     pos = Math.max(pos, end)
   }
-  if (pos < to) out += state.sliceDoc(pos, to)
-  return out
+  if (pos < to) take(pos, to)
+  return { text, positions }
 }
+
+/** The text a reader sees between `from` and `to`: the Markdown with its syntax characters removed. */
+export const readerText = (state: EditorState, from = 0, to: number = state.doc.length): string =>
+  readerTextWithPositions(state, from, to).text

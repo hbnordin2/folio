@@ -28,10 +28,10 @@ describe('template look', () => {
       await expect.element(page.getByRole('toolbar', { name: 'Formatting' })).toMatchScreenshot(`toolbar-${theme}`)
     })
 
-    it(`the heading menu looks as reviewed (${theme})`, async () => {
+    it(`the style menu looks as reviewed (${theme})`, async () => {
       await renderTemplate(theme)
-      await page.getByRole('button', { name: 'Text style' }).click()
-      await expect.element(page.getByRole('menu')).toMatchScreenshot(`heading-menu-${theme}`)
+      await page.getByRole('button', { name: 'Styles' }).click()
+      await expect.element(page.getByRole('menu')).toMatchScreenshot(`style-menu-${theme}`)
     })
 
     it(`the slash menu looks as reviewed (${theme})`, async () => {

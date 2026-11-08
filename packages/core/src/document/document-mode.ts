@@ -7,7 +7,7 @@ import { isSeparator, type ResolvedPreview } from '../preview/preview-plugin.ts'
 import { revealedBlock } from '../preview/reveal.ts'
 import { copySelection, pasteHandler } from './clipboard.ts'
 import { backspace, deleteForward, deleteSelection, enter, hardBreak } from './keys.ts'
-import { documentPaste } from './paste-hook.ts'
+import { documentDelete, documentPaste } from './paste-hook.ts'
 import { pendingMarks, typedSyntax } from './pending.ts'
 import { typeText } from './typing.ts'
 
@@ -42,6 +42,7 @@ export const documentMode = (
   typedSyntax,
   separators,
   documentPaste.of(pasteHandler(resolved, options)),
+  documentDelete.of(view => deleteSelection(view, resolved)),
   EditorView.inputHandler.of((view, from, to, text) => {
     if (view.composing) return false
     return typeText(view, { from, to }, text, { resolved, options })
@@ -52,7 +53,7 @@ export const documentMode = (
       { key: 'Delete', run: view => deleteForward(view, resolved) },
       { key: 'Enter', run: view => enter(view, resolved) },
       { key: 'Shift-Enter', run: view => hardBreak(view, resolved) },
-      { key: 'Mod-/', run: () => editor.commands.revealBlock() },
+      { key: 'Mod-Alt-/', run: () => editor.commands.revealBlock() },
     ]),
   ),
   // Arrow keys move by CodeMirror's characters, which skip atomic ranges; the browser's caret cannot.

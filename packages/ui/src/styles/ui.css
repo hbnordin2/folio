@@ -460,3 +460,225 @@
   outline: none;
   field-sizing: content;
 }
+
+/* ---- Context menu ---- */
+
+.folio-ui-context-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+}
+.folio-ui-menu-separator {
+  height: 1px;
+  margin: 0.25rem 0;
+  background: var(--folio-ui-surface-border);
+}
+.folio-ui-toast {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  z-index: 60;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--folio-radius-lg);
+  background: var(--folio-ui-tooltip);
+  color: var(--folio-ui-tooltip-text);
+  font: 0.8125rem / 1.4 var(--folio-ui-font);
+  transform: translateX(-50%);
+}
+
+/* ---- Docs chrome: style menu, table grid, modal, outline ---- */
+
+.folio-ui-style-trigger .folio-ui-button-text {
+  min-width: 6.5rem;
+  text-align: left;
+}
+.folio-ui-style-item .folio-ui-menu-label {
+  font-family: Arial, "Liberation Sans", Helvetica, sans-serif;
+}
+.folio-ui-style-h1 .folio-ui-menu-label {
+  font-size: 20px;
+}
+.folio-ui-style-h2 .folio-ui-menu-label {
+  font-size: 17px;
+}
+.folio-ui-style-h3 .folio-ui-menu-label {
+  font-size: 15px;
+}
+.folio-ui-style-h6 .folio-ui-menu-label {
+  font-style: italic;
+}
+
+.folio-ui-table-grid {
+  padding: 0.375rem 0.5rem;
+}
+.folio-ui-table-grid-cells {
+  display: grid;
+  grid-template-columns: repeat(10, 1rem);
+  gap: 2px;
+}
+.folio-ui-table-grid-cell {
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 1px solid var(--folio-gray-a-300);
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+}
+.folio-ui-table-grid-cell[data-lit] {
+  border-color: var(--folio-color-accent);
+  background: color-mix(in srgb, var(--folio-color-accent) 18%, transparent);
+}
+.folio-ui-table-grid-size {
+  padding-top: 0.375rem;
+  color: var(--folio-ui-text);
+  font: 0.75rem / 1.4 var(--folio-ui-font);
+  text-align: center;
+}
+
+.folio-ui-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.4);
+}
+.folio-ui-modal {
+  display: grid;
+  gap: 0.75rem;
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 4rem);
+  padding: 1.25rem 1.5rem 1.5rem;
+  overflow: auto;
+  border-radius: var(--folio-radius-lg);
+  background: var(--folio-ui-surface);
+  box-shadow: var(--folio-shadow);
+  color: var(--folio-ui-text-strong);
+  font: 0.875rem / 1.5 var(--folio-ui-font);
+}
+.folio-ui-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.folio-ui-modal-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+.folio-ui-modal-row {
+  display: flex;
+  gap: 0.5rem;
+}
+.folio-ui-modal-note {
+  margin: 0;
+  color: var(--folio-ui-text);
+}
+.folio-ui-count-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.folio-ui-count-table th {
+  padding: 0.375rem 0;
+  font-weight: 400;
+  text-align: left;
+}
+.folio-ui-count-table td {
+  text-align: right;
+}
+.folio-ui-upload {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--folio-gray-a-300);
+  border-radius: var(--folio-radius-md);
+  cursor: pointer;
+}
+.folio-ui-upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.folio-ui-outline {
+  color: var(--folio-ui-text);
+  font: 0.8125rem / 1.4 var(--folio-ui-font);
+}
+.folio-ui-outline ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.folio-ui-outline-title {
+  margin: 0 0 0.5rem;
+  color: var(--folio-ui-text-strong);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.folio-ui-outline-empty {
+  margin: 0;
+}
+.folio-ui-outline-item {
+  display: block;
+  width: 100%;
+  padding: 0.25rem 0.5rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--folio-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.folio-ui-outline-item:hover {
+  background: var(--folio-ui-hover);
+}
+.folio-ui-outline-item[aria-current] {
+  color: var(--folio-ui-active-text);
+  font-weight: 500;
+}
+
+.folio-ui-print-frame {
+  position: fixed;
+  width: 0;
+  height: 0;
+  border: 0;
+}
+
+.folio-ui-find {
+  position: fixed;
+  top: calc(var(--folio-ui-toolbar-height) + 0.75rem);
+  right: 1rem;
+  z-index: 55;
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border: 1px solid var(--folio-ui-surface-border);
+  border-radius: var(--folio-radius-lg);
+  background: var(--folio-ui-surface);
+  box-shadow: var(--folio-shadow);
+  font: 0.8125rem / 1.4 var(--folio-ui-font);
+}
+.folio-ui-find-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.folio-ui-find-count {
+  min-width: 3.5rem;
+  color: var(--folio-ui-text);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* A long dropdown scrolls inside the space the screen leaves it rather than running off the edge. */
+.folio-ui-menu[data-radix-menu-content] {
+  max-height: var(--radix-dropdown-menu-content-available-height, 80vh);
+  overflow-y: auto;
+}

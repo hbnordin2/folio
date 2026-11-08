@@ -57,6 +57,33 @@ export const DropdownMenuItem = ({
   )
 }
 
+/** An item that opens a submenu to its side, as Docs' "Format options ▸". */
+export const DropdownMenuSub = ({
+  label,
+  icon,
+  children,
+}: {
+  readonly label: string
+  readonly icon?: string
+  readonly children: ReactNode
+}): ReactNode => (
+  <RadixMenu.Sub>
+    <RadixMenu.SubTrigger className="folio-ui-menu-item">
+      <Icon name={icon} />
+      <span className="folio-ui-menu-label">{label}</span>
+      <Icon name="chevron-right" className="folio-ui-menu-shortcut" />
+    </RadixMenu.SubTrigger>
+    <RadixMenu.Portal>
+      <RadixMenu.SubContent className="folio-theme folio-ui-menu" sideOffset={2} aria-label={label}>
+        {children}
+      </RadixMenu.SubContent>
+    </RadixMenu.Portal>
+  </RadixMenu.Sub>
+)
+
+/** A line between groups of items. */
+export const DropdownMenuSeparator = (): ReactNode => <RadixMenu.Separator className="folio-ui-menu-separator" />
+
 export const DropdownMenuLabel = ({ children }: { readonly children: ReactNode }): ReactNode => {
   return <RadixMenu.Label className="folio-ui-menu-heading">{children}</RadixMenu.Label>
 }

@@ -1,6 +1,7 @@
 import type { EditorState, Transaction, TransactionSpec } from '@codemirror/state'
 import type { AnyExtension } from '../extension/extension.ts'
 import type { Fields } from '../extension/fields.ts'
+import type { ContextMenuProps } from '../extensions/context-menu.ts'
 import type { DOMHandlers } from './dom-handlers.ts'
 import type { Editor } from './editor.ts'
 
@@ -85,6 +86,8 @@ export interface Commands<ReturnType = unknown> {
      * the cursor leaves it; again to hide it. False in other modes.
      */
     revealBlock: () => ReturnType
+    /** Delete the selection: in document mode its visible text, keeping formatting that continues outside it. */
+    deleteSelection: () => ReturnType
   }
 }
 
@@ -123,6 +126,15 @@ export interface EditorEvents {
   drop: { editor: Editor; event: DragEvent; pos: number; files: readonly File[] }
   /** Fires once for each range of text a transaction removes. `from` and `to` are in the document before it. */
   delete: { editor: Editor; transaction: Transaction; from: number; to: number; text: string }
+  /**
+   * Asks a UI to open its link dialog (Mod-K): over the link at the cursor, whose address is
+   * `href`, or over the selection, where `href` is empty.
+   */
+  linkEditor: { editor: Editor; from: number; to: number; href: string }
+  /** A right-click in a mode the `ContextMenu` extension covers: what is under the pointer. */
+  contextMenu: ContextMenuProps
+  /** Asks a UI to open the dialog `name`, such as `wordCount` or `shortcuts`. */
+  dialog: { editor: Editor; name: string }
   /**
    * A preview handler or node view threw. Each one is reported once; its node shows as text. With
    * no handler, the error goes to the page's error reporting.

@@ -13,7 +13,8 @@
         "@radix-ui/react-dropdown-menu",
         "@radix-ui/react-popover",
         "@radix-ui/react-tooltip",
-        "lucide-react"
+        "lucide-react",
+        "react-dom"
       ],
       "files": [
         { "path": "src/lib/cn.ts", "type": "registry:lib", "target": "components/folio/lib/cn.ts" },
@@ -22,6 +23,11 @@
           "path": "src/primitives/button.tsx",
           "type": "registry:ui",
           "target": "components/folio/primitives/button.tsx"
+        },
+        {
+          "path": "src/primitives/modal.tsx",
+          "type": "registry:ui",
+          "target": "components/folio/primitives/modal.tsx"
         },
         {
           "path": "src/primitives/input.tsx",
@@ -55,6 +61,46 @@
           "path": "src/components/feature-buttons.tsx",
           "type": "registry:component",
           "target": "components/folio/components/feature-buttons.tsx"
+        },
+        {
+          "path": "src/components/dialogs.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/dialogs.tsx"
+        },
+        {
+          "path": "src/components/file-actions.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/file-actions.tsx"
+        },
+        {
+          "path": "src/components/find-bar.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/find-bar.tsx"
+        },
+        {
+          "path": "src/components/insert-menu.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/insert-menu.tsx"
+        },
+        {
+          "path": "src/components/outline.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/outline.tsx"
+        },
+        {
+          "path": "src/components/style-menu.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/style-menu.tsx"
+        },
+        {
+          "path": "src/components/clipboard.ts",
+          "type": "registry:lib",
+          "target": "components/folio/components/clipboard.ts"
+        },
+        {
+          "path": "src/components/context-menu.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/context-menu.tsx"
         },
         {
           "path": "src/components/link-popover.tsx",

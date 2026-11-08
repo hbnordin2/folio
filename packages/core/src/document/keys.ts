@@ -1,3 +1,4 @@
+import { indentLess } from '@codemirror/commands'
 import { deleteMarkupBackward } from '@codemirror/lang-markdown'
 import { syntaxTree } from '@codemirror/language'
 import { type ChangeSpec, EditorSelection, type EditorState, findClusterBreak } from '@codemirror/state'
@@ -66,16 +67,45 @@ export const deleteSelection = (view: EditorView, resolved: ResolvedPreview): bo
   return true
 }
 
+/**
+ * Enter or Backspace on an empty list item ends the list, as in Docs: a nested item moves out a
+ * level; a top-level one becomes an empty paragraph after a blank line. False when the cursor is
+ * not on an empty list item.
+ */
+const endEmptyItem = (view: EditorView): boolean => {
+  const { state } = view
+  const line = state.doc.lineAt(state.selection.main.head)
+  const prefix = prefixLength(line.text)
+  const isItem = /^[ \t]*(?:[-*+]|\d{1,9}[.)])(?: \[[ x]\])?(?: |$)/i.test(line.text)
+  if (!isItem || prefix === 0 || line.text.slice(prefix).trim() !== '') return false
+  if (/^[ \t]+/.test(line.text)) return indentLess(view)
+  const previous = line.number > 1 ? state.doc.line(line.number - 1).text.trim() : ''
+  const insert = previous === '' ? '' : '\n'
+  view.dispatch({
+    changes: { from: line.from, to: line.to, insert },
+    selection: { anchor: line.from + insert.length },
+    userEvent: 'input',
+  })
+  return true
+}
+
+/**
+ * Backspace on a block's marker: an empty list item ends the list, a list item outdents or loses
+ * its marker, and a heading or quote becomes a paragraph.
+ */
+const removeMarker = (view: EditorView, line: { readonly from: number; readonly text: string }, prefix: number) => {
+  if (line.text.slice(prefix).trim() === '' && endEmptyItem(view)) return true
+  if (/^[ \t]*[-*+\d]/.test(line.text) && deleteMarkupBackward(view)) return true
+  dispatchChanges(view, [{ from: line.from, to: line.from + prefix }], () => line.from)
+  return true
+}
+
 /** Backspace at the start of a block: remove its marker, then join it to the block before. */
 const backspaceAtBlockStart = (view: EditorView, pos: number): boolean => {
   const { state } = view
   const line = state.doc.lineAt(pos)
   const prefix = prefixLength(line.text)
-  if (prefix > 0) {
-    if (/^[ \t]*[-*+\d]/.test(line.text) && deleteMarkupBackward(view)) return true
-    dispatchChanges(view, [{ from: line.from, to: line.from + prefix }], () => line.from)
-    return true
-  }
+  if (prefix > 0) return removeMarker(view, line, prefix)
   if (line.number === 1) return true
   const previous = state.doc.line(line.number - 1)
   if (line.text.trim() === '' && previous.text.trim() === '') {
@@ -193,7 +223,9 @@ export const deleteForward = (view: EditorView, resolved: ResolvedPreview): bool
 export const enter = (view: EditorView, resolved: ResolvedPreview): boolean => {
   const { state } = view
   const sel = state.selection.main
-  if (revealInOpenBlock(state, sel.from, sel.to) || inside(state, sel.head, OWN_KEYS)) return false
+  if (revealInOpenBlock(state, sel.from, sel.to)) return false
+  if (sel.empty && endEmptyItem(view)) return true
+  if (inside(state, sel.head, OWN_KEYS)) return false
   if (!sel.empty) deleteSelection(view, resolved)
   const now = view.state
   const line = now.doc.lineAt(now.selection.main.head)

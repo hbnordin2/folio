@@ -5,6 +5,8 @@ import type { CalloutOptions } from './callout.ts'
 import { Callout } from './callout.ts'
 import type { CodeBlockOptions } from './code-block.ts'
 import { CodeBlock } from './code-block.ts'
+import { DocsKeymap } from './docs-keymap.ts'
+import { Find } from './find.ts'
 import type { HeadingOptions } from './heading.ts'
 import { Heading } from './heading.ts'
 import type { HistoryOptions } from './history.ts'
@@ -46,6 +48,8 @@ export interface StarterKitOptions {
   readonly rawHtml?: false | Partial<RawHtmlOptions>
   readonly markdownPaste?: false
   readonly history?: false | Partial<HistoryOptions>
+  readonly docsKeymap?: false
+  readonly find?: false
 }
 
 const KIT: Readonly<Record<keyof StarterKitOptions, AnyExtension>> = {
@@ -71,6 +75,8 @@ const KIT: Readonly<Record<keyof StarterKitOptions, AnyExtension>> = {
   rawHtml: RawHtml,
   markdownPaste: MarkdownPaste,
   history: History,
+  docsKeymap: DocsKeymap,
+  find: Find,
 }
 
 /**

@@ -120,7 +120,7 @@ menu, with a line at the foot of Folio's menu saying so.
 - **Core:** `Find` searches the reader's text, not the Markdown. It maps each match back to
   document ranges, so `bold` matches across `**` and a link matches its text, not its URL.
   - It draws matches with `folio-find-match` and the current one with `folio-find-current`.
-  - Commands: `find(query, { caseSensitive, wholeWord })`, `findNext()`, `findPrevious()`,
+  - Commands: `findText(query, { caseSensitive, wholeWord })`, `findNext()`, `findPrevious()`,
     `replace(text)` and `replaceAll(text)`.
   - A replacement is written as typed text, so it stays literal and takes the formatting at the
     match.
@@ -200,3 +200,24 @@ Each phase ends green on `scripts/check`, and its tests are written first.
 5. D: find and replace.
 6. E: substitutions.
 7. G: tables.
+
+## As built
+
+Where the code differs from the design above, and why:
+
+- **The style dropdown has no "Title".** Labelling `#` as "Title" and `##` as "Heading 1" would
+  contradict Docs' own shortcuts: Mod-Alt-1 is Heading 1, and Folio binds it to `#`. It would also
+  contradict what Markdown tools call those lines. So the dropdown reads Normal text and Heading
+  1–6, matching the shortcuts and the file.
+- **Docs' "Title" and "Subtitle" have no equivalent.** That is the cost of the decision above.
+- **Bold, italic and the other marks follow Docs on a selection in every mode,** not only in
+  document mode. `toggleWrap` stays for marks with no syntax node and for empty selections in
+  Live mode. Spaces at a selection's edges stay outside the delimiters, and so do the edges of a
+  split, so the delimiters still close.
+- **Tables already did most of G.** Tab in the last cell adds a row and the arrow keys leave at the
+  grid's edges. The new commands are the row and column operations.
+- **Print** draws the whole document with `renderToHTML` into a hidden frame that carries the
+  page's stylesheets, because the editor draws only what is on screen.
+- **The link dialog is the existing link popover,** opened by the `linkEditor` event.
+- **Clear formatting** removes marks written the same on both sides (`**`, `*`, `~~`, `==`,
+  backticks). Links keep their address, as in Docs, where clear formatting leaves links alone.

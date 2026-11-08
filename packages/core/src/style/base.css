@@ -256,3 +256,13 @@
   pointer-events: none;
   user-select: none;
 }
+
+/* ---- Find ---- */
+
+.folio.cm-editor .folio-find-match {
+  border-radius: 2px;
+  background: color-mix(in srgb, #fbbc04 35%, transparent);
+}
+.folio.cm-editor .folio-find-current {
+  background: color-mix(in srgb, #ff8c00 55%, transparent);
+}

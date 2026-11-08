@@ -21,6 +21,9 @@ const load = (): string => {
   }
 }
 
+/** The playground keeps images in the page: an object URL lasts until the tab closes, and nothing is sent anywhere. */
+const uploadLocally = async (file: File): Promise<string> => URL.createObjectURL(file)
+
 const save = (markdown: string): void => {
   try {
     localStorage.setItem(STORAGE_KEY, markdown)
@@ -34,6 +37,12 @@ if (!root) throw new Error('The playground page has no #root.')
 
 createRoot(root).render(
   <StrictMode>
-    <SimpleEditor content={load()} onChange={save} extensions={[Mathematics]} codeLanguages={languages} />
+    <SimpleEditor
+      content={load()}
+      onChange={save}
+      extensions={[Mathematics]}
+      codeLanguages={languages}
+      upload={uploadLocally}
+    />
   </StrictMode>,
 )

@@ -30,3 +30,123 @@
     padding-bottom: var(--folio-ui-toolbar-height);
   }
 }
+
+/* ---- Google Docs' page: a white sheet on a grey canvas, Arial 11pt, Docs' heading sizes ---- */
+
+.folio-page {
+  --folio-page-canvas: #f9fbfd;
+  --folio-page-sheet: #fff;
+  --folio-page-edge: rgba(60, 64, 67, 0.15);
+  --folio-page-width: 816px;
+  --folio-page-margin: 96px;
+  --folio-page-heading: #000;
+  --folio-page-subheading: #434343;
+  --folio-page-minor: #666;
+  background: var(--folio-page-canvas);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .folio-page {
+    --folio-page-canvas: #1b1b1c;
+    --folio-page-sheet: #262628;
+    --folio-page-edge: rgba(0, 0, 0, 0.5);
+    --folio-page-heading: #f1f1f1;
+    --folio-page-subheading: #d0d0d0;
+    --folio-page-minor: #a8a8a8;
+  }
+}
+:root[data-theme="dark"] .folio-page,
+.dark .folio-page {
+  --folio-page-canvas: #1b1b1c;
+  --folio-page-sheet: #262628;
+  --folio-page-edge: rgba(0, 0, 0, 0.5);
+  --folio-page-heading: #f1f1f1;
+  --folio-page-subheading: #d0d0d0;
+  --folio-page-minor: #a8a8a8;
+}
+
+.folio-page-canvas {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: 2rem;
+  padding: 1.5rem 1rem 3rem;
+}
+.folio-page .folio-page-sheet {
+  flex: 0 1 var(--folio-page-width);
+  min-width: 0;
+  min-height: 1056px;
+  background: var(--folio-page-sheet);
+  box-shadow:
+    0 1px 3px var(--folio-page-edge),
+    0 0 0 1px var(--folio-page-edge);
+}
+.folio-page .folio.cm-editor {
+  --folio-font: Arial, "Liberation Sans", Helvetica, sans-serif;
+  --folio-font-size: 11pt;
+  --folio-line-height: 1.38;
+  --folio-content-width: none;
+  --folio-content-padding: var(--folio-page-margin) var(--folio-page-margin) 30vh;
+  background: transparent;
+}
+.folio-page .folio.cm-editor .folio-heading {
+  color: var(--folio-page-heading);
+  font-weight: 400;
+}
+.folio-page .folio.cm-editor .folio-heading-1 {
+  font-size: 20pt;
+  padding-top: 14pt;
+}
+.folio-page .folio.cm-editor .folio-heading-2 {
+  font-size: 16pt;
+  padding-top: 12pt;
+}
+.folio-page .folio.cm-editor .folio-heading-3 {
+  color: var(--folio-page-subheading);
+  font-size: 14pt;
+  padding-top: 10pt;
+}
+.folio-page .folio.cm-editor .folio-heading-4,
+.folio-page .folio.cm-editor .folio-heading-5,
+.folio-page .folio.cm-editor .folio-heading-6 {
+  color: var(--folio-page-minor);
+  font-size: 12pt;
+  padding-top: 8pt;
+}
+.folio-page .folio.cm-editor .folio-heading-5,
+.folio-page .folio.cm-editor .folio-heading-6 {
+  font-size: 11pt;
+}
+.folio-page .folio.cm-editor .folio-heading-6 {
+  font-style: italic;
+}
+
+/* The outline sits left of the page, as in Docs, and hides when the screen is too narrow for both. */
+.folio-page .folio-ui-outline {
+  position: sticky;
+  top: calc(var(--folio-ui-toolbar-height) + 1.5rem);
+  flex: 0 0 13rem;
+  align-self: flex-start;
+}
+@media (max-width: 1100px) {
+  .folio-page .folio-ui-outline {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .folio-page-canvas {
+    padding: 0;
+  }
+  .folio-page .folio-page-sheet {
+    min-height: 0;
+    box-shadow: none;
+  }
+  .folio-page .folio.cm-editor {
+    --folio-content-padding: 1.5rem 1.25rem 30vh;
+  }
+}
+
+/* Printing draws the document alone, edge to edge on the paper. */
+.folio-print .folio.cm-editor {
+  --folio-content-padding: 0;
+  --folio-content-width: none;
+}
