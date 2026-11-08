@@ -130,9 +130,9 @@ click, and in the UI kit a link card and a code block's language.
 
 #### Scenario: Showing a block's Markdown
 
-- **WHEN** Mod-/ is pressed in a paragraph with bold text, and the cursor then leaves the block
+- **WHEN** Mod-Alt-/ is pressed in a paragraph with bold text, and the cursor then leaves the block
 - **THEN** the paragraph shows its `**` while the cursor is in it, and hides it again after
-- **TEST** `packages/core/test/document-mode.browser.test.ts` › "Mod-/ shows the Markdown of the block holding the cursor"
+- **TEST** `packages/core/test/document-mode.browser.test.ts` › "Mod-Alt-/ shows the Markdown of the block holding the cursor"
 
 #### Scenario: Editing math
 
