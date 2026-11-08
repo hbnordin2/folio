@@ -2,6 +2,7 @@ import type { EditorState, Transaction, TransactionSpec } from '@codemirror/stat
 import type { AnyExtension } from '../extension/extension.ts'
 import type { Fields } from '../extension/fields.ts'
 import type { ContextMenuProps } from '../extensions/context-menu.ts'
+import type { TableCell } from '../extensions/table/table-commands.ts'
 import type { DOMHandlers } from './dom-handlers.ts'
 import type { Editor } from './editor.ts'
 
@@ -133,6 +134,8 @@ export interface EditorEvents {
   linkEditor: { editor: Editor; from: number; to: number; href: string }
   /** A right-click in a mode the `ContextMenu` extension covers: what is under the pointer. */
   contextMenu: ContextMenuProps
+  /** A table's row or column handle was pressed: which cell, and where to draw its menu, in viewport pixels. */
+  tableMenu: { editor: Editor; cell: TableCell; axis: 'row' | 'column'; x: number; y: number }
   /** Paint format turned on or off: `sticky` when it stays on after applying. */
   formatPainter: { editor: Editor; active: boolean; sticky: boolean }
   /** Asks a UI to open the dialog `name`, such as `wordCount` or `shortcuts`. */

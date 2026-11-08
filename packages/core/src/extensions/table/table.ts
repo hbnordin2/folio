@@ -2,7 +2,8 @@ import { Extension } from '../../extension/extension.ts'
 import { isInside } from '../../helpers/syntax.ts'
 import { insertBlock } from '../../helpers/text-commands.ts'
 import { type TableCell, tableCommands } from './table-commands.ts'
-import { emptyTable, serializeTable, type TableFormatting } from './table-model.ts'
+import { tableControls } from './table-controls.ts'
+import { type Align, emptyTable, serializeTable, type TableFormatting } from './table-model.ts'
 import { TableWidget } from './table-widget.ts'
 
 export interface TableOptions {
@@ -24,6 +25,8 @@ declare module '@folio-editor/core' {
       /** Delete the cell's column, or the table when it is the last one. */
       deleteColumn: (cell: TableCell) => ReturnType
       deleteTable: (cell: TableCell) => ReturnType
+      /** Align the cell's column. Left clears the column's marker, as left is the default. */
+      setColumnAlign: (cell: TableCell, align: Align) => ReturnType
     }
   }
 }
@@ -44,6 +47,9 @@ export const Table: Extension<TableOptions> = Extension.create<TableOptions>({
         },
       },
     }
+  },
+  addCodeMirrorExtensions() {
+    return [tableControls(this.editor)]
   },
   addIsActive: () => ({ table: ({ editor }) => isInside(editor.state, 'Table') }),
   addCommands() {

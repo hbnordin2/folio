@@ -4,7 +4,6 @@ import {
   type FieldValue,
   type MediaKind,
   resolveEditorMedia,
-  type TableCell,
 } from '@folio-editor/core'
 import { formatShortcut, useCurrentEditor } from '@folio-editor/react'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -18,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '../primitives/menu.tsx'
 import { copyToClipboard, pasteFromClipboard } from './clipboard.ts'
+import { TableItems } from './table-menu.tsx'
 
 /** What an image node's `src` draws as: image, audio, video or embed. */
 const mediaKindOf = (editor: Editor, src: FieldValue | undefined): MediaKind =>
@@ -39,32 +39,6 @@ const FeatureItem = ({
   if (!meta) return null
   return <DropdownMenuItem label={label ?? meta.label} icon={meta.icon} shortcut={meta.shortcut} onSelect={onSelect} />
 }
-
-const TableItems = ({ editor, cell }: { readonly editor: Editor; readonly cell: TableCell }): ReactNode => (
-  <>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem label="Insert row above" icon="arrow-up" onSelect={() => editor.commands.addRowBefore(cell)} />
-    <DropdownMenuItem label="Insert row below" icon="arrow-down" onSelect={() => editor.commands.addRowAfter(cell)} />
-    <DropdownMenuItem
-      label="Insert column left"
-      icon="arrow-left"
-      onSelect={() => editor.commands.addColumnBefore(cell)}
-    />
-    <DropdownMenuItem
-      label="Insert column right"
-      icon="arrow-right"
-      onSelect={() => editor.commands.addColumnAfter(cell)}
-    />
-    <DropdownMenuItem
-      label="Delete row"
-      icon="trash"
-      disabled={cell.row < 0}
-      onSelect={() => editor.commands.deleteRow(cell)}
-    />
-    <DropdownMenuItem label="Delete column" icon="trash" onSelect={() => editor.commands.deleteColumn(cell)} />
-    <DropdownMenuItem label="Delete table" icon="trash" onSelect={() => editor.commands.deleteTable(cell)} />
-  </>
-)
 
 const LinkItems = ({ editor, href }: { readonly editor: Editor; readonly href: string }): ReactNode => (
   <>

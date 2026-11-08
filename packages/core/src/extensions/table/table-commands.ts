@@ -2,10 +2,12 @@ import type { EditorState } from '@codemirror/state'
 import type { Command } from '../../editor/types.ts'
 import { ancestorAt } from '../../helpers/syntax.ts'
 import {
+  type Align,
   blankRow,
   insertAt,
   parseTable,
   removeAt,
+  replaceAt,
   serializeTable,
   type TableFormatting,
   type TableModel,
@@ -47,7 +49,13 @@ type TableCommands = Readonly<
     | 'deleteTable',
     (cell: TableCell) => Command
   >
->
+> & { readonly setColumnAlign: (cell: TableCell, align: Align) => Command }
+
+/** The alignment of the cell's column, or `null` when it has no marker or no table is there. */
+export const columnAlign = (state: EditorState, cell: TableCell): Align => {
+  const range = tableAt(state, cell.table)
+  return range ? (parseTable(state.sliceDoc(range.from, range.to)).align[cell.column] ?? null) : null
+}
 
 /** The table commands, which a menu runs on the cell it was opened over. */
 export const tableCommands = (formatting: TableFormatting): TableCommands => ({
@@ -72,6 +80,12 @@ export const tableCommands = (formatting: TableFormatting): TableCommands => ({
           },
     ),
   deleteTable: (cell: TableCell): Command => rewrite(cell, formatting, () => null),
+  setColumnAlign: (cell: TableCell, align: Align): Command =>
+    rewrite(cell, formatting, m => ({
+      ...m,
+      // Left is the default, so it is written as no marker at all.
+      align: replaceAt(m.align, cell.column, align === 'left' ? null : align),
+    })),
 })
 
 /** `m` with an empty body row inserted before body row `at`. */

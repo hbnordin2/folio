@@ -62,8 +62,8 @@ The widget reserves its own room, so nothing can land on text:
 - `padding-right: 1.5rem` for the add-column +
 - `padding-bottom: 1.5rem` for the add-row +
 
-`estimatedHeight` includes this padding. The handles use the page's muted colour and the same size
-in every mode. The block drag handle stays in the gutter outside the widget, so it cannot touch a
+`estimatedHeight` includes this padding. The handles use the page's text colour on a subtle fill, so
+they can be found on the dark theme, and the same size in every mode. The block drag handle stays in the gutter outside the widget, so it cannot touch a
 row handle.
 
 `placeOverlays` keeps its job of lining controls up with cells, now for one column handle, one row
@@ -85,3 +85,12 @@ handle and two + buttons. It also runs when the active cell changes.
   - the row handle's menu inserts and deletes a row
   - the right-click menu offers alignment
 - **Screenshots:** a hovered table, in light and dark.
+
+## Changes made while building
+
+- **The table's left margin is negative by the row handle's room,** so the grid stays in line with
+  the text around it.
+- **The right-click menu has alignment in an "Align column" submenu,** because that menu was already
+  long. The column handle's menu lists the three flat.
+- **Which cell is active is tracked by `table-controls.ts`,** a native listener in the extension,
+  because only the extension has the editor and can ask whether anything listens for `tableMenu`.

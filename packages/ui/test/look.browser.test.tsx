@@ -50,6 +50,21 @@ describe('template look', () => {
       await expect.element(page.elementLocator(header)).toMatchScreenshot(`docs-chrome-${theme}`)
     })
 
+    it(`a table in use looks as reviewed (${theme})`, async () => {
+      await page.viewport(1024, 768)
+      document.documentElement.dataset['theme'] = theme
+      document.body.style.background = BACKGROUND[theme]
+      document.body.style.margin = '0'
+      await render(<SimpleEditor content={'Above\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\nBelow'} />)
+      await document.fonts.ready
+      await expect.poll(() => document.querySelector('.folio-table td')).not.toBeNull()
+      const cell = document.querySelector('.folio-table td')
+      const table = document.querySelector('.folio-table')
+      if (!cell || !table) throw new Error('no table drawn')
+      cell.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
+      await expect.element(page.elementLocator(table)).toMatchScreenshot(`table-in-use-${theme}`)
+    })
+
     it(`the More menu looks as reviewed (${theme})`, async () => {
       await renderTemplate(theme, 600)
       await page.getByRole('button', { name: 'More' }).click()

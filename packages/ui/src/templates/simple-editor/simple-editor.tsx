@@ -29,6 +29,7 @@ import { DocumentOutline } from '../../components/outline.tsx'
 import { usePageZoom } from '../../components/page-zoom.ts'
 import { SlashMenu } from '../../components/slash-menu.tsx'
 import { SlashMenuStore } from '../../components/slash-menu-store.ts'
+import { TableMenu } from '../../components/table-menu.tsx'
 import { useTheme } from '../../components/theme.ts'
 import type { Zoom } from '../../components/zoom-menu.tsx'
 
@@ -201,6 +202,7 @@ export const SimpleEditor = ({
         <SlashMenu store={slash} />
         <LinkCard />
         <EditorContextMenu />
+        <TableMenu />
         <EditorDialogs upload={upload} liveCount={chrome.live} />
         <MenuSearch menus={chrome.menus} />
         <FindBar />

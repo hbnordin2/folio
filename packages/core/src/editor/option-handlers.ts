@@ -29,6 +29,7 @@ const SUBSCRIBERS: { readonly [K in keyof EditorEvents]: Subscriber } = {
   linkEditor: subscriber('linkEditor', o => o.onLinkEditor),
   dialog: subscriber('dialog', o => o.onDialog),
   formatPainter: subscriber('formatPainter', o => o.onFormatPainter),
+  tableMenu: subscriber('tableMenu', o => o.onTableMenu),
   contextMenu: subscriber('contextMenu', o => o.onContextMenu),
   modeChange: subscriber('modeChange', o => o.onModeChange),
   destroy: subscriber('destroy', o => o.onDestroy),

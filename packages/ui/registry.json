@@ -252,6 +252,11 @@
           "path": "src/components/page-zoom.ts",
           "type": "registry:lib",
           "target": "components/folio/components/page-zoom.ts"
+        },
+        {
+          "path": "src/components/table-menu.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/table-menu.tsx"
         }
       ]
     },

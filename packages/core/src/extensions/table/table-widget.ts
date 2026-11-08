@@ -2,13 +2,10 @@ import { redo, undo } from '@codemirror/commands'
 import { type EditorView, WidgetType } from '@codemirror/view'
 import { renderInline } from './render-inline.ts'
 import {
-  type Align,
   blankRow,
   type CellPosition,
   cellText,
   parseTable,
-  removeAt,
-  replaceAt,
   serializeTable,
   type TableFormatting,
   type TableModel,
@@ -23,18 +20,10 @@ import { placeOverlays } from './table-overlays.ts'
  * the others render it.
  */
 
-const ALIGN_CYCLE: readonly Align[] = [null, 'center', 'right']
-const ALIGN_LABEL: Readonly<Record<string, string>> = {
-  null: 'Align left',
-  left: 'Align left',
-  center: 'Align centre',
-  right: 'Align right',
-}
-const ALIGN_ICON: Readonly<Record<string, string>> = { null: '⇤', left: '⇤', center: '↔', right: '⇥' }
-
 /** Rendered heights in px, so CodeMirror can estimate the document before the grid is measured. */
 const ROW_HEIGHT = 37
-const CONTROLS_HEIGHT = 32
+/** The padding above and below the grid that holds the table's controls. */
+const CONTROLS_HEIGHT = 36
 
 /** The widget that currently owns a table's DOM, so a reused DOM always sees the latest source. */
 const owner = new WeakMap<HTMLElement, TableWidget>()
@@ -51,15 +40,35 @@ const placeCaretAtEnd = (el: HTMLElement): void => {
   selection.addRange(range)
 }
 
-const button = (text: string, label: string, run: () => void): HTMLButtonElement => {
+/** A control outside the Tab order, since Tab moves between cells, and hidden until it applies. */
+const control = (text: string, label: string): HTMLButtonElement => {
   const el = document.createElement('button')
   el.type = 'button'
   el.textContent = text
   el.setAttribute('aria-label', label)
   el.title = label
+  el.tabIndex = -1
+  el.hidden = true
+  return el
+}
+
+const button = (text: string, label: string, run: () => void): HTMLButtonElement => {
+  const el = control(text, label)
   el.addEventListener('mousedown', event => {
     event.preventDefault()
     run()
+  })
+  return el
+}
+
+/** A handle for a row or a column. `table-controls.ts` shows it and reports presses on it. */
+const handle = (axis: 'row' | 'column', text: string, label: string): HTMLButtonElement => {
+  const el = control(text, label)
+  el.className = `folio-table-handle folio-table-${axis}-handle`
+  el.dataset['axis'] = axis
+  // Pressing a handle keeps the cursor in its cell.
+  el.addEventListener('mousedown', event => {
+    event.preventDefault()
   })
   return el
 }
@@ -74,52 +83,6 @@ export class TableWidget extends WidgetType {
     this.source = source
     this.formatting = formatting
     this.model = parseTable(source)
-  }
-
-  /** Alignment and delete for each column, in an overlay above the header that takes no space. */
-  #columnControls(view: EditorView, dom: HTMLElement): HTMLElement {
-    const { header, align } = this.model
-    const overlay = document.createElement('div')
-    overlay.className = 'folio-table-columns'
-    for (const column of header.keys()) {
-      const cycleAlign = (): void => {
-        this.#mutate(view, dom, m => {
-          const index = ALIGN_CYCLE.indexOf(m.align[column] === 'left' ? null : (m.align[column] ?? null))
-          return { ...m, align: replaceAt(m.align, column, ALIGN_CYCLE[(index + 1) % ALIGN_CYCLE.length] ?? null) }
-        })
-      }
-      const deleteColumn = (): void => {
-        if (this.model.header.length > 1) {
-          this.#mutate(view, dom, m => ({
-            header: removeAt(m.header, column),
-            align: removeAt(m.align, column),
-            rows: m.rows.map(r => removeAt(r, column)),
-          }))
-        }
-      }
-      const group = document.createElement('div')
-      group.className = 'folio-table-column-control'
-      group.append(
-        button(ALIGN_ICON[String(align[column])] ?? '⇤', ALIGN_LABEL[String(align[column])] ?? 'Align', cycleAlign),
-        button('×', 'Delete column', deleteColumn),
-      )
-      overlay.append(group)
-    }
-    return overlay
-  }
-
-  /** A delete button for each body row, in an overlay beside the table that takes no space. */
-  #rowControls(view: EditorView, dom: HTMLElement): HTMLElement {
-    const overlay = document.createElement('div')
-    overlay.className = 'folio-table-rows'
-    for (const row of this.model.rows.keys()) {
-      overlay.append(
-        button('×', 'Delete row', () => {
-          this.#mutate(view, dom, m => ({ ...m, rows: removeAt(m.rows, row) }))
-        }),
-      )
-    }
-    return overlay
   }
 
   #addButtons(view: EditorView, dom: HTMLElement): { addColumn: HTMLButtonElement; addRow: HTMLButtonElement } {
@@ -229,15 +192,11 @@ export class TableWidget extends WidgetType {
     }
 
     const { addColumn, addRow } = this.#addButtons(view, dom)
-    const columns = this.#columnControls(view, dom)
-    const rowControls = this.#rowControls(view, dom)
     scroll.append(table)
-    dom.append(scroll, columns, rowControls, addColumn, addRow)
-    const place = (): void => {
+    dom.append(scroll, handle('column', '⋯', 'Column options'), handle('row', '⋮', 'Row options'), addColumn, addRow)
+    scroll.addEventListener('scroll', () => {
       placeOverlays(dom)
-    }
-    dom.addEventListener('pointerenter', place)
-    scroll.addEventListener('scroll', place)
+    })
 
     const target = pendingFocus.get(view)
     if (target) {
@@ -268,6 +227,8 @@ export class TableWidget extends WidgetType {
         renderInline(raw, el)
       }
     }
+    // Typing can change a column's width.
+    placeOverlays(dom)
     return true
   }
 
