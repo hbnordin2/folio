@@ -160,9 +160,11 @@ export const write = (edit: Edit, typed: Typed, { resolved, shortcuts }: WriteOp
   const typedVisible = Array.from(text, ch => `${ch}${VISIBLE_SEPARATOR}${sorted(typed.formatting)}`)
   const attempt = (level: 0 | 1 | 2): { trial: Edit; cursor: number } => {
     const trial = new Edit(edit.state)
+    // A backslash already before the cursor would otherwise escape what is written next, its own escape included.
+    const pair = level > 0 && isEscaped(edit.state, at) ? '\\' : ''
     const written = level > 0 ? escapeAll(text) : text
-    trial.apply({ from: at, insert: before + written + after })
-    const end = at + before.length + written.length
+    trial.apply({ from: at, insert: pair + before + written + after })
+    const end = at + pair.length + before.length + written.length
     if (level < 2) return { trial, cursor: end }
     const escapes = completedSyntax(trial.state, { from: at, to: end }).map(pos => ({ from: pos, insert: '\\' }))
     const set = trial.state.changes(escapes)
@@ -178,10 +180,12 @@ export const write = (edit: Edit, typed: Typed, { resolved, shortcuts }: WriteOp
     return [...expected.slice(0, index), ...typedVisible.slice(inMarker), ...expected.slice(index)].join('\n')
   }
   const kind = blockKind(edit.state, at)
-  // The typed text may change the line's block only by completing a marker shortcut, such as `- `.
+  // The typed text may change the line's block only by completing a marker shortcut, such as `- `,
+  // or by landing after four spaces of indent, where code keeps every character as typed.
   const sameBlock = (trial: Edit): boolean => {
     const line = trial.state.doc.lineAt(at)
-    return blockKind(trial.state, at) === kind || (skip && typedPrefixLength(line.text) > 0)
+    const block = blockKind(trial.state, at)
+    return block === kind || block === 'CodeBlock' || (skip && typedPrefixLength(line.text) > 0)
   }
   const matches = (trial: Edit): boolean =>
     shortcuts === 'all' ||

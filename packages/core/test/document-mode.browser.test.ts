@@ -161,6 +161,21 @@ describe('document mode', () => {
     expect(editor.getMarkdown()).toBe('- a')
   })
 
+  it('a typed backslash stays a backslash when punctuation follows it', async () => {
+    const editor = inDocument('', { documentMode: { markdownShortcuts: 'none' } })
+    await focusAt(editor, 0)
+    typeChars(editor, String.raw`__\_`)
+    expect(editor.getText()).toBe(String.raw`__\_`)
+  })
+
+  it('punctuation typed after four spaces of indent is written as typed', async () => {
+    const editor = inDocument('', { documentMode: { markdownShortcuts: 'none' } })
+    await focusAt(editor, 0)
+    typeChars(editor, '    *')
+    expect(editor.getMarkdown()).toBe('    *')
+    expect(editor.getText()).toBe('    *')
+  })
+
   it('with no shortcuts, any typed text is exactly what the reader sees', async () => {
     const editor = inDocument('', { documentMode: { markdownShortcuts: 'none' } })
     await focusAt(editor, 0)
