@@ -11,13 +11,22 @@ export const DropdownMenuTrigger: typeof RadixMenu.Trigger = RadixMenu.Trigger
 export const DropdownMenuContent = ({
   children,
   label,
+  onCloseAutoFocus,
 }: {
   readonly children: ReactNode
   readonly label: string
+  /** Where focus goes on close, when the trigger cannot take it. */
+  readonly onCloseAutoFocus?: (event: Event) => void
 }): ReactNode => {
   return (
     <RadixMenu.Portal>
-      <RadixMenu.Content className="folio-theme folio-ui-menu" align="start" sideOffset={6} aria-label={label}>
+      <RadixMenu.Content
+        className="folio-theme folio-ui-menu"
+        align="start"
+        sideOffset={6}
+        aria-label={label}
+        {...(onCloseAutoFocus && { onCloseAutoFocus })}
+      >
         {children}
       </RadixMenu.Content>
     </RadixMenu.Portal>

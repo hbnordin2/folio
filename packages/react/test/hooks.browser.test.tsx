@@ -104,6 +104,11 @@ describe('feature hooks', () => {
 })
 
 describe('formatShortcut', () => {
+  it('draws arrow keys as arrows', () => {
+    expect(formatShortcut('Alt-Shift-ArrowUp', true)).toBe('⌥⇧↑')
+    expect(formatShortcut('Alt-Shift-ArrowDown', false)).toBe('Alt+Shift+↓')
+  })
+
   it.each([
     ['Mod-b', true, '⌘B'],
     ['Mod-Shift-x', true, '⌘⇧X'],

@@ -65,6 +65,20 @@ describe('template look', () => {
       await expect.element(page.elementLocator(table)).toMatchScreenshot(`table-in-use-${theme}`)
     })
 
+    it(`the block menu looks as reviewed (${theme})`, async () => {
+      await renderTemplate(theme, 1280)
+      const line = document.querySelector('.cm-line')
+      if (!line) throw new Error('no line drawn')
+      const box = line.getBoundingClientRect()
+      document
+        .querySelector('.cm-editor')
+        ?.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: box.left + 2, clientY: box.top + 4 }))
+      const handle = document.querySelector('.folio-drag-handle.is-visible')
+      handle?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+      await expect.element(page.getByRole('menu', { name: 'Block options' })).toMatchScreenshot(`block-menu-${theme}`)
+    })
+
     it(`the More menu looks as reviewed (${theme})`, async () => {
       await renderTemplate(theme, 600)
       await page.getByRole('button', { name: 'More' }).click()

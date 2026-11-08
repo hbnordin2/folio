@@ -1,19 +1,7 @@
-import { syntaxTree } from '@codemirror/language'
-import type { EditorState } from '@codemirror/state'
 import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
-import type { SyntaxNode } from '@lezer/common'
+import type { Editor } from '../editor/editor.ts'
 import { Extension } from '../extension/extension.ts'
-
-/**
- * A block is a top-level Markdown block, or a list item with its nested children. Dropping one
- * moves its lines of text; a list item is re-indented to the depth it lands at.
- */
-export interface DraggableBlock {
-  readonly from: number
-  readonly to: number
-  readonly listItem: boolean
-  readonly node: SyntaxNode
-}
+import { blockAt, type DraggableBlock, dropTargets, indentOf, moveBlockSpec } from '../helpers/blocks.ts'
 
 export interface DragHandleOptions {
   /** The handle element. The default is a `⠿` with class `folio-drag-handle`. */
@@ -22,108 +10,13 @@ export interface DragHandleOptions {
   readonly onMove: ((props: { from: number; to: number; target: number }) => void) | null
 }
 
-const indentOf = (text: string): number => /^\s*/.exec(text)?.[0].length ?? 0
-
 // Hit-test this far inside the text column, so the margin beside a block counts as the block.
 const HIT_TEST_INSET = 40
 // The handle sits this far below the top of a replaced block's box, beside its first row.
 const REPLACED_BLOCK_HANDLE_TOP = 16
 
-const lineRange = (state: EditorState, node: { from: number; to: number }): { from: number; to: number } => ({
-  from: state.doc.lineAt(node.from).from,
-  to: state.doc.lineAt(node.to).to,
-})
-
-/** The draggable block whose first line holds `pos`. */
-export const blockAt = (state: EditorState, pos: number): DraggableBlock | null => {
-  const lineAt = state.doc.lineAt(pos)
-  const line = lineAt.number
-  // Resolve at the first character of text: indentation belongs to the enclosing item.
-  const start = lineAt.from + indentOf(lineAt.text)
-  let item: SyntaxNode | null = null
-  for (let n: SyntaxNode | null = syntaxTree(state).resolveInner(start, 1); n; n = n.parent) {
-    if (!item && n.name === 'ListItem' && state.doc.lineAt(n.from).number === line) item = n
-    if (n.parent?.name === 'Document') {
-      if (item) return { ...lineRange(state, item), listItem: true, node: item }
-      return { ...lineRange(state, n), listItem: false, node: n }
-    }
-  }
-  return null
-}
-
-/** Line starts where `block` may land. */
-export const dropTargets = (state: EditorState, block: DraggableBlock): number[] => {
-  const out = new Set<number>()
-  const tree = syntaxTree(state)
-  if (block.listItem) {
-    tree.iterate({
-      enter: n => {
-        if (n.name === 'ListItem') out.add(state.doc.lineAt(n.from).from)
-        else if (n.name === 'BulletList' || n.name === 'OrderedList') {
-          const end = state.doc.lineAt(n.to)
-          out.add(end.number < state.doc.lines ? state.doc.line(end.number + 1).from : state.doc.length)
-        }
-      },
-    })
-  } else {
-    for (let c = tree.topNode.firstChild; c; c = c.nextSibling) out.add(state.doc.lineAt(c.from).from)
-    out.add(state.doc.length)
-  }
-  return [...out].filter(p => p <= block.from || p > block.to).toSorted((a, b) => a - b)
-}
-
-interface MoveSpec {
-  changes: { from: number; to?: number; insert?: string }[]
-}
-
-const moveListItemSpec = (state: EditorState, block: DraggableBlock, target: number): MoveSpec => {
-  const doc = state.doc
-  let text = state.sliceDoc(block.from, block.to)
-  const sourceIndent = indentOf(doc.lineAt(block.from).text)
-  const targetLine = doc.lineAt(Math.min(target, doc.length))
-  const targetIndent =
-    target < doc.length && /^\s*(?:[-*+]|\d+[.)])\s/.test(targetLine.text) ? indentOf(targetLine.text) : sourceIndent
-  const delta = targetIndent - sourceIndent
-  if (delta !== 0) {
-    text = text
-      .split('\n')
-      .map(l => (delta > 0 ? ' '.repeat(delta) + l : l.slice(Math.min(-delta, indentOf(l)))))
-      .join('\n')
-  }
-  return {
-    changes: [
-      { from: block.from, to: Math.min(doc.length, block.to + 1) },
-      { from: target, insert: target >= doc.length ? `\n${text}` : `${text}\n` },
-    ],
-  }
-}
-
-/** The edit that moves `block` to the line starting at `target`. */
-export const moveBlockSpec = (state: EditorState, block: DraggableBlock, target: number): MoveSpec => {
-  if (block.listItem) return moveListItemSpec(state, block, target)
-  const doc = state.doc
-  const text = state.sliceDoc(block.from, block.to)
-  // A top-level block carries the blank lines that follow it; the last block, those before it.
-  let from = block.from
-  let to = block.to
-  const end = doc.lineAt(block.to)
-  if (end.number < doc.lines) {
-    let next = end.number + 1
-    while (next < doc.lines && doc.line(next).text.trim() === '') next++
-    to = doc.line(next).from
-  } else {
-    // The last block: remove it with the blank lines before it, back to the end of the text above.
-    let previous = doc.lineAt(block.from).number - 1
-    while (previous >= 1 && doc.line(previous).text.trim() === '') previous--
-    from = previous >= 1 ? doc.line(previous).to : 0
-  }
-  return {
-    changes: [
-      { from, to },
-      { from: target, insert: target >= doc.length ? `\n\n${text}` : `${text}\n\n` },
-    ],
-  }
-}
+// A press that travels less than this is a click, however long it is held.
+const CLICK_TRAVEL = 4
 
 const defaultHandle = (): HTMLElement => {
   const el = document.createElement('div')
@@ -138,6 +31,7 @@ const pixels = (length: string): number => {
 }
 
 class DragHandleView {
+  readonly #editor: Editor
   readonly #onBlockMove: DragHandleOptions['onMove']
   readonly view: EditorView
   readonly handle: HTMLElement
@@ -172,9 +66,12 @@ class DragHandleView {
     const view = this.view
     const targets = dropTargets(view.state, dragged)
     let target: number | null = null
+    let travelled = false
     view.dom.classList.add('folio-dragging')
 
     const move = (ev: MouseEvent): void => {
+      travelled ||= Math.hypot(ev.clientX - event.clientX, ev.clientY - event.clientY) >= CLICK_TRAVEL
+      if (!travelled) return
       const host = view.dom.getBoundingClientRect()
       let best: { pos: number; y: number; distance: number } | null = null
       for (const pos of targets) {
@@ -198,6 +95,7 @@ class DragHandleView {
       view.dom.classList.remove('folio-dragging')
       this.indicator.classList.remove('is-visible')
       this.dragging = false
+      if (!travelled) this.reportClick(dragged)
       this.hide()
       if (target === null) return
       view.dispatch({ ...moveBlockSpec(view.state, dragged, target), userEvent: 'move.drop' })
@@ -207,19 +105,27 @@ class DragHandleView {
     document.addEventListener('mouseup', up)
   }
 
-  constructor(view: EditorView, render: () => HTMLElement, onBlockMove: DragHandleOptions['onMove']) {
+  constructor(view: EditorView, editor: Editor, { render, onMove: onBlockMove }: DragHandleOptions) {
     this.view = view
+    this.#editor = editor
     this.#onBlockMove = onBlockMove
     this.handle = render()
     this.handle.classList.add('folio-drag-handle')
     this.handle.setAttribute('role', 'button')
-    this.handle.setAttribute('aria-label', 'Drag to move block')
+    this.handle.setAttribute('aria-label', 'Block options, or drag to move')
     this.handle.addEventListener('mousedown', this.startDrag)
     this.indicator = document.createElement('div')
     this.indicator.className = 'folio-drop-indicator'
     view.dom.append(this.handle, this.indicator)
     view.dom.addEventListener('mousemove', this.onMove)
     view.dom.addEventListener('mouseleave', this.onLeave)
+  }
+
+  /** A press that did not travel opens the block's menu, when something draws one. */
+  reportClick(block: DraggableBlock): void {
+    if (!this.#editor.listens('blockMenu')) return
+    const { left, bottom } = this.handle.getBoundingClientRect()
+    this.#editor.emit('blockMenu', { editor: this.#editor, pos: block.from, x: left, y: bottom })
   }
 
   place(block: DraggableBlock): void {
@@ -263,7 +169,7 @@ export const DragHandle: Extension<DragHandleOptions> = Extension.create<DragHan
   name: 'dragHandle',
   addOptions: () => ({ render: defaultHandle, onMove: null }),
   addCodeMirrorExtensions() {
-    const { render, onMove } = this.options
-    return [ViewPlugin.define(view => new DragHandleView(view, render, onMove))]
+    const { editor, options } = this
+    return [ViewPlugin.define(view => new DragHandleView(view, editor, options))]
   },
 })

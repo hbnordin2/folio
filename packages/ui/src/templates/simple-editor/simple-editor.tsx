@@ -14,6 +14,7 @@ import {
 } from '@folio-editor/core'
 import { EditorContent, EditorProvider, useEditor } from '@folio-editor/react'
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { BlockMenu } from '../../components/block-menu.tsx'
 import { useChromeKeys } from '../../components/chrome-keys.ts'
 import { EditorContextMenu } from '../../components/context-menu.tsx'
 import { EditorDialogs } from '../../components/dialogs.tsx'
@@ -203,6 +204,7 @@ export const SimpleEditor = ({
         <LinkCard />
         <EditorContextMenu />
         <TableMenu />
+        <BlockMenu />
         <EditorDialogs upload={upload} liveCount={chrome.live} />
         <MenuSearch menus={chrome.menus} />
         <FindBar />

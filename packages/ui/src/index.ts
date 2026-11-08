@@ -1,3 +1,4 @@
+export { BlockMenu } from './components/block-menu.tsx'
 export { EditorContextMenu } from './components/context-menu.tsx'
 export { EditorDialogs } from './components/dialogs.tsx'
 export {

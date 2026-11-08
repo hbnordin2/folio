@@ -66,6 +66,9 @@ export const linePrefix = (text: string): string => {
   return BLOCK_PREFIX.exec(text)?.[2] ?? ''
 }
 
+/** `text` without its indent and block marker. */
+export const withoutLinePrefix = (text: string): string => text.replace(BLOCK_PREFIX, '')
+
 /** Markers compare by kind: any number is `1. `, any task state is `- [ ] `. */
 const prefixKind = (prefix: string): string => {
   return prefix.replace(/\d+/, '1').replace(/\[x\]/i, '[ ]').replace(/^[*+]/, '-').trimEnd()

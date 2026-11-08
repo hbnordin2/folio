@@ -9,13 +9,15 @@ const OTHER: Readonly<Record<string, string>> = {
   Enter: 'Enter',
 }
 
+const ARROWS: Readonly<Record<string, string>> = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }
+
 /**
  * A CodeMirror key name such as `Mod-Shift-x` as the keys to show: `['⌘', '⇧', 'X']` on Apple
  * platforms, `['Ctrl', 'Shift', 'X']` elsewhere.
  */
 export const shortcutKeys = (shortcut: string, apple: boolean = isApple()): string[] => {
   const names = apple ? APPLE : OTHER
-  return shortcut.split('-').map(part => names[part] ?? (part.length === 1 ? part.toUpperCase() : part))
+  return shortcut.split('-').map(part => names[part] ?? ARROWS[part] ?? (part.length === 1 ? part.toUpperCase() : part))
 }
 
 /** A shortcut as one string: `⌘⇧X` on Apple platforms, `Ctrl+Shift+X` elsewhere. */

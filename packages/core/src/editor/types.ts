@@ -136,6 +136,7 @@ export interface EditorEvents {
   contextMenu: ContextMenuProps
   /** A table's row or column handle was pressed: which cell, and where to draw its menu, in viewport pixels. */
   tableMenu: { editor: Editor; cell: TableCell; axis: 'row' | 'column'; x: number; y: number }
+  blockMenu: { editor: Editor; pos: number; x: number; y: number }
   /** Paint format turned on or off: `sticky` when it stays on after applying. */
   formatPainter: { editor: Editor; active: boolean; sticky: boolean }
   /** Asks a UI to open the dialog `name`, such as `wordCount` or `shortcuts`. */

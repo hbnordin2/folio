@@ -542,6 +542,21 @@ that takes `NodeViewProps` ("Node views", above).
 | `addNodeView` (a DOM node may own editable content) | Node views draw a node and edit its fields; editable text stays text | Views inside editable content bring selection and IME bugs |
 | Content can be invalid for the schema | Any string is a valid document | Markdown has no invalid input |
 
+### Actions on a whole block
+
+TipTap's commands act on the selection. These take a position, because a menu acts on a block that need not hold the cursor. They come with the StarterKit's `BlockCommands`.
+
+```ts
+editor.commands.duplicateBlock(pos)
+editor.commands.moveBlockUp(pos)          // and moveBlockDown: past one neighbour at the same level
+editor.commands.deleteBlock(pos)
+editor.commands.turnBlockInto(pos, 'heading2')   // a BlockType; blockTypeAt(state, pos) reads it
+editor.commands.highlightBlock(pos)       // null clears the tint
+editor.commands.openBlockMenu()           // emits `blockMenu` for the cursor's block
+```
+
+`blockMenu` is `{ editor, pos, x, y }`, emitted by a click on the drag handle or by `openBlockMenu()`. `BlockMenu` in the UI kit draws it.
+
 ### Nested editors
 
 ProseMirror has one view, so a TipTap command has one document to act on. Folio edits a table cell

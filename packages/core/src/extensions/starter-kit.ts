@@ -1,4 +1,5 @@
 import { type AnyExtension, Extension } from '../extension/extension.ts'
+import { BlockCommands } from './block-commands/block-commands.ts'
 import type { BlockOptions, RawHtmlOptions } from './blocks.ts'
 import { Blockquote, Escape, HorizontalRule, RawHtml } from './blocks.ts'
 import type { CalloutOptions } from './callout.ts'
@@ -52,6 +53,7 @@ export interface StarterKitOptions {
   readonly docsKeymap?: false
   readonly find?: false
   readonly formatPainter?: false
+  readonly blockCommands?: false
 }
 
 const KIT: Readonly<Record<keyof StarterKitOptions, AnyExtension>> = {
@@ -80,6 +82,7 @@ const KIT: Readonly<Record<keyof StarterKitOptions, AnyExtension>> = {
   docsKeymap: DocsKeymap,
   find: Find,
   formatPainter: FormatPainter,
+  blockCommands: BlockCommands,
 }
 
 /**
