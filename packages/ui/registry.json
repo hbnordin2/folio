@@ -254,6 +254,11 @@
           "target": "components/folio/components/page-zoom.ts"
         },
         {
+          "path": "src/components/selection-toolbar.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/selection-toolbar.tsx"
+        },
+        {
           "path": "src/components/block-menu.tsx",
           "type": "registry:component",
           "target": "components/folio/components/block-menu.tsx"

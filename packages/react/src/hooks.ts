@@ -249,7 +249,8 @@ export const useLink = (editor?: Editor | null): LinkControls => {
     editor: resolved,
     selector: ({ editor: e }): LinkState => {
       const meta = e.getMeta('link')
-      const link = linkAt(e.state, e.state.selection.main.head)
+      const current = e.inlineEditor?.state ?? e.state
+      const link = linkAt(current, current.selection.main.head)
       return {
         isAvailable: meta !== undefined,
         isActive: link !== null,

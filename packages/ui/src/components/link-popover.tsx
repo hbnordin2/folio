@@ -15,7 +15,7 @@ interface LinkEditorProps {
 }
 
 /** The popover's address field and its apply, open and remove buttons. */
-const LinkEditor = ({ link, draft, setDraft, close }: LinkEditorProps): ReactNode => {
+export const LinkEditor = ({ link, draft, setDraft, close }: LinkEditorProps): ReactNode => {
   const apply = (): void => {
     const href = draft.trim()
     if (href === '') link.unsetLink()
@@ -114,7 +114,11 @@ export const LinkPopover = (): ReactNode => {
 }
 
 const showCard = ({ editor, from, to }: { editor: Editor; from: number; to: number }): boolean =>
-  editor.mode === 'document' && from === to && editor.isFocused && linkAt(editor.state, from) !== null
+  editor.mode === 'document' &&
+  editor.inlineEditor === null &&
+  from === to &&
+  editor.isFocused &&
+  linkAt(editor.state, from) !== null
 
 /**
  * Document mode's link card: never showing a link's Markdown, it shows the address over the link

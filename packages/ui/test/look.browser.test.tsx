@@ -79,6 +79,16 @@ describe('template look', () => {
       await expect.element(page.getByRole('menu', { name: 'Block options' })).toMatchScreenshot(`block-menu-${theme}`)
     })
 
+    it(`the selection toolbar looks as reviewed (${theme})`, async () => {
+      await renderTemplate(theme, 1280)
+      const word = document.querySelector('.folio-strong')
+      if (!word) throw new Error('no bold word drawn')
+      await userEvent.dblClick(word)
+      const bar = page.getByRole('toolbar', { name: 'Text formatting' })
+      await expect.element(bar).toBeVisible()
+      await expect.element(bar).toMatchScreenshot(`selection-toolbar-${theme}`)
+    })
+
     it(`the More menu looks as reviewed (${theme})`, async () => {
       await renderTemplate(theme, 600)
       await page.getByRole('button', { name: 'More' }).click()

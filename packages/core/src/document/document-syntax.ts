@@ -94,7 +94,7 @@ const closingMark = (node: SyntaxNode): SyntaxNode | null => {
 }
 
 /** Formatting nodes, such as `StrongEmphasis` or `Link`: delimited by marks, below the block. */
-const isFormatting = (node: SyntaxNode): boolean =>
+export const isFormatting = (node: SyntaxNode): boolean =>
   !BLOCK.test(node.name) && node.name !== 'Image' && closingMark(node) !== null
 
 /** The formatting whose text holds `pos` (between its opening and closing marks), innermost first. */

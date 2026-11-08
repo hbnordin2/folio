@@ -7,7 +7,7 @@ import { toggleWrap } from '../helpers/text-commands.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
 import { type DefinitionKeys, type DefinitionOptions, generatedUi, htmlAttributes, isCommands } from './common.ts'
 import { delimiterSyntax } from './delimiter-syntax.ts'
-import { toggleMarkSpec, wordAround } from './mark-toggle.ts'
+import { toggleMarkLines, toggleMarkSpec, wordAround } from './mark-toggle.ts'
 import { kebabCase, pascalCase } from './names.ts'
 
 /**
@@ -51,6 +51,10 @@ export const Mark: {
     // nothing selected, a toggle inside a word formats the word, and between words the text typed next.
     const toggle = (props: CommandProps): boolean => {
       const sel = props.state.selection.main
+      if (props.state.doc.lineAt(sel.from).number !== props.state.doc.lineAt(sel.to).number) {
+        props.dispatch?.(toggleMarkLines(props.state, mark, sel))
+        return true
+      }
       const word = props.editor.mode === 'document' && sel.empty ? wordAround(props.state, sel.head) : null
       if (word) {
         const spec = toggleMarkSpec(props.state, mark, word)

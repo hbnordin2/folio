@@ -430,6 +430,29 @@
   color: color-mix(in srgb, var(--folio-callout) 45%, transparent);
 }
 
+/* The toolbar at selected text. Folio places it with `transform`, so its entrance uses `translate`. */
+.folio-ui-selection-toolbar {
+  z-index: 50;
+  padding: 0.25rem;
+  border: 1px solid var(--folio-ui-surface-border);
+  border-radius: var(--folio-radius-lg);
+  background: var(--folio-ui-surface);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+.folio-ui-selection-toolbar[data-state="open"] {
+  animation: folio-ui-selection-toolbar-in var(--folio-duration-short) var(--folio-easing);
+}
+@keyframes folio-ui-selection-toolbar-in {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folio-ui-selection-toolbar[data-state="open"] {
+    animation: none;
+  }
+}
 .folio-ui-link-card {
   z-index: 50;
   padding: 0.25rem;

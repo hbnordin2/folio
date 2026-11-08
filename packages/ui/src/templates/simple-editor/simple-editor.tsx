@@ -28,6 +28,7 @@ import { LiveWordCount } from '../../components/mode-menu.tsx'
 import { CalloutWithView, CodeBlockWithView, ImageWithView } from '../../components/node-view-extensions.ts'
 import { DocumentOutline } from '../../components/outline.tsx'
 import { usePageZoom } from '../../components/page-zoom.ts'
+import { SelectionToolbar } from '../../components/selection-toolbar.tsx'
 import { SlashMenu } from '../../components/slash-menu.tsx'
 import { SlashMenuStore } from '../../components/slash-menu-store.ts'
 import { TableMenu } from '../../components/table-menu.tsx'
@@ -102,6 +103,15 @@ const useTemplateEditor = (
       },
     }),
   })
+
+/** The menus that open from the document's own content. */
+const ContentMenus = (): ReactNode => (
+  <>
+    <TableMenu />
+    <BlockMenu />
+    <SelectionToolbar />
+  </>
+)
 
 /** The template's own state: what Docs' chrome shows and changes outside the document. */
 const useDocsChrome = (
@@ -203,8 +213,7 @@ export const SimpleEditor = ({
         <SlashMenu store={slash} />
         <LinkCard />
         <EditorContextMenu />
-        <TableMenu />
-        <BlockMenu />
+        <ContentMenus />
         <EditorDialogs upload={upload} liveCount={chrome.live} />
         <MenuSearch menus={chrome.menus} />
         <FindBar />

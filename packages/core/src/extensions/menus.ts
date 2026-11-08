@@ -27,9 +27,51 @@ interface MenuKind {
   readonly defaultShow: ShowCheck
   /** The box the menu sits beside. */
   readonly anchor: (view: EditorView, from: number, to: number) => DOMRect | null
+  /** Whether it is about a selection: then it waits for the pointer, and follows a table cell in use. */
+  readonly forSelection: boolean
 }
 
-const menuPlugin = (options: MenuOptions, { editor, defaultShow, anchor }: MenuKind): ViewPlugin<PluginValue> =>
+/** Where `element` goes beside `rect`. Floating UI measures the menu itself, outside the editor. */
+const positionFor = async (
+  element: HTMLElement,
+  rect: DOMRect,
+  options: MenuOptions,
+): ReturnType<typeof computePosition> =>
+  computePosition({ getBoundingClientRect: () => rect }, element, {
+    strategy: 'fixed',
+    placement: options.placement,
+    middleware: [offset(options.offset), flip(), shift({ padding: 8 })],
+  })
+
+/** Whether the pointer is held down on `view`, calling `changed` when that changes. */
+const trackPress = (view: EditorView, changed: () => void): { isPressed: () => boolean; stop: () => void } => {
+  let pressed = false
+  const set = (down: boolean): void => {
+    if (down === pressed) return
+    pressed = down
+    changed()
+  }
+  const onPress = (): void => {
+    set(true)
+  }
+  const onRelease = (): void => {
+    set(false)
+  }
+  view.dom.addEventListener('mousedown', onPress)
+  document.addEventListener('mouseup', onRelease)
+  return {
+    isPressed: () => pressed,
+    stop: () => {
+      view.dom.removeEventListener('mousedown', onPress)
+      document.removeEventListener('mouseup', onRelease)
+    },
+  }
+}
+
+const menuPlugin = (
+  options: MenuOptions,
+  { editor, defaultShow, anchor, forSelection }: MenuKind,
+): ViewPlugin<PluginValue> =>
   ViewPlugin.define(view => {
     const element = options.element
     if (!element) return {}
@@ -45,35 +87,34 @@ const menuPlugin = (options: MenuOptions, { editor, defaultShow, anchor }: MenuK
     const keepOpen = (): boolean => element.contains(document.activeElement)
     /** Measure in CodeMirror's read phase: whether to show, and the box to anchor to. */
     const measure = (): { show: boolean; rect: DOMRect | null } => {
-      const { from, to } = view.state.selection.main
+      if (forSelection && press.isPressed()) return { show: false, rect: null }
+      const target = (forSelection ? editor().inlineEditor : null) ?? view
+      const { from, to } = target.state.selection.main
       const show = (options.shouldShow ?? defaultShow)({ editor: editor(), from, to })
-      return { show, rect: show ? anchor(view, from, to) : null }
+      return { show, rect: show ? anchor(target, from, to) : null }
     }
-    /** Apply in the write phase. Floating UI measures the menu itself, outside the editor. */
+    /** Apply in the write phase. */
     const apply = ({ show, rect }: { show: boolean; rect: DOMRect | null }): void => {
       if (!show && keepOpen()) return
       if (!show || !rect) {
         close()
         return
       }
-      const reference = { getBoundingClientRect: () => rect }
-      void computePosition(reference, element, {
-        strategy: 'fixed',
-        placement: options.placement,
-        middleware: [offset(options.offset), flip(), shift({ padding: 8 })],
-      }).then(({ x, y }) => {
+      void positionFor(element, rect, options).then(({ x, y }) => {
         element.style.transform = `translate(${String(Math.round(x))}px, ${String(Math.round(y))}px)`
         element.style.visibility = 'visible'
         element.dataset['state'] = 'open'
       })
     }
     const position = (): void => {
-      view.requestMeasure({ read: measure, write: apply })
+      view.requestMeasure({ key: element, read: measure, write: apply })
     }
     const onScroll = (): void => {
       if (element.dataset['state'] === 'open') position()
     }
     window.addEventListener('scroll', onScroll, { capture: true })
+    const press = trackPress(view, position)
+    const stopFollowing = forSelection ? editor().on('selectionUpdate', position) : null
     position()
     return {
       update(u: ViewUpdate) {
@@ -82,6 +123,8 @@ const menuPlugin = (options: MenuOptions, { editor, defaultShow, anchor }: MenuK
       },
       destroy() {
         window.removeEventListener('scroll', onScroll, { capture: true })
+        press.stop()
+        stopFollowing?.()
         close()
       },
     }
@@ -113,6 +156,7 @@ export const BubbleMenu: Extension<MenuOptions> = Extension.create<MenuOptions>(
         editor: () => editor,
         defaultShow: ({ editor: e, from, to }) => from !== to && e.isEditable && e.state.field(focusState),
         anchor: selectionRect,
+        forSelection: true,
       }),
     ]
   },
@@ -133,6 +177,7 @@ export const FloatingMenu: Extension<MenuOptions> = Extension.create<MenuOptions
           return line.text.trim() === '' && !/Code|Math/.test(syntaxTree(e.state).resolveInner(from, -1).name)
         },
         anchor: (view, from) => caretRect(view, from),
+        forSelection: false,
       }),
     ]
   },
