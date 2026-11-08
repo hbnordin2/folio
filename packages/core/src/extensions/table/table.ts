@@ -1,6 +1,7 @@
 import { Extension } from '../../extension/extension.ts'
 import { isInside } from '../../helpers/syntax.ts'
 import { insertBlock } from '../../helpers/text-commands.ts'
+import { tableCellEditing } from './table-cell-editor.ts'
 import { type TableCell, tableCommands } from './table-commands.ts'
 import { tableControls } from './table-controls.ts'
 import { type Align, emptyTable, serializeTable, type TableFormatting } from './table-model.ts'
@@ -49,7 +50,7 @@ export const Table: Extension<TableOptions> = Extension.create<TableOptions>({
     }
   },
   addCodeMirrorExtensions() {
-    return [tableControls(this.editor)]
+    return [tableControls(this.editor), tableCellEditing(this.editor)]
   },
   addIsActive: () => ({ table: ({ editor }) => isInside(editor.state, 'Table') }),
   addCommands() {

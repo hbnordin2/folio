@@ -1,7 +1,7 @@
 import '@folio-editor/core/style.css'
 import { type Editor, type EditorEvents, StarterKit } from '@folio-editor/core'
 import { describe, expect, it } from 'vitest'
-import { makeEditor } from './helpers.ts'
+import { cellAt, makeEditor } from './helpers.ts'
 
 const TABLE = '| a | b | c |\n| - | - | - |\n| 1 | 2 | 3 |\n| 4 | 5 | 6 |\n| 7 | 8 | 9 |'
 const DOCUMENT = `Above the table\n\n${TABLE}\n\nBelow the table`
@@ -16,14 +16,6 @@ const withListener = (content: string): { editor: Editor; pressed: EditorEvents[
     },
   })
   return { editor, pressed }
-}
-
-const cellAt = (editor: Editor, row: number, column: number): HTMLElement => {
-  const cell = editor.view.contentDOM.querySelector<HTMLElement>(
-    `.folio-table-cell[data-row="${CSS.escape(String(row))}"][data-column="${CSS.escape(String(column))}"]`,
-  )
-  if (!cell) throw new Error(`no cell at ${String(row)}, ${String(column)}`)
-  return cell
 }
 
 const hover = (cell: HTMLElement): void => {

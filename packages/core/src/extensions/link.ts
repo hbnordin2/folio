@@ -2,6 +2,7 @@ import type { EditorState } from '@codemirror/state'
 import { EditorSelection } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { Node } from '../definition/node.ts'
+import { inline } from '../editor/command-targets.ts'
 import type { HTMLAttributes } from '../editor/types.ts'
 import type { Extension } from '../extension/extension.ts'
 import { childText, textBetween } from '../extension/fields.ts'
@@ -111,9 +112,8 @@ export const Link: Extension<LinkOptions> = Node.create<LinkOptions>({
     }
   },
   addCommands: () => ({
-    setLink:
-      ({ href }) =>
-      ({ state, dispatch }) => {
+    setLink: ({ href }) =>
+      inline(({ state, dispatch }) => {
         const sel = state.selection.main
         const existing = linkAt(state, sel.head)
         if (existing) {
@@ -132,10 +132,9 @@ export const Link: Extension<LinkOptions> = Node.create<LinkOptions>({
           userEvent: 'input.format',
         })
         return true
-      },
-    openLinkEditor:
-      () =>
-      ({ editor, state }) => {
+      }),
+    openLinkEditor: () =>
+      inline(({ editor, state }) => {
         if (!editor.listens('linkEditor')) return false
         const sel = state.selection.main
         const link = linkAt(state, sel.head)
@@ -144,10 +143,9 @@ export const Link: Extension<LinkOptions> = Node.create<LinkOptions>({
           : { from: sel.from, to: sel.to, href: '' }
         editor.emit('linkEditor', { editor, ...range })
         return true
-      },
-    unsetLink:
-      () =>
-      ({ state, dispatch }) => {
+      }),
+    unsetLink: () =>
+      inline(({ state, dispatch }) => {
         const link = linkAt(state, state.selection.main.head)
         if (!link) return false
         const text = state.sliceDoc(link.textFrom, link.textTo)
@@ -157,7 +155,7 @@ export const Link: Extension<LinkOptions> = Node.create<LinkOptions>({
           userEvent: 'input.format',
         })
         return true
-      },
+      }),
   }),
   addKeyboardShortcuts: () => ({
     // In a link, select its URL. Otherwise wrap the selection as `[text]()` with the cursor where the

@@ -7,6 +7,7 @@ import {
   type SuggestionProps,
 } from '@folio-editor/core'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { focusAt, indexIn, makeEditor, until, visibleText } from './helpers.ts'
 
 describe('cursor reveal', () => {
@@ -108,15 +109,15 @@ describe('tables', () => {
     expect(cells[3]?.querySelector('.folio-strong')?.textContent).toBe('2')
   })
 
-  it('typing in a cell rewrites the pipe table, and the focused cell shows raw Markdown', async () => {
-    const editor = makeEditor(md)
+  it('typing in a cell rewrites the pipe table, and the cell shows no syntax', async () => {
+    const editor = makeEditor(md, { mode: 'document' })
     const cell = editor.view.contentDOM.querySelector<HTMLElement>('.folio-table-cell[data-row="0"][data-column="1"]')
     if (!cell) throw new Error('no cell')
     cell.focus()
-    expect(cell.textContent).toBe('**2**')
-    cell.textContent = '**22**'
-    cell.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    expect(cell.textContent).toBe('2')
+    await userEvent.keyboard('2')
     expect(editor.getMarkdown()).toBe('| a   | b      |\n| --- | ------ |\n| 1   | **22** |')
+    expect(cell.textContent).toBe('22')
     expect(editor.view.contentDOM.querySelector('.folio-table-cell[data-row="0"][data-column="1"]')).toBe(cell)
   })
 
@@ -124,9 +125,9 @@ describe('tables', () => {
     const editor = makeEditor(md)
     const last = editor.view.contentDOM.querySelector<HTMLElement>('.folio-table-cell[data-row="0"][data-column="0"]')
     last?.focus()
-    last?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await userEvent.keyboard('{Enter}')
     expect(editor.getMarkdown().split('\n')).toHaveLength(4)
-    await until(() => (document.activeElement as HTMLElement | null)?.dataset['row'] === '1')
+    await until(() => document.activeElement?.closest<HTMLElement>('.folio-table-cell')?.dataset['row'] === '1')
   })
 
   it('writes compact rows when formatting is compact', () => {

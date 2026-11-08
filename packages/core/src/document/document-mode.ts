@@ -68,8 +68,8 @@ export const documentMode = (
   ),
   Prec.highest(
     EditorView.domEventHandlers({
-      copy: event => copySelection(editor, resolved, event),
-      cut: (event, view) => copySelection(editor, resolved, event) && deleteSelection(view, resolved),
+      copy: (event, view) => copySelection(view, resolved, event),
+      cut: (event, view) => copySelection(view, resolved, event) && deleteSelection(view, resolved),
     }),
   ),
 ]

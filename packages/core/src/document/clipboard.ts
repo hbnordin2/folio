@@ -1,6 +1,6 @@
 import { language } from '@codemirror/language'
 import { EditorState } from '@codemirror/state'
-import type { Editor } from '../editor/editor.ts'
+import type { EditorView } from '@codemirror/view'
 import { readerText } from '../editor/reader-text.ts'
 import type { ResolvedPreview } from '../preview/preview-plugin.ts'
 import { serializeState } from '../render/serialize.ts'
@@ -24,15 +24,15 @@ const markdownSlice = (state: EditorState, from: number, to: number): string => 
 }
 
 /** Put the selection on the clipboard as rendered HTML, reader text and Folio Markdown. */
-export const copySelection = (editor: Editor, resolved: ResolvedPreview, event: ClipboardEvent): boolean => {
+export const copySelection = (view: EditorView, resolved: ResolvedPreview, event: ClipboardEvent): boolean => {
   const data = event.clipboardData
-  const { from, to, empty } = editor.state.selection.main
+  const { from, to, empty } = view.state.selection.main
   if (!data || empty) return false
-  const markdown = markdownSlice(editor.state, from, to)
-  const lang = editor.state.facet(language)
+  const markdown = markdownSlice(view.state, from, to)
+  const lang = view.state.facet(language)
   const slice = EditorState.create({ doc: markdown, extensions: lang ? [lang.extension] : [] })
-  data.setData('text/html', serializeState(slice, editor.view, resolved))
-  data.setData('text/plain', readerText(editor.state, from, to))
+  data.setData('text/html', serializeState(slice, view, resolved))
+  data.setData('text/plain', readerText(view.state, from, to))
   data.setData(FOLIO_MARKDOWN, markdown)
   return true
 }

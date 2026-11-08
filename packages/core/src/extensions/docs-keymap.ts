@@ -1,6 +1,7 @@
 import { indentLess, indentMore } from '@codemirror/commands'
 import type { EditorState } from '@codemirror/state'
 import { clearFormattingChanges } from '../document/clear-formatting.ts'
+import { inline } from '../editor/command-targets.ts'
 import { Extension } from '../extension/extension.ts'
 import { ancestorAt } from '../helpers/syntax.ts'
 
@@ -41,15 +42,14 @@ export const DocsKeymap: Extension = Extension.create({
     shortcuts: { label: 'Keyboard shortcuts', icon: 'keyboard', shortcut: SHORTCUTS },
   }),
   addCommands: () => ({
-    clearFormatting:
-      () =>
-      ({ state, dispatch }) => {
+    clearFormatting: () =>
+      inline(({ state, dispatch }) => {
         const { from, to } = state.selection.main
         const changes = clearFormattingChanges(state, from, to)
         if (changes.length === 0) return false
         dispatch?.({ changes, userEvent: 'input.format' })
         return true
-      },
+      }),
     indent:
       () =>
       ({ editor, dispatch }) =>

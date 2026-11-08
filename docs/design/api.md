@@ -542,6 +542,25 @@ that takes `NodeViewProps` ("Node views", above).
 | `addNodeView` (a DOM node may own editable content) | Node views draw a node and edit its fields; editable text stays text | Views inside editable content bring selection and IME bugs |
 | Content can be invalid for the schema | Any string is a valid document | Markdown has no invalid input |
 
+### Nested editors
+
+ProseMirror has one view, so a TipTap command has one document to act on. Folio edits a table cell
+with a second CodeMirror view holding only that cell's text. `editor.view` and `editor.state` stay the
+document.
+
+```ts
+editor.inlineEditor                // the nested view holding the cursor, or null
+editor.setInlineEditor(view)       // an extension says which one; null when it closes
+editor.inlineEditorExtensions()    // grammar, mode and Mod- shortcuts for a nested view
+```
+
+A command acting on inline text wraps itself in `inline()`, and runs in the nested view while one is
+set. Any other command runs on the document.
+
+```ts
+addCommands: () => ({ toggleSuperscript: () => inline(props => toggleWrap(props, '^')) })
+```
+
 ## 12. The UI kit
 
 TipTap's Simple Editor, for Markdown, as code you own. It is not an npm package: the shadcn CLI

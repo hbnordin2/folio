@@ -1,5 +1,6 @@
 import { EditorSelection } from '@codemirror/state'
 import { togglePending } from '../document/pending.ts'
+import { inline } from '../editor/command-targets.ts'
 import type { CommandProps } from '../editor/types.ts'
 import { Extension, type ExtensionConfig } from '../extension/extension.ts'
 import { toggleWrap } from '../helpers/text-commands.ts'
@@ -64,7 +65,7 @@ export const Mark: {
       props.dispatch?.(toggleMarkSpec(props.state, mark, sel))
       return true
     }
-    const commands = { [command]: () => toggle }
+    const commands = { [command]: () => inline(toggle) }
     const generated: ExtensionConfig<Options, Storage> = {
       name: own.name,
       ...(syntax.node === undefined && { addMarkdownSyntax: () => [delimiterSyntax(node, syntax.delimiter)] }),

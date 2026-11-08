@@ -5,6 +5,7 @@ import { Node } from '../definition/node.ts'
 import type { HTMLAttributes } from '../editor/types.ts'
 import type { Extension } from '../extension/extension.ts'
 import type { Field } from '../extension/fields.ts'
+import { inTable } from '../helpers/text-commands.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
 
 export interface CodeBlockOptions {
@@ -141,6 +142,7 @@ export const CodeBlock: Extension<CodeBlockOptions> = Node.create<CodeBlockOptio
     setCodeBlock:
       (attributes = {}) =>
       ({ state, dispatch }) => {
+        if (inTable(state)) return false
         const sel = state.selection.main
         const a = state.doc.lineAt(sel.from)
         const b = state.doc.lineAt(sel.to)

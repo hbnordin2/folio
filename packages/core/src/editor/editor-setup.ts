@@ -7,6 +7,7 @@ import {
 } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import type { ExtensionManager } from '../extension/extension-manager.ts'
+import { focusState, trackFocus } from '../preview/focus-state.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
 import { previewEngine, type ResolvedPreview, resolvePreview } from '../preview/preview-plugin.ts'
 import { type DOMHandlers, domHandlers, emitDeletions } from './dom-handlers.ts'
@@ -73,6 +74,21 @@ export const emitTransaction = (editor: Editor, transaction: Transaction, docCha
     editor.extensionManager.emit('onSelectionUpdate', payload)
   }
 }
+
+/** The editor's first state: `parts`, focus tracking, line wrapping and the editor's events. */
+export const editorState = (editor: Editor, doc: string, parts: readonly CodeMirrorExtension[]): EditorState =>
+  EditorState.create({
+    doc,
+    extensions: [
+      ...parts,
+      focusState,
+      trackFocus,
+      EditorView.lineWrapping,
+      EditorView.updateListener.of(update => {
+        for (const transaction of update.transactions) emitTransaction(editor, transaction, update.docChanged)
+      }),
+    ],
+  })
 
 /** Focus `view`, moving the cursor as `position` says. */
 export const focusAt = (view: EditorView, position: FocusPosition): void => {

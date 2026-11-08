@@ -1,10 +1,14 @@
 import { type ChangeSpec, EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state'
 import type { CommandProps } from '../editor/types.ts'
+import { isInside } from './syntax.ts'
 
 /**
  * Text edits that commands share. Each takes the state and returns the edit as a spec, or `null`
  * when it does not apply, so it is testable with an `EditorState` and no view.
  */
+
+/** Whether the cursor is in a GFM table, whose cells hold inline text only, so no block can go there. */
+export const inTable = (state: EditorState): boolean => isInside(state, 'Table')
 
 /**
  * Wrap each selection range in `open`…`close`, or unwrap it when it is already wrapped (either
@@ -104,6 +108,7 @@ export const setLinePrefixSpec = (state: EditorState, prefix: string, toggle = f
 }
 
 export const setLinePrefix = (props: CommandProps, prefix: string, toggle = false): boolean => {
+  if (inTable(props.state)) return false
   const spec = setLinePrefixSpec(props.state, prefix, toggle)
   if (!spec) return false
   props.dispatch?.(spec)
@@ -134,6 +139,7 @@ export const insertBlockSpec = (
 }
 
 export const insertBlock = (props: CommandProps, block: string, cursorOffset?: number): boolean => {
+  if (inTable(props.state)) return false
   props.dispatch?.(insertBlockSpec(props.state, block, cursorOffset))
   return true
 }
@@ -176,6 +182,7 @@ export const togglePrefixSpec = (state: EditorState, prefix: string): Transactio
 }
 
 export const togglePrefix = (props: CommandProps, prefix: string): boolean => {
+  if (inTable(props.state)) return false
   props.dispatch?.(togglePrefixSpec(props.state, prefix))
   return true
 }

@@ -6,8 +6,9 @@ import { Node } from '../definition/node.ts'
 import type { HTMLAttributes } from '../editor/types.ts'
 import type { Extension } from '../extension/extension.ts'
 import { type Field, groupField } from '../extension/fields.ts'
+import { inTable } from '../helpers/text-commands.ts'
 import { mergeAttributes, type PreviewContext } from '../preview/preview-context.ts'
-import { ICONS, type IconPaths, svgIcon } from '../preview/svg-icon.ts'
+import { CALLOUT_ICONS, ICONS, type IconPaths, svgIcon } from '../preview/svg-icon.ts'
 
 /** `> [!type]± Title`: the type, the fold sign, and the title. */
 const CALLOUT_HEAD = /^\s*>\s?\[!([\w-]+)\]([-+]?)[ \t]*/
@@ -79,17 +80,6 @@ declare module '@folio-editor/core' {
       setCallout: (attributes?: { type?: string; title?: string; folded?: boolean }) => ReturnType
     }
   }
-}
-
-const CALLOUT_ICONS: Readonly<Record<string, IconPaths>> = {
-  note: ICONS.info,
-  info: ICONS.info,
-  tip: ICONS.lightbulb,
-  success: ICONS.circleCheck,
-  question: ICONS.circleHelp,
-  warning: ICONS.triangleAlert,
-  danger: ICONS.octagonX,
-  quote: ICONS.quote,
 }
 
 /** What the head widget draws in place of `> [!type]±`. */
@@ -278,6 +268,7 @@ export const Callout: Extension<CalloutOptions> = Node.create<CalloutOptions>({
     setCallout:
       ({ type = 'note', title = '', folded } = {}) =>
       ({ state, dispatch }) => {
+        if (inTable(state)) return false
         const sel = state.selection.main
         const a = state.doc.lineAt(sel.from)
         const b = state.doc.lineAt(sel.to)

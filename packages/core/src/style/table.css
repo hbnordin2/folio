@@ -21,15 +21,30 @@
   border: 1px solid var(--folio-color-border);
   outline: none;
   vertical-align: top;
+  cursor: text;
 }
 .folio.cm-editor .folio-table th.folio-table-cell {
   background: var(--folio-color-faint);
   font-weight: 600;
 }
-.folio.cm-editor .folio-table-cell:focus {
+.folio.cm-editor .folio-table-cell:focus-within {
   box-shadow: inset 0 0 0 2px var(--folio-color-accent);
-  font-family: var(--folio-font-mono);
-  font-size: 0.875em;
+}
+/* The cell editor: no box of its own, so a cell looks the same in use and at rest. */
+.folio.cm-editor .folio-table-cell .cm-editor {
+  background: transparent;
+}
+.folio.cm-editor .folio-table-cell .cm-editor.cm-focused {
+  outline: none;
+}
+.folio.cm-editor .folio-table-cell .cm-scroller {
+  display: block;
+  overflow: visible;
+  font: inherit;
+  line-height: inherit;
+}
+.folio.cm-editor .folio-table-cell .cm-content {
+  padding: 0;
 }
 /* Controls: the widget's padding is their room, so they can never land on the text around a table. */
 .folio.cm-editor .folio-table button {

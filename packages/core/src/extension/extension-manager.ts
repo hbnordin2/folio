@@ -1,7 +1,7 @@
 import type { LanguageDescription } from '@codemirror/language'
 import type { Extension as CodeMirrorExtension } from '@codemirror/state'
 import { Prec } from '@codemirror/state'
-import { keymap } from '@codemirror/view'
+import { type KeyBinding, keymap } from '@codemirror/view'
 import type { MarkdownExtension } from '@lezer/markdown'
 import type { DOMHandlers } from '../editor/dom-handlers.ts'
 import type { Editor } from '../editor/editor.ts'
@@ -200,6 +200,15 @@ export class ExtensionManager {
   /** Keymaps and raw CodeMirror extensions, highest priority first. */
   get codeMirrorExtensions(): CodeMirrorExtension[] {
     return this.extensions.flatMap(ext => this.codeMirrorExtensionsOf(ext))
+  }
+
+  /** Every shortcut with `Mod`, as one keymap: what an inline editor runs. */
+  get modifierShortcuts(): KeyBinding[] {
+    return this.extensions.flatMap(ext =>
+      Object.entries(ext.field('addKeyboardShortcuts')?.(this.#context(ext)) ?? {})
+        .filter(([key]) => key.startsWith('Mod-'))
+        .map(([key, run]) => ({ key, run: () => run({ editor: this.#editor }) })),
+    )
   }
 
   /** One extension's keymap and raw CodeMirror extensions. */

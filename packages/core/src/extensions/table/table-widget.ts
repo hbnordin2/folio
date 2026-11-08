@@ -1,5 +1,6 @@
 import { redo, undo } from '@codemirror/commands'
-import { type EditorView, WidgetType } from '@codemirror/view'
+import { EditorView, WidgetType } from '@codemirror/view'
+import { syncCellText } from './cell-text.ts'
 import { renderInline } from './render-inline.ts'
 import {
   blankRow,
@@ -16,8 +17,8 @@ import { placeOverlays } from './table-overlays.ts'
 
 /**
  * The editable grid for a GFM table. The pipe text stays the document: each edit re-serialises the
- * table and replaces its source range in one transaction. The focused cell shows its raw Markdown;
- * the others render it.
+ * table and replaces its source range in one transaction. `table-cell-editor.ts` edits the cell in
+ * use; the others render their Markdown here.
  */
 
 /** Rendered heights in px, so CodeMirror can estimate the document before the grid is measured. */
@@ -26,19 +27,11 @@ const ROW_HEIGHT = 37
 const CONTROLS_HEIGHT = 36
 
 /** The widget that currently owns a table's DOM, so a reused DOM always sees the latest source. */
-const owner = new WeakMap<HTMLElement, TableWidget>()
+export const owner: WeakMap<HTMLElement, TableWidget> = new WeakMap<HTMLElement, TableWidget>()
+/** What to run when a table's DOM leaves the page. */
+const whenGone = new WeakMap<HTMLElement, () => void>()
 /** A cell to focus once the grid has been rebuilt with a new shape. */
 const pendingFocus = new WeakMap<EditorView, CellPosition>()
-
-const placeCaretAtEnd = (el: HTMLElement): void => {
-  const selection = el.ownerDocument.getSelection()
-  if (!selection) return
-  const range = el.ownerDocument.createRange()
-  range.selectNodeContents(el)
-  range.collapse(false)
-  selection.removeAllRanges()
-  selection.addRange(range)
-}
 
 /** A control outside the Tab order, since Tab moves between cells, and hidden until it applies. */
 const control = (text: string, label: string): HTMLButtonElement => {
@@ -73,6 +66,16 @@ const handle = (axis: 'row' | 'column', text: string, label: string): HTMLButton
   return el
 }
 
+/** Run `run` when `dom` leaves the page; the latest call for a `dom` is the one kept. */
+export const onTableGone = (dom: HTMLElement, run: () => void): void => {
+  whenGone.set(dom, run)
+}
+
+export const positionOf = (cell: HTMLElement): CellPosition => ({
+  row: Number(cell.dataset['row']),
+  column: Number(cell.dataset['column']),
+})
+
 export class TableWidget extends WidgetType {
   readonly source: string
   readonly formatting: TableFormatting
@@ -103,54 +106,16 @@ export class TableWidget extends WidgetType {
     return { addColumn, addRow }
   }
 
-  #cell(tag: 'th' | 'td', at: CellPosition, view: EditorView, dom: HTMLElement): HTMLElement {
+  #cell(tag: 'th' | 'td', at: CellPosition): HTMLElement {
     const el = document.createElement(tag)
     el.className = 'folio-table-cell'
-    el.contentEditable = 'plaintext-only'
+    // Focusable for the keyboard's way in; `table-cell-editor.ts` then takes over.
+    el.tabIndex = -1
     el.dataset['row'] = String(at.row)
     el.dataset['column'] = String(at.column)
     el.style.textAlign = this.model.align[at.column] ?? 'left'
-    const raw = (): string => cellText(owner.get(dom)?.model ?? this.model, at)
-    renderInline(raw(), el)
-    el.addEventListener('focus', () => {
-      el.textContent = raw()
-      placeCaretAtEnd(el)
-    })
-    el.addEventListener('blur', () => {
-      renderInline(raw(), el)
-    })
-    el.addEventListener('input', () => {
-      const text = el.textContent.replaceAll('\n', ' ')
-      this.#mutate(view, dom, m => withCellText(m, at, text), 'input.type')
-    })
-    el.addEventListener('keydown', event => {
-      this.#keydown(event, view, dom, at)
-    })
+    renderInline(cellText(this.model, at), el)
     return el
-  }
-
-  #keydown(event: KeyboardEvent, view: EditorView, dom: HTMLElement, at: CellPosition): void {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
-      event.preventDefault()
-      if (event.shiftKey) redo(view)
-      else undo(view)
-      return
-    }
-    const handler = KEY_HANDLERS[event.key]
-    if (!handler) return
-    event.preventDefault()
-    handler({
-      view,
-      dom,
-      model: owner.get(dom)?.model ?? this.model,
-      at,
-      shiftKey: event.shiftKey,
-      sourceLength: owner.get(dom)?.source.length ?? 0,
-      addRowAndFocus: target => {
-        pendingFocus.set(view, target)
-        this.#mutate(view, dom, m => ({ ...m, rows: [...m.rows, blankRow(m)] }))
-      },
-    })
   }
 
   /** Apply a change to the model by rewriting the table's Markdown. */
@@ -163,6 +128,42 @@ export class TableWidget extends WidgetType {
     const changed = change(structuredClone(current.model))
     const next = changed.rows.length === 0 ? { ...changed, rows: [blankRow(changed)] } : changed
     view.dispatch({ changes: { from, to, insert: serializeTable(next, this.formatting) }, userEvent })
+  }
+
+  /** The Markdown of the cell at `at`. */
+  textAt(at: CellPosition): string {
+    return cellText(this.model, at)
+  }
+
+  /** Write `text` as the Markdown of the cell at `at`. */
+  writeCell(view: EditorView, dom: HTMLElement, at: CellPosition, text: string): void {
+    this.#mutate(view, dom, m => withCellText(m, at, text), 'input.type')
+  }
+
+  /** Handle a key pressed in the cell at `at`; whether it was the table's. */
+  keydown(event: KeyboardEvent, view: EditorView, dom: HTMLElement, at: CellPosition): boolean {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
+      event.preventDefault()
+      if (event.shiftKey) redo(view)
+      else undo(view)
+      return true
+    }
+    const handler = KEY_HANDLERS[event.key]
+    if (!handler) return false
+    event.preventDefault()
+    handler({
+      view,
+      dom,
+      model: this.model,
+      at,
+      shiftKey: event.shiftKey,
+      sourceLength: this.source.length,
+      addRowAndFocus: target => {
+        pendingFocus.set(view, target)
+        this.#mutate(view, dom, m => ({ ...m, rows: [...m.rows, blankRow(m)] }))
+      },
+    })
+    return true
   }
 
   override get estimatedHeight(): number {
@@ -185,10 +186,10 @@ export class TableWidget extends WidgetType {
     const { header, rows } = this.model
 
     const headRow = thead.insertRow()
-    for (const column of header.keys()) headRow.append(this.#cell('th', { row: -1, column }, view, dom))
+    for (const column of header.keys()) headRow.append(this.#cell('th', { row: -1, column }))
     for (const [row, cells] of rows.entries()) {
       const tr = tbody.insertRow()
-      for (const column of cells.keys()) tr.append(this.#cell('td', { row, column }, view, dom))
+      for (const column of cells.keys()) tr.append(this.#cell('td', { row, column }))
     }
 
     const { addColumn, addRow } = this.#addButtons(view, dom)
@@ -219,17 +220,18 @@ export class TableWidget extends WidgetType {
     if (!sameShape) return false
     owner.set(dom, this)
     for (const el of dom.querySelectorAll<HTMLElement>('.folio-table-cell')) {
-      const raw = cellText(this.model, { row: Number(el.dataset['row']), column: Number(el.dataset['column']) })
-      if (el === el.ownerDocument.activeElement) {
-        // Undo or redo while the cell is focused: show the restored text.
-        if (el.textContent !== raw) el.textContent = raw
-      } else {
-        renderInline(raw, el)
-      }
+      const raw = cellText(this.model, positionOf(el))
+      const editing = el.dataset['editing'] === undefined ? null : EditorView.findFromDOM(el)
+      if (editing) syncCellText(editing, raw)
+      else renderInline(raw, el)
     }
     // Typing can change a column's width.
     placeOverlays(dom)
     return true
+  }
+
+  override destroy(dom: HTMLElement): void {
+    whenGone.get(dom)?.()
   }
 
   /** The grid handles its own mouse and keyboard input; CodeMirror must not move the selection for it. */

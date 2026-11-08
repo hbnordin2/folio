@@ -56,3 +56,12 @@ export const press = (target: HTMLElement, shortcut: string): void => {
     }),
   )
 }
+
+/** The table cell at `row` and `column`; row -1 is the header. */
+export const cellAt = (editor: Editor, row = 0, column = 0): HTMLElement => {
+  const cell = editor.view.contentDOM.querySelector<HTMLElement>(
+    `.folio-table-cell[data-row="${CSS.escape(String(row))}"][data-column="${CSS.escape(String(column))}"]`,
+  )
+  if (!cell) throw new Error(`no cell at ${String(row)}, ${String(column)}`)
+  return cell
+}

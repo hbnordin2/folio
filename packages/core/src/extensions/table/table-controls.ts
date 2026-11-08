@@ -26,7 +26,7 @@ const activate = (editor: Editor, table: HTMLElement, cell: HTMLElement | null):
 
 /** The cell holding the cursor in `table`, which stays active when the pointer leaves. */
 const focusedCell = (table: HTMLElement): HTMLElement | null =>
-  table.querySelector<HTMLElement>(':scope .folio-table-cell:focus')
+  table.querySelector<HTMLElement>(':scope .folio-table-cell[data-editing]')
 
 /** Report a press on a handle with the cell it belongs to. */
 const reportHandle = (editor: Editor, target: EventTarget | null): void => {

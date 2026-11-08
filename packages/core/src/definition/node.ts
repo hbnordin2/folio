@@ -3,7 +3,7 @@ import type { MarkdownConfig } from '@lezer/markdown'
 import type { CommandProps } from '../editor/types.ts'
 import { Extension, type ExtensionConfig } from '../extension/extension.ts'
 import { type Field, groupField, groupNames, nodeAtSelection } from '../extension/fields.ts'
-import { togglePrefix, unwrapLinesSpec, wrapLinesSpec } from '../helpers/text-commands.ts'
+import { inTable, togglePrefix, unwrapLinesSpec, wrapLinesSpec } from '../helpers/text-commands.ts'
 import { mergeAttributes, type PreviewHandlers } from '../preview/preview-context.ts'
 import { type DefinitionKeys, type DefinitionOptions, generatedUi, htmlAttributes, isCommands } from './common.ts'
 import { fenceSyntax } from './fence-syntax.ts'
@@ -79,6 +79,7 @@ const fenceParts = (name: string, node: string, syntax: FenceSyntax, cls: string
     }),
     preview: attrs => fencePreview(node, cls, attrs),
     command: ({ state, dispatch }) => {
+      if (inTable(state)) return false
       const inside = nodeAtSelection(state, spec)
       const marks = inside ? inside.getChildren(`${node}Mark`) : []
       const close = marks.length > 1 ? (marks.at(-1)?.from ?? null) : null

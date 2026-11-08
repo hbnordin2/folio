@@ -14,6 +14,7 @@ export type {
 export { Node } from './definition/node.ts'
 export { patternSyntax } from './definition/pattern-syntax.ts'
 export { prefixSyntax } from './definition/prefix-syntax.ts'
+export { inline } from './editor/command-targets.ts'
 export type { DOMHandlers } from './editor/dom-handlers.ts'
 export { Editor } from './editor/editor.ts'
 export type {

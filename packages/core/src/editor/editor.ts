@@ -1,17 +1,17 @@
-import { type Extension as CodeMirrorExtension, Compartment, EditorState, StateEffect } from '@codemirror/state'
+import { type Extension as CodeMirrorExtension, Compartment, type EditorState, StateEffect } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { documentMode } from '../document/document-mode.ts'
 import type { AnyExtension, ExtensionMeta } from '../extension/extension.ts'
 import { creationOnlyField, ExtensionManager } from '../extension/extension-manager.ts'
 import { attributesAtSelection, type FieldValue, fieldsMatch } from '../extension/fields.ts'
-import { focusState, trackFocus } from '../preview/focus-state.ts'
+import { focusState } from '../preview/focus-state.ts'
 import { type NodeHandle, queryNodes } from '../query/node-handle.ts'
 import { CommandManager, coreCommands } from './command-manager.ts'
 import type { DOMHandlers } from './dom-handlers.ts'
 import {
   contentAttributes,
   editableExtensions,
-  emitTransaction,
+  editorState,
   featureExtensions,
   focusAt,
   noSuchExtension,
@@ -19,6 +19,7 @@ import {
   previewFor,
 } from './editor-setup.ts'
 import { Emitter } from './event-emitter.ts'
+import { inlineEditorExtensions } from './inline-editor.ts'
 import { subscribeOptionHandlers } from './option-handlers.ts'
 import { readerText } from './reader-text.ts'
 import type {
@@ -55,6 +56,7 @@ export class Editor extends Emitter<EditorEvents> {
   #destroyed = false
   /** While set, `update` and `transaction` events are not emitted (`setMarkdown` with `emitUpdate: false`). */
   #silent = false
+  #inlineEditor: EditorView | null = null
   readonly view: EditorView
 
   constructor(options: EditorOptions = {}) {
@@ -72,21 +74,12 @@ export class Editor extends Emitter<EditorEvents> {
     this.#meta = this.#manager.meta
 
     this.view = new EditorView({
-      state: EditorState.create({
-        doc: options.content ?? '',
-        extensions: [
-          this.#features.of(featureExtensions(this, this.#manager, this.#handlers)),
-          focusState,
-          trackFocus,
-          EditorView.lineWrapping,
-          this.#mode.of(this.#modeExtensions(this.#currentMode)),
-          this.#editable.of(editableExtensions(options.editable ?? true)),
-          this.#attributes.of(contentAttributes(options.attributes)),
-          EditorView.updateListener.of(update => {
-            for (const transaction of update.transactions) emitTransaction(this, transaction, update.docChanged)
-          }),
-        ],
-      }),
+      state: editorState(this, options.content ?? '', [
+        this.#features.of(featureExtensions(this, this.#manager, this.#handlers)),
+        this.#mode.of(this.#modeExtensions(this.#currentMode)),
+        this.#editable.of(editableExtensions(options.editable ?? true)),
+        this.#attributes.of(contentAttributes(options.attributes)),
+      ]),
     })
 
     if (options.element) this.mount(options.element)
@@ -99,10 +92,15 @@ export class Editor extends Emitter<EditorEvents> {
     })
   }
 
-  #modeExtensions(mode: EditorMode): CodeMirrorExtension {
+  /** How `mode` draws and edits text, apart from the classes on the editor's own element. */
+  #modeBehaviour(mode: EditorMode): CodeMirrorExtension {
     const rules = mode === 'document' ? documentMode(this, this.#previews.resolved, this.#documentOptions) : []
     const preview = { source: [], live: this.#previews.live, document: this.#previews.document }[mode]
-    return [EditorView.editorAttributes.of({ class: `folio folio-${mode}` }), preview, rules]
+    return [preview, rules]
+  }
+
+  #modeExtensions(mode: EditorMode): CodeMirrorExtension {
+    return [EditorView.editorAttributes.of({ class: `folio folio-${mode}` }), this.#modeBehaviour(mode)]
   }
 
   /** Rebuild everything extensions contribute, after the extension list or an extension's options changed. */
@@ -128,6 +126,21 @@ export class Editor extends Emitter<EditorEvents> {
 
   get state(): EditorState {
     return this.view.state
+  }
+
+  /** The nested editor holding the cursor, such as a table cell's, or `null`. */
+  get inlineEditor(): EditorView | null {
+    return this.#inlineEditor
+  }
+
+  /** Say which nested editor holds the cursor. Commands tagged `inline()` then run there. */
+  setInlineEditor(view: EditorView | null): void {
+    this.#inlineEditor = view
+  }
+
+  /** The CodeMirror extensions a nested editor needs to edit inline Markdown as this editor does. */
+  inlineEditorExtensions(): CodeMirrorExtension {
+    return inlineEditorExtensions(this, this.#manager, this.#modeBehaviour(this.#currentMode))
   }
 
   /** The document, exactly as stored. */
@@ -188,13 +201,13 @@ export class Editor extends Emitter<EditorEvents> {
     const check = this.extensionManager.isActive.get(name)
     if (check) return check({ editor: this, attributes })
     const spec = this.extensionManager.syntaxNodes.get(name)
-    return spec ? fieldsMatch(this.state, spec, attributes) : false
+    return spec ? fieldsMatch(this.#inlineEditor?.state ?? this.state, spec, attributes) : false
   }
 
   /** The fields of the `name` node at the selection, such as a link's `href`; `{}` outside one. */
   getAttributes(name: string): Record<string, FieldValue> {
     const spec = this.extensionManager.syntaxNodes.get(name)
-    return spec ? attributesAtSelection(this.state, spec) : {}
+    return spec ? attributesAtSelection(this.#inlineEditor?.state ?? this.state, spec) : {}
   }
 
   /** Every `name` node in the document whose fields equal `fields`, such as `$nodes('heading', { level: 2 })`. */
@@ -308,7 +321,7 @@ export class Editor extends Emitter<EditorEvents> {
 
   /** Focus now. Inside a chain, use the `focus()` command instead. */
   focusNow(position: FocusPosition = null): void {
-    focusAt(this.view, position)
+    focusAt(position === null ? (this.#inlineEditor ?? this.view) : this.view, position)
   }
 
   destroy(): void {

@@ -59,3 +59,15 @@ export const ICONS: Readonly<Record<IconName, IconPaths>> = {
   ],
   chevronRight: ['m9 18 6-6-6-6'],
 }
+
+/** The icon for each callout type. */
+export const CALLOUT_ICONS: Readonly<Record<string, IconPaths>> = {
+  note: ICONS.info,
+  info: ICONS.info,
+  tip: ICONS.lightbulb,
+  success: ICONS.circleCheck,
+  question: ICONS.circleHelp,
+  warning: ICONS.triangleAlert,
+  danger: ICONS.octagonX,
+  quote: ICONS.quote,
+}

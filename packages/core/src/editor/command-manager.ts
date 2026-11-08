@@ -1,23 +1,9 @@
-import {
-  type ChangeSet,
-  EditorSelection,
-  type EditorState,
-  StateEffect,
-  Transaction,
-  type TransactionSpec,
-} from '@codemirror/state'
+import { EditorSelection } from '@codemirror/state'
 import { updateFieldsSpec } from '../extension/fields.ts'
+import { CommandTargets, inline } from './command-targets.ts'
 import type { Editor } from './editor.ts'
 import { positionCommands } from './position-commands.ts'
-import type {
-  CanCommands,
-  ChainedCommands,
-  Command,
-  CommandProps,
-  FocusPosition,
-  RawCommands,
-  SingleCommands,
-} from './types.ts'
+import type { CanCommands, ChainedCommands, Command, CommandProps, RawCommands, SingleCommands } from './types.ts'
 
 type CommandFactory = (...args: unknown[]) => Command
 
@@ -33,60 +19,6 @@ const isChainedCommands = (value: Readonly<Record<string, unknown>>): value is C
 
 const isCanCommands = (value: Readonly<Record<string, unknown>>): value is CanCommands =>
   typeof value['chain'] === 'function' && isSingleCommands(value)
-
-/**
- * Collects the transactions of one chain. Each command sees the state the previous one left, and
- * the whole chain dispatches as one transaction, so one undo step reverts it.
- */
-class ChainBuilder {
-  readonly #transactions: Transaction[] = []
-  state: EditorState
-  focus: FocusPosition | undefined = undefined
-
-  constructor(state: EditorState) {
-    this.state = state
-  }
-
-  apply(spec: TransactionSpec): void {
-    const tr = this.state.update(spec)
-    this.#transactions.push(tr)
-    this.state = tr.state
-  }
-
-  requestFocus(position: FocusPosition | undefined): void {
-    this.focus = position ?? null
-  }
-
-  /** One spec equivalent to every collected transaction in order. */
-  combined(): TransactionSpec | null {
-    const trs = this.#transactions
-    const first = trs[0]
-    if (!first) return null
-    let changes: ChangeSet = first.changes
-    const effects: StateEffect<unknown>[] = []
-    let selectionSet = false
-    let scroll = false
-    let userEvent: string | undefined = undefined
-    for (const [i, tr] of trs.entries()) {
-      if (i > 0) changes = changes.compose(tr.changes)
-      // An effect's positions refer to the document at its own step; map them to the end.
-      let later = tr.changes.desc
-      const following = trs.slice(i + 1)
-      for (const next of following) later = later.composeDesc(next.changes.desc)
-      effects.push(...StateEffect.mapEffects(tr.effects, later))
-      selectionSet ||= tr.selection !== undefined
-      scroll ||= tr.scrollIntoView
-      userEvent ??= tr.annotation(Transaction.userEvent)
-    }
-    return {
-      changes,
-      effects,
-      ...(selectionSet && { selection: this.state.selection }),
-      scrollIntoView: scroll,
-      ...(userEvent !== undefined && userEvent !== '' && { userEvent }),
-    }
-  }
-}
 
 export class CommandManager {
   readonly #editor: Editor
@@ -105,9 +37,15 @@ export class CommandManager {
     return out
   }
 
-  #props(builder: ChainBuilder, dry: boolean): CommandProps {
+  #targets(): CommandTargets {
+    return new CommandTargets(this.#editor)
+  }
+
+  /** What `command` runs with: the state of the view it acts on, and that view's transaction. */
+  #props(targets: CommandTargets, command: Command, dry: boolean): CommandProps {
     const editor = this.#editor
-    const commands = this.#bound(builder, dry)
+    const builder = targets.builderFor(command)
+    const commands = this.#bound(targets, dry)
     return {
       editor,
       get state() {
@@ -125,21 +63,17 @@ export class CommandManager {
     }
   }
 
-  /** Commands that run against `builder` and return whether they applied. */
-  #bound(builder: ChainBuilder, dry: boolean): SingleCommands {
+  /** Commands that run against `targets` and return whether they applied. */
+  #bound(targets: CommandTargets, dry: boolean): SingleCommands {
     const out: Record<string, (...args: unknown[]) => boolean> = {}
     for (const [name, factory] of this.#factories()) {
-      out[name] = (...args) => factory(...args)(this.#props(builder, dry))
+      out[name] = (...args) => {
+        const command = factory(...args)
+        return command(this.#props(targets, command, dry))
+      }
     }
     if (!isSingleCommands(out)) throw new TypeError('Folio: a command is not a function.')
     return out
-  }
-
-  #commit(builder: ChainBuilder): void {
-    const view = this.#editor.view
-    const spec = builder.combined()
-    if (spec) view.dispatch(spec)
-    if (builder.focus !== undefined) this.#editor.focusNow(builder.focus)
   }
 
   /** `editor.commands`: each call applies at once. */
@@ -147,9 +81,10 @@ export class CommandManager {
     const out: Record<string, (...args: unknown[]) => boolean> = {}
     for (const [name, factory] of this.#factories()) {
       out[name] = (...args) => {
-        const builder = new ChainBuilder(this.#editor.state)
-        const ok = factory(...args)(this.#props(builder, false))
-        this.#commit(builder)
+        const targets = this.#targets()
+        const command = factory(...args)
+        const ok = command(this.#props(targets, command, false))
+        targets.commit()
         return ok
       }
     }
@@ -159,17 +94,18 @@ export class CommandManager {
 
   /** `editor.chain()`: queue commands, then `run()` applies them as one transaction. */
   chain(dry = false): ChainedCommands {
-    const builder = new ChainBuilder(this.#editor.state)
+    const targets = this.#targets()
     const results: boolean[] = []
     const chain: Record<string, unknown> = {
       run: () => {
-        if (!dry) this.#commit(builder)
+        if (!dry) targets.commit()
         return results.every(Boolean)
       },
     }
     for (const [name, factory] of this.#factories()) {
       chain[name] = (...args: unknown[]) => {
-        results.push(factory(...args)(this.#props(builder, dry)))
+        const command = factory(...args)
+        results.push(command(this.#props(targets, command, dry)))
         return chain
       }
     }
@@ -179,8 +115,7 @@ export class CommandManager {
 
   /** `editor.can()`: commands report whether they would apply, and change nothing. */
   can(): CanCommands {
-    const builder = new ChainBuilder(this.#editor.state)
-    const can: Record<string, unknown> = { ...this.#bound(builder, true), chain: () => this.chain(true) }
+    const can: Record<string, unknown> = { ...this.#bound(this.#targets(), true), chain: () => this.chain(true) }
     if (!isCanCommands(can)) throw new TypeError('Folio: a command is not a function.')
     return can
   }
@@ -198,12 +133,11 @@ export const coreCommands: Partial<RawCommands> = {
       dispatch?.({ changes: { from: 0, to: state.doc.length, insert: markdown }, userEvent: 'set' })
       return true
     },
-  insertMarkdown:
-    markdown =>
-    ({ state, dispatch }) => {
+  insertMarkdown: markdown =>
+    inline(({ state, dispatch }) => {
       dispatch?.({ ...state.replaceSelection(markdown), scrollIntoView: true, userEvent: 'input' })
       return true
-    },
+    }),
   updateAttributes:
     (name, fields) =>
     ({ editor, state, dispatch }) => {
