@@ -12,6 +12,7 @@ import { type ReactNode, useState } from 'react'
 import { BlockButton, ListButton, MarkButton, UndoRedoButtons } from '../../components/feature-buttons.tsx'
 import { LinkPopover } from '../../components/link-popover.tsx'
 import { HeadingMenu, InsertMenu } from '../../components/menus.tsx'
+import { CalloutWithView, ImageWithView } from '../../components/node-view-extensions.ts'
 import { SlashMenu } from '../../components/slash-menu.tsx'
 import { SlashMenuStore } from '../../components/slash-menu-store.ts'
 import { ModeToggle, ThemeToggle } from '../../components/theme-toggle.tsx'
@@ -91,7 +92,9 @@ export const SimpleEditor = ({
     autofocus: 'start',
     attributes: { 'aria-label': 'Document', spellcheck: 'true' },
     extensions: [
-      StarterKit.configure({ codeBlock: { languages: codeLanguages } }),
+      StarterKit.configure({ codeBlock: { languages: codeLanguages }, image: false, callout: false }),
+      ImageWithView,
+      CalloutWithView,
       Placeholder.configure({ placeholder }),
       CharacterCount,
       DragHandle,

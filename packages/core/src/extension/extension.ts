@@ -1,8 +1,10 @@
 import type { LanguageDescription } from '@codemirror/language'
 import type { Extension as CodeMirrorExtension } from '@codemirror/state'
 import type { MarkdownExtension } from '@lezer/markdown'
+import type { DOMHandlers } from '../editor/dom-handlers.ts'
 import type { Editor } from '../editor/editor.ts'
 import type { EditorEvents, RawCommands } from '../editor/types.ts'
+import type { NodeViewRenderer } from '../preview/node-view.ts'
 import type { PreviewHandlers } from '../preview/preview-context.ts'
 import type { SyntaxNodeSpec } from './fields.ts'
 
@@ -81,6 +83,14 @@ export interface ExtensionConfig<Options = unknown, Storage = unknown> extends L
    * `getAttributes` and `updateAttributes`, and `isActive` where `addIsActive` has no check.
    */
   addSyntaxNodes?(this: OptionsContext<Options>): Readonly<Record<string, SyntaxNodeSpec>>
+  /**
+   * Draw this extension's feature (its syntax node named after the extension) with your own
+   * element while the cursor is outside it. Framework adapters such as `ReactNodeViewRenderer`
+   * make the renderer. See `docs/design/api.md`, "Node views".
+   */
+  addNodeView?(this: OptionsContext<Options>): NodeViewRenderer
+  /** Handlers for clicks, drops, pastes and keys, run by priority after the editor's `handlers`. */
+  addDOMHandlers?(this: ExtensionContext<Options, Storage>): DOMHandlers
   /** Answers `editor.isActive(name, attributes)` for the names this extension owns. */
   addIsActive?(this: OptionsContext<Options>): Readonly<Record<string, IsActiveCheck>>
   addCommands?(this: OptionsContext<Options>): Partial<RawCommands>

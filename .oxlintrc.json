@@ -1578,7 +1578,8 @@
         "react/error-boundaries": "error",
         "react/exhaustive-deps": "error",
         "react/globals": "error",
-        "react/iframe-missing-sandbox": "error",
+        // Off: an iframe here is an embed the author chose (YouTube); a sandbox that lets a player run needs allow-scripts with allow-same-origin, which this rule also rejects.
+        "react/iframe-missing-sandbox": "off",
         "react/immutability": "error",
         "react/incompatible-library": "error",
         "react/jsx-key": "error",

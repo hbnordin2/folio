@@ -45,7 +45,8 @@ const editor = new Editor({
 | `autofocus` | `false`. Also `'start'`, `'end'`, `'all'`, a position, or `true` | `autofocus` |
 | `mode` | `'live'`. `'source'` shows the plain Markdown | none |
 | `attributes` | `{}`. Attributes for the editable element, such as `class` or `aria-label` | `editorProps.attributes` |
-| `onBeforeCreate`, `onCreate`, `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`, `onPaste`, `onDestroy` | none | the same names |
+| `handlers` | none. DOM handlers for `click`, `drop`, `paste` and `keydown` ("DOM handlers", below) | `editorProps.handleClick` and the rest |
+| `onBeforeCreate`, `onCreate`, `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`, `onPaste`, `onDrop`, `onDelete`, `onModeChange`, `onDestroy` | none | the same names |
 
 ## 3. Reading and writing content
 
@@ -125,7 +126,9 @@ function that removes the handler, and `off` also works.
 | `selectionUpdate` | the selection moved and the Markdown did not change | `{ editor, transaction }` |
 | `transaction` | any state change | `{ editor, transaction }` |
 | `focus` / `blur` | focus entered or left the editor | `{ editor, event }` |
-| `paste` | before a paste is inserted | `{ editor, event, markdown }`. Set `markdown` to change what is inserted |
+| `paste` | before a paste is inserted, unless a DOM handler took it | `{ editor, event, markdown }`. Set `markdown` to change what is inserted |
+| `drop` | something was dropped on the editor, before the DOM handlers | `{ editor, event, pos, files }` |
+| `delete` | a transaction removed text; once per removed range | `{ editor, transaction, from, to, text }`, with `from` and `to` in the document before it |
 | `modeChange` | `setMode` switched live and source | `{ editor, mode }` |
 | `destroy` | `destroy()` ran | `{ editor }` |
 
@@ -159,8 +162,10 @@ Highlight.extend({ addKeyboardShortcuts: () => ({ 'Mod-h': ({ editor }) => edito
 | `addOptions`, `addStorage` | Configuration; per-editor mutable state at `editor.storage[name]` | the same |
 | `addExtensions` | Bundle other extensions (StarterKit uses this) | the same |
 | `addMarkdownSyntax` | Lezer Markdown extensions this feature needs | the schema (`addNodes`/`parseHTML`) |
-| `addPreview` | How each syntax node looks in live mode (below) | `renderHTML`, `addNodeView`, `addMarkView` |
+| `addPreview` | How each syntax node looks in live mode (below) | `renderHTML`, `addMarkView` |
 | `addSyntaxNodes` | The syntax node each feature is, with its fields | the schema's attributes |
+| `addNodeView` | Draws the extension's feature with your element while the cursor is outside it (below) | `addNodeView` |
+| `addDOMHandlers` | Clicks, drops, pastes and keys, after the editor's `handlers` (below) | `editorProps` in a plugin |
 | `addIsActive` | Answers `editor.isActive(name, attributes)`, where fields do not | `isActive` |
 | `addCommands`, `addKeyboardShortcuts` | Behaviour | the same |
 | `addCodeLanguages` | Languages for highlighting inside fenced code | `CodeBlockLowlight` |
@@ -230,7 +235,7 @@ editor.commands.updateAttributes('link', { href })   // rewrites only the URL, a
 | `link` | `href`, `title`, `text` |
 | `image` | `src`, `alt`, `title` |
 | `codeBlock` | `language` |
-| `callout` | `type`, `folded`, `title` |
+| `callout` | `type`, `folded`, `foldable` (read-only), `title` |
 | a pattern or fence node | the named groups of its pattern or `info` |
 
 A definition adds its own with `fields`, built from `childText(name)`, `textBetween(name)`,
@@ -261,7 +266,62 @@ A handler that replaces whole lines (a table, display math, a folded callout) is
 decorations that change the height of lines.
 
 To restyle a built-in, configure its `HTMLAttributes`. To render a built-in differently, write an
-extension with a higher `priority` whose handler claims the same node name.
+extension with a higher `priority` whose handler claims the same node name, or give it a node view.
+
+### Node views
+
+A node view draws a feature with your own element, which edits the node through its fields. It is
+shown while no selection touches the node; a cursor inside shows the Markdown source, which is
+Folio's "edit source". `core` defines the contract and `@folio-editor/react` renders components:
+
+```tsx
+const ImageView = ({ fields, update, select, remove, selected }: NodeViewProps) => (
+  <figure data-selected={selected}>
+    <img src={String(fields.src)} alt={String(fields.alt)} onDoubleClick={select} />
+    <input value={String(fields.alt)} onChange={e => update({ alt: e.target.value })} />
+  </figure>
+)
+
+Image.extend({ addNodeView: () => ReactNodeViewRenderer(ImageView) })
+Callout.extend({ addNodeView: () => ReactNodeViewRenderer(CalloutHeader, { covers: 'firstLine' }) })
+```
+
+| Prop | Meaning |
+|---|---|
+| `fields` | The node's fields, as `getAttributes` reads them |
+| `selected` | A selection covers the node whole, as with select-all; the element also gets `data-selected` |
+| `update(fields)` | Rewrites only those fields' text, in one undoable step |
+| `select()` | Focuses the editor with the cursor at the end of the node, which shows its source |
+| `remove()` | Deletes the node's text |
+| `range()` | The node's range now, or `null` once it is gone |
+
+None of these holds a position: each finds the node when it runs, so a view never writes to a stale
+place. A view stays mounted while its node changes and unmounts when the cursor reveals the source.
+`covers: 'firstLine'` replaces only a block's first line, such as a callout's header, so the body
+stays ordinary text. A view never hosts the document's editable text; form fields inside it edit
+fields. Inside what a view covers, preview handlers' `replace` and `hide` do nothing, while their
+line styles still apply. The view belongs to the extension's own feature, so the extension needs a
+syntax node under its own name, as every `Mark` and `Node` has. React views render through portals
+under `EditorContent`, so they see the app's context.
+
+The table keeps its own widget: each of its cells is editable text, which node views do not host.
+
+### DOM handlers
+
+`addDOMHandlers()` and the editor's `handlers` option take TipTap's `editorProps` handlers. They run
+before keymaps and CodeMirror's own handling: `handlers` first, then extensions by priority. A
+handler returns `true` when it handled the event, which stops the rest and prevents the default.
+
+| Handler | Props |
+|---|---|
+| `click` | `{ editor, event, pos, node }`. `node` is the innermost feature at `pos`: `{ name, from, to, fields }`, or `null` |
+| `drop` | `{ editor, event, pos, files }` |
+| `paste` | `{ editor, event, markdown, files }`. `markdown` is the converted HTML or the plain text |
+| `keydown` | `{ editor, event }` |
+
+`FileHandler.configure({ upload, accept, onError })` turns pasted and dropped files into `![](url)`.
+`upload(file)` resolves to the URL; `accept` defaults to `['image/*']`. Nothing is written until the
+upload ends, at the drop position moved by any edits made meanwhile.
 
 ## 8. Styling
 
@@ -341,6 +401,9 @@ function BoldButton() {
 | `useLink()` | The link at the cursor, with `setLink(href)` and `unsetLink()` |
 | `useCounts()` | `{ words, characters }` |
 
+`ReactNodeViewRenderer(Component, { as, className, covers })` makes a node view from a component
+that takes `NodeViewProps` ("Node views", above).
+
 `formatShortcut('Mod-Shift-x')` gives `⌘⇧X` on Apple platforms and `Ctrl+Shift+X` elsewhere;
 `shortcutKeys` gives the keys one by one, for `<kbd>` elements.
 
@@ -351,7 +414,7 @@ function BoldButton() {
 | `getJSON()`, `getHTML()`, `setContent(json)` | `getMarkdown()`, `setMarkdown(md)` | The Markdown is the only document |
 | Schema: `Node.create`, `Mark.create` with a content model | `Node.create`, `Mark.create` declaring Markdown syntax | Syntax comes from the Markdown grammar, not a schema |
 | Underline, colour, font, alignment, merged cells | Not available | They have no Markdown form; see `docs/tiptap-markdown-audit.md` |
-| `addNodeView` (a DOM node owns the content) | Preview handlers decorate text that stays editable | The text stays the source of truth |
+| `addNodeView` (a DOM node may own editable content) | Node views draw a node and edit its fields; editable text stays text | Views inside editable content bring selection and IME bugs |
 | Content can be invalid for the schema | Any string is a valid document | Markdown has no invalid input |
 
 ## 12. The UI kit
@@ -368,8 +431,8 @@ npx shadcn add <folio-registry-url>/simple-editor.json
 | Registry item | Files |
 |---|---|
 | `folio-primitives` | `Button`, `Toolbar`, `Tooltip`, `Kbd`, `Input`, dropdown and popover wrappers, `Icon`, and `ui.css` |
-| `folio-components` | `MarkButton`, `BlockButton`, `ListButton`, `UndoRedoButtons`, `HeadingMenu`, `ListMenu`, `InsertMenu`, `LinkPopover`, `SlashMenu`, `ThemeToggle`, `ModeToggle` |
-| `simple-editor` | `SimpleEditor`: the toolbar, the document, a slash menu and a drag handle |
+| `folio-components` | `MarkButton`, `BlockButton`, `ListButton`, `UndoRedoButtons`, `HeadingMenu`, `ListMenu`, `InsertMenu`, `LinkPopover`, `SlashMenu`, `ThemeToggle`, `ModeToggle`, and the node views `ImageView` and `CalloutHeader` with `ImageWithView` and `CalloutWithView` |
+| `simple-editor` | `SimpleEditor`: the toolbar, the document, a slash menu, a drag handle, and React views for images and callout headers |
 
 ```tsx
 import { SimpleEditor } from '@/components/folio/templates/simple-editor/simple-editor'

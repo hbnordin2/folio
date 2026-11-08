@@ -26,5 +26,7 @@ export {
   useMark,
   useUndoRedo,
 } from './hooks.ts'
+export type { ReactNodeViewRendererOptions } from './node-view.tsx'
+export { ReactNodeViewRenderer } from './node-view.tsx'
 export type { UseEditorOptions, UseEditorStateOptions } from './use-editor.ts'
 export { useEditor, useEditorState } from './use-editor.ts'

@@ -1,6 +1,7 @@
 import type { EditorState, Transaction, TransactionSpec } from '@codemirror/state'
 import type { AnyExtension } from '../extension/extension.ts'
 import type { Fields } from '../extension/fields.ts'
+import type { DOMHandlers } from './dom-handlers.ts'
 import type { Editor } from './editor.ts'
 
 /** Where `focus()` and `autofocus` put the cursor. */
@@ -90,6 +91,10 @@ export interface EditorEvents {
   blur: { editor: Editor; event: FocusEvent }
   /** Fires before a paste is inserted. Assign `markdown` to change what is inserted. */
   paste: { editor: Editor; event: ClipboardEvent; markdown: string }
+  /** Fires for every drop on the editor, before the DOM handlers. `pos` is where it landed. */
+  drop: { editor: Editor; event: DragEvent; pos: number; files: readonly File[] }
+  /** Fires once for each range of text a transaction removes. `from` and `to` are in the document before it. */
+  delete: { editor: Editor; transaction: Transaction; from: number; to: number; text: string }
   modeChange: { editor: Editor; mode: EditorMode }
   destroy: { editor: Editor }
 }
@@ -109,4 +114,6 @@ export interface EditorOptions extends EventHandlers {
   readonly mode?: EditorMode
   /** Attributes for the editable element, such as `class` or `aria-label`. */
   readonly attributes?: HTMLAttributes
+  /** DOM event handlers, TipTap's `editorProps`. They run before every extension's `addDOMHandlers`. */
+  readonly handlers?: DOMHandlers
 }

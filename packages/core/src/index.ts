@@ -14,6 +14,7 @@ export type {
 export { Node } from './definition/node.ts'
 export { patternSyntax } from './definition/pattern-syntax.ts'
 export { prefixSyntax } from './definition/prefix-syntax.ts'
+export type { DOMHandlers } from './editor/dom-handlers.ts'
 export { Editor } from './editor/editor.ts'
 export type {
   CanCommands,
@@ -39,7 +40,15 @@ export type {
   OptionsContext,
 } from './extension/extension.ts'
 export { Extension } from './extension/extension.ts'
-export type { Field, FieldNode, Fields, FieldValue, PatternSource, SyntaxNodeSpec } from './extension/fields.ts'
+export type {
+  FeatureNode,
+  Field,
+  FieldNode,
+  Fields,
+  FieldValue,
+  PatternSource,
+  SyntaxNodeSpec,
+} from './extension/fields.ts'
 export { childText, groupField } from './extension/fields.ts'
 export type { BlockOptions, RawHtmlOptions } from './extensions/blocks.ts'
 export { Blockquote, Escape, HorizontalRule, RawHtml } from './extensions/blocks.ts'
@@ -51,6 +60,8 @@ export type { CodeBlockOptions } from './extensions/code-block.ts'
 export { CodeBlock } from './extensions/code-block.ts'
 export type { DraggableBlock, DragHandleOptions } from './extensions/drag-handle.ts'
 export { blockAt, DragHandle, dropTargets, moveBlockSpec } from './extensions/drag-handle.ts'
+export type { FileHandlerOptions } from './extensions/file-handler.ts'
+export { FileHandler } from './extensions/file-handler.ts'
 export type { HeadingLevel, HeadingOptions } from './extensions/heading.ts'
 export { Heading } from './extensions/heading.ts'
 export type { HistoryOptions } from './extensions/history.ts'
@@ -90,6 +101,7 @@ export {
   toggleWrap,
   toggleWrapSpec,
 } from './helpers/text-commands.ts'
+export type { NodeView, NodeViewProps, NodeViewRenderer } from './preview/node-view.ts'
 export type { PreviewHandler, PreviewHandlers, PreviewSpec } from './preview/preview-context.ts'
 export { mergeAttributes, PreviewContext } from './preview/preview-context.ts'
 export type {

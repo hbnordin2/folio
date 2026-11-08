@@ -4,12 +4,15 @@ import { StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
 import type { SyntaxNode } from '@lezer/common'
 import { focusState } from './focus-state.ts'
+import { type Claim, drawNodeView, type EngineKind, type InstalledView, viewLookup } from './node-view.ts'
 import { PreviewContext, type PreviewHandler, type PreviewHandlers } from './preview-context.ts'
 
-/** Handlers split by engine, with the first claim on each node name kept. */
+/** Handlers split by engine, with the first claim on each node name kept, and the node views. */
 export interface ResolvedPreview {
   readonly inline: ReadonlyMap<string, PreviewHandler>
   readonly block: ReadonlyMap<string, PreviewHandler>
+  readonly views: (name: string) => InstalledView | null
+  readonly hasViews: boolean
 }
 
 type HandlerMap = Map<string, PreviewHandler>
@@ -24,27 +27,38 @@ const claim = (handlers: PreviewHandlers, inline: HandlerMap, block: HandlerMap)
 }
 
 /** Merge handler maps in priority order: the first extension to name a node owns it. */
-export const resolvePreview = (all: readonly PreviewHandlers[]): ResolvedPreview => {
+export const resolvePreview = (
+  all: readonly PreviewHandlers[],
+  views: readonly InstalledView[] = [],
+): ResolvedPreview => {
   const inline: HandlerMap = new Map()
   const block: HandlerMap = new Map()
   for (const handlers of all) claim(handlers, inline, block)
-  return { inline, block }
+  return { inline, block, views: viewLookup(views), hasViews: views.length > 0 }
 }
 
-/** Walk the tree between `range.from` and `range.to`, running the handler for each node that has one. */
+/**
+ * Walk the tree between `range.from` and `range.to`: draw or claim each node view, then run the
+ * handler for each node this engine has one for.
+ */
 const collect = (
   state: EditorState,
-  handlers: ReadonlyMap<string, PreviewHandler>,
-  range: { readonly from: number; readonly to: number },
+  resolved: ResolvedPreview,
+  range: { readonly kind: EngineKind; readonly from: number; readonly to: number },
   out: Range<Decoration>[],
 ): void => {
+  const { kind } = range
+  const handlers = kind === 'block' ? resolved.block : resolved.inline
+  const claims: Claim[] = []
   syntaxTree(state).iterate({
     from: range.from,
     to: range.to,
     enter: ref => {
+      const view = resolved.views(ref.name)
+      if (view) drawNodeView(state, ref.node, view, { kind, blockHandled: resolved.block.has(ref.name), claims, out })
       const handler = handlers.get(ref.name)
       if (!handler) return true
-      const ctx = new PreviewContext(state, ref.node, out)
+      const ctx = new PreviewContext(state, ref.node, out, claims)
       handler(ctx)
       return !ctx.skipped
     },
@@ -98,7 +112,7 @@ export const previewEngine = (resolved: ResolvedPreview): Extension[] => {
   const buildInline = (view: EditorView): DecorationSet => {
     const out: Range<Decoration>[] = []
     for (const range of view.visibleRanges) {
-      collect(view.state, resolved.inline, range, out)
+      collect(view.state, resolved, { kind: 'inline', from: range.from, to: range.to }, out)
       addGaps(view.state, range, out)
     }
     return Decoration.set(out, true)
@@ -121,7 +135,7 @@ export const previewEngine = (resolved: ResolvedPreview): Extension[] => {
 
   const buildBlocks = (state: EditorState): DecorationSet => {
     const out: Range<Decoration>[] = []
-    collect(state, resolved.block, { from: 0, to: state.doc.length }, out)
+    collect(state, resolved, { kind: 'block', from: 0, to: state.doc.length }, out)
     return Decoration.set(out, true)
   }
 
@@ -134,5 +148,5 @@ export const previewEngine = (resolved: ResolvedPreview): Extension[] => {
     provide: f => [EditorView.decorations.from(f), EditorView.atomicRanges.of(v => v.state.field(f))],
   })
 
-  return resolved.block.size > 0 ? [inlinePlugin, blockField] : [inlinePlugin]
+  return resolved.block.size > 0 || resolved.hasViews ? [inlinePlugin, blockField] : [inlinePlugin]
 }

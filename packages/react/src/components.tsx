@@ -6,18 +6,27 @@ import {
   type MenuOptions,
 } from '@folio-editor/core'
 import { type HTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react'
+import { NodeViewPortals } from './node-view.tsx'
 
 export interface EditorContentProps extends HTMLAttributes<HTMLDivElement> {
   readonly editor: Editor | null
 }
 
-/** Where the editor renders. Moving it to another `EditorContent` moves the editor. */
+/**
+ * Where the editor renders. Moving it to another `EditorContent` moves the editor. It also renders
+ * the editor's React node views, so they share this tree's context.
+ */
 export const EditorContent = ({ editor, ...props }: EditorContentProps): ReactNode => {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (editor && ref.current) editor.mount(ref.current)
   }, [editor])
-  return <div ref={ref} {...props} />
+  return (
+    <>
+      <div ref={ref} {...props} />
+      {editor && <NodeViewPortals editor={editor} />}
+    </>
+  )
 }
 
 export interface MenuProps extends HTMLAttributes<HTMLDivElement> {

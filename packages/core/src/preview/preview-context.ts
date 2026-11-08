@@ -3,6 +3,7 @@ import { Decoration, type WidgetType } from '@codemirror/view'
 import type { SyntaxNode } from '@lezer/common'
 import type { HTMLAttributes } from '../editor/types.ts'
 import { focusState } from './focus-state.ts'
+import type { Claim } from './node-view.ts'
 
 /** A preview handler decides how one Lezer node looks in live mode. It never edits the text. */
 export type PreviewHandler = (ctx: PreviewContext) => void
@@ -35,17 +36,26 @@ export const mergeAttributes = (...all: readonly (HTMLAttributes | undefined)[])
 
 const hidden = Decoration.replace({})
 
+const NO_CLAIMS: readonly Claim[] = []
+
 /** The vocabulary a preview handler draws with. One context exists per visited node. */
 export class PreviewContext {
   readonly #out: Range<Decoration>[]
+  readonly #claims: readonly Claim[]
   #skip = false
   readonly state: EditorState
   readonly node: SyntaxNode
 
-  constructor(state: EditorState, node: SyntaxNode, out: Range<Decoration>[]) {
+  constructor(state: EditorState, node: SyntaxNode, out: Range<Decoration>[], claims: readonly Claim[] = NO_CLAIMS) {
     this.state = state
     this.node = node
     this.#out = out
+    this.#claims = claims
+  }
+
+  /** Whether a node view draws over all of `from`–`to`, so nothing there may be replaced. */
+  #claimed(from: number, to: number): boolean {
+    return this.#claims.some(c => from >= c.from && to <= c.to)
   }
 
   get from(): number {
@@ -112,21 +122,26 @@ export class PreviewContext {
   /** Hide a range. Pass `withSpace` to also hide one space after it, as after `#` or `>`. */
   hide(from: number, to: number, withSpace = false): void {
     const end = withSpace && this.state.sliceDoc(to, to + 1) === ' ' ? to + 1 : to
-    if (end > from) this.#out.push(hidden.range(from, end))
+    if (end > from && !this.#claimed(from, end)) this.#out.push(hidden.range(from, end))
   }
 
-  /** Show `widget` instead of `from`–`to`. A block replacement must cover whole lines. */
+  /**
+   * Show `widget` instead of `from`–`to`. A block replacement must cover whole lines. Inside a range
+   * a node view draws over, `replace`, `hide`, `collapse` and `widget` do nothing.
+   */
   replace(from: number, to: number, widget: WidgetType, options: { block?: boolean } = {}): void {
+    if (this.#claimed(from, to)) return
     this.#out.push(Decoration.replace({ widget, block: options.block ?? false }).range(from, to))
   }
 
   /** Hide whole lines with nothing in their place, as for a folded callout. Block handlers only. */
   collapse(from: number, to: number): void {
-    if (to > from) this.#out.push(Decoration.replace({ block: true }).range(from, to))
+    if (to > from && !this.#claimed(from, to)) this.#out.push(Decoration.replace({ block: true }).range(from, to))
   }
 
   /** Insert `widget` at `pos`. `side` > 0 puts it after the cursor position there. */
   widget(pos: number, widget: WidgetType, options: { side?: number; block?: boolean } = {}): void {
+    if (this.#claims.some(c => pos > c.from && pos < c.to)) return
     this.#out.push(Decoration.widget({ widget, side: options.side ?? 0, block: options.block ?? false }).range(pos))
   }
 

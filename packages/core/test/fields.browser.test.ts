@@ -42,13 +42,23 @@ describe('fields', () => {
     cursorIn(editor, 'A cat')
     expect(editor.getAttributes('image')).toEqual({ src: 'cat.png', alt: 'A cat', title: 'Cat' })
     cursorIn(editor, 'body')
-    expect(editor.getAttributes('callout')).toEqual({ type: 'tip', folded: true, title: 'Read this' })
+    expect(editor.getAttributes('callout')).toEqual({ type: 'tip', folded: true, foldable: true, title: 'Read this' })
     expect(editor.commands.updateAttributes('callout', { type: 'warning', folded: false })).toBe(true)
     expect(editor.getMarkdown()).toContain('> [!warning]+ Read this')
     cursorIn(editor, 'code')
     expect(editor.getAttributes('codeBlock')).toEqual({ language: 'ts' })
     expect(editor.commands.updateAttributes('codeBlock', { language: 'js' })).toBe(true)
     expect(editor.getMarkdown()).toContain('```js\ncode')
+  })
+
+  it('titling an untitled callout writes the space before the title', () => {
+    const editor = makeEditor('> [!note]\n> body')
+    cursorIn(editor, 'body')
+    expect(editor.getAttributes('callout')).toMatchObject({ title: '', foldable: false })
+    expect(editor.commands.updateAttributes('callout', { title: 'Heads up' })).toBe(true)
+    expect(editor.getMarkdown()).toBe('> [!note] Heads up\n> body')
+    expect(editor.commands.updateAttributes('callout', { title: 'Later' })).toBe(true)
+    expect(editor.getMarkdown()).toBe('> [!note] Later\n> body')
   })
 
   it('updateAttributes without a node at the cursor changes nothing', () => {

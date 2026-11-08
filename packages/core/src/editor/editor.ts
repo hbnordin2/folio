@@ -15,6 +15,7 @@ import { focusState, trackFocus } from '../preview/focus-state.ts'
 import { mergeAttributes } from '../preview/preview-context.ts'
 import { previewEngine, resolvePreview } from '../preview/preview-plugin.ts'
 import { CommandManager, coreCommands } from './command-manager.ts'
+import { domHandlers, emitDeletions } from './dom-handlers.ts'
 import { Emitter } from './event-emitter.ts'
 import { subscribeOptionHandlers } from './option-handlers.ts'
 import { readerText } from './reader-text.ts'
@@ -61,7 +62,7 @@ export class Editor extends Emitter<EditorEvents> {
     this.#currentMode = options.mode ?? 'live'
     const editable = options.editable ?? true
 
-    const preview = previewEngine(resolvePreview(this.extensionManager.preview))
+    const preview = previewEngine(resolvePreview(this.extensionManager.preview, this.extensionManager.nodeViews))
     const manager = this.extensionManager
 
     this.view = new EditorView({
@@ -79,17 +80,7 @@ export class Editor extends Emitter<EditorEvents> {
           this.#mode.of(this.#modeExtensions(this.#currentMode, preview)),
           this.#editable.of(editableExtensions(editable)),
           EditorView.contentAttributes.of(mergeAttributes({ class: 'folio-content' }, options.attributes)),
-          EditorView.domEventHandlers({
-            focus: event => {
-              this.emit('focus', { editor: this, event })
-            },
-            blur: (event, view) => {
-              // Focus moving into a widget's own field, such as a table cell, stays inside the editor.
-              if (event.relatedTarget instanceof Node && view.dom.contains(event.relatedTarget)) return
-              this.emit('blur', { editor: this, event })
-            },
-            paste: (event, view) => this.#paste(event, view),
-          }),
+          domHandlers(this, [...(options.handlers ? [options.handlers] : []), ...manager.domHandlers]),
           EditorView.updateListener.of(update => {
             for (const transaction of update.transactions) this.#afterTransaction(transaction, update.docChanged)
           }),
@@ -119,29 +110,13 @@ export class Editor extends Emitter<EditorEvents> {
     this.emit('transaction', payload)
     this.extensionManager.emit('onTransaction', payload)
     if (transaction.docChanged) {
+      emitDeletions(this, transaction)
       this.emit('update', payload)
       this.extensionManager.emit('onUpdate', payload)
     } else if (!docChanged && transaction.selection !== undefined) {
       this.emit('selectionUpdate', payload)
       this.extensionManager.emit('onSelectionUpdate', payload)
     }
-  }
-
-  #paste(event: ClipboardEvent, view: EditorView): boolean {
-    const data = event.clipboardData
-    if (!data) return false
-    const html = data.getData('text/html')
-    const converted = html === '' ? null : this.extensionManager.pasteHTML(html)
-    const payload = { editor: this, event, markdown: converted ?? data.getData('text/plain') }
-    this.emit('paste', payload)
-    // Leave a plain paste nobody changed to CodeMirror, which handles multiple cursors.
-    if (converted === null && payload.markdown === data.getData('text/plain')) return false
-    event.preventDefault()
-    view.dispatch(view.state.replaceSelection(payload.markdown), {
-      userEvent: 'input.paste',
-      scrollIntoView: true,
-    })
-    return true
   }
 
   // ---- Content ----

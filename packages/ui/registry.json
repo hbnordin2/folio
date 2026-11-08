@@ -67,6 +67,16 @@
           "target": "components/folio/components/menus.tsx"
         },
         {
+          "path": "src/components/node-view-extensions.ts",
+          "type": "registry:lib",
+          "target": "components/folio/components/node-view-extensions.ts"
+        },
+        {
+          "path": "src/components/node-views.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/node-views.tsx"
+        },
+        {
           "path": "src/components/slash-menu.tsx",
           "type": "registry:component",
           "target": "components/folio/components/slash-menu.tsx"

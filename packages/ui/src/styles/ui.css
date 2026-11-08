@@ -309,3 +309,121 @@
 .folio-ui-input::placeholder {
   color: var(--folio-color-syntax);
 }
+
+/* ---- Node views ---- */
+
+.folio-ui-view-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--folio-radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.folio-ui-view-button:hover {
+  background: var(--folio-ui-hover);
+}
+.folio-ui-view-button:focus-visible {
+  outline: 2px solid var(--folio-color-accent);
+}
+
+.folio-ui-image {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: var(--folio-radius-md);
+}
+.folio-ui-image[data-selected] {
+  outline: 2px solid var(--folio-color-accent);
+  outline-offset: 2px;
+}
+.folio-ui-image-bar {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.75rem;
+  left: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.25rem;
+  border: 1px solid var(--folio-ui-surface-border);
+  border-radius: var(--folio-radius-lg);
+  background: var(--folio-ui-surface);
+  color: var(--folio-ui-text);
+  font: 0.8125rem / 1.4 var(--folio-ui-font);
+  opacity: 0;
+  transition: opacity var(--folio-duration) var(--folio-easing);
+}
+.folio-ui-image:hover .folio-ui-image-bar,
+.folio-ui-image:focus-within .folio-ui-image-bar,
+.folio-ui-image[data-selected] .folio-ui-image-bar {
+  opacity: 1;
+}
+.folio-ui-image-alt {
+  flex: 1;
+  min-width: 0;
+  padding: 0.125rem 0.375rem;
+  border: 0;
+  background: transparent;
+  color: var(--folio-ui-text-strong);
+  font: inherit;
+  outline: none;
+}
+
+.folio-ui-callout-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  width: 100%;
+  vertical-align: -0.125em;
+  color: var(--folio-callout);
+}
+.folio-ui-callout-toggle {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--folio-radius-sm);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.folio-ui-callout-toggle .folio-ui-icon {
+  transform: rotate(90deg);
+  transition: transform var(--folio-duration) var(--folio-easing);
+}
+.folio-ui-callout-toggle[aria-expanded="false"] .folio-ui-icon {
+  transform: rotate(0deg);
+}
+.folio-ui-callout-type {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  margin-right: 0.25em;
+  font: inherit;
+  font-weight: 500;
+  opacity: 0.8;
+  cursor: pointer;
+  appearance: none;
+  field-sizing: content;
+}
+.folio-ui-callout-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  outline: none;
+}
+.folio-ui-callout-title::placeholder {
+  color: color-mix(in srgb, var(--folio-callout) 45%, transparent);
+}

@@ -3,8 +3,10 @@ import type { Extension as CodeMirrorExtension } from '@codemirror/state'
 import { Prec } from '@codemirror/state'
 import { keymap } from '@codemirror/view'
 import type { MarkdownExtension } from '@lezer/markdown'
+import type { DOMHandlers } from '../editor/dom-handlers.ts'
 import type { Editor } from '../editor/editor.ts'
 import type { EditorEvents, RawCommands } from '../editor/types.ts'
+import type { InstalledView } from '../preview/node-view.ts'
 import type { PreviewHandlers } from '../preview/preview-context.ts'
 import type {
   AnyExtension,
@@ -27,6 +29,8 @@ const CREATION_ONLY = [
   'addCommands',
   'addIsActive',
   'addSyntaxNodes',
+  'addNodeView',
+  'addDOMHandlers',
   'addCodeLanguages',
   'addExtensions',
   'pasteHTML',
@@ -131,6 +135,26 @@ export class ExtensionManager {
     }
     this.#syntaxNodes = out
     return out
+  }
+
+  /** Each extension's node view, on the syntax node named after it. */
+  get nodeViews(): InstalledView[] {
+    return this.extensions.flatMap(ext => {
+      const renderer = ext.field('addNodeView')?.(optionsContext(ext))
+      if (!renderer) return []
+      const spec = this.syntaxNodes.get(ext.name)
+      if (!spec) {
+        throw new Error(
+          `Folio: "${ext.name}" has addNodeView but no syntax node named "${ext.name}". A view draws its extension's own feature: define it with Node.create, or return { ${ext.name}: { node } } from addSyntaxNodes.`,
+        )
+      }
+      return [{ feature: ext.name, spec, renderer, editor: this.#editor }]
+    })
+  }
+
+  /** Every extension's DOM handlers, highest priority first. */
+  get domHandlers(): DOMHandlers[] {
+    return this.extensions.flatMap(ext => ext.field('addDOMHandlers')?.(this.#context(ext)) ?? [])
   }
 
   get isActive(): Map<string, IsActiveCheck> {

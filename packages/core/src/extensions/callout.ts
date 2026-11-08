@@ -206,9 +206,28 @@ const drawCallout = (ctx: PreviewContext, icons: CalloutOptions['icons'], attrib
 }
 
 /** The callout's first line, with its parts as named groups. */
-const CALLOUT_FIELDS = /\s*>\s?\[!(?<type>[\w-]+)\](?<fold>[-+]?)[ \t]*(?<title>.*)/
+const CALLOUT_FIELDS = /\s*>\s?\[!(?<type>[\w-]+)\](?<fold>[-+]?)(?<gap>[ \t]*)(?<title>.*)/
 
 const foldSign = groupField(CALLOUT_FIELDS, 'fold')
+const gap = groupField(CALLOUT_FIELDS, 'gap')
+const titleGroup = groupField(CALLOUT_FIELDS, 'title')
+
+/** The title. Giving an untitled callout one also writes the space between `]` and the title. */
+const titleField: Field = {
+  read: titleGroup.read,
+  write: (target, value) => {
+    const spaced = typeof value === 'string' && value !== '' && gap.read(target) === '' ? ` ${value}` : value
+    return titleGroup.write?.(target, spaced) ?? null
+  },
+}
+
+/** Whether the callout is a toggle at all (`-` or `+`). Read-only: `folded` changes the sign. */
+const foldableField: Field = {
+  read: target => {
+    const sign = foldSign.read(target)
+    return sign !== null && sign !== ''
+  },
+}
 
 /**
  * Whether the callout is a toggle that starts closed (`-`). Unfolding a toggle keeps it a toggle,
@@ -228,7 +247,12 @@ const foldedField: Field = {
 export const Callout: Extension<CalloutOptions> = Node.create<CalloutOptions>({
   name: 'callout',
   syntax: { node: 'Callout' },
-  fields: { type: groupField(CALLOUT_FIELDS, 'type'), folded: foldedField, title: groupField(CALLOUT_FIELDS, 'title') },
+  fields: {
+    type: groupField(CALLOUT_FIELDS, 'type'),
+    folded: foldedField,
+    foldable: foldableField,
+    title: titleField,
+  },
   addMeta: () => ({ callout: { label: 'Callout', icon: 'info', group: 'Blocks' } }),
   addOptions: () => ({ icons: CALLOUT_ICONS, HTMLAttributes: {} }),
   addMarkdownSyntax: () => [calloutSyntax],

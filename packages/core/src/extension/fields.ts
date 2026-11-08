@@ -1,6 +1,7 @@
+import { syntaxTree } from '@codemirror/language'
 import type { ChangeSpec, EditorState, TransactionSpec } from '@codemirror/state'
 import type { SyntaxNode } from '@lezer/common'
-import { ancestorAt } from '../helpers/syntax.ts'
+import { ancestorAt, nameMatches } from '../helpers/syntax.ts'
 
 /** A field's value: TipTap's attribute, read from the Markdown. */
 export type FieldValue = string | number | boolean | null
@@ -41,15 +42,49 @@ export const nodeAtSelection = (state: EditorState, spec: SyntaxNodeSpec): Synta
 }
 
 /** Every field of `node`. */
-const readFields = (state: EditorState, node: SyntaxNode, spec: SyntaxNodeSpec): Record<string, FieldValue> => {
+export const readNodeFields = (
+  state: EditorState,
+  node: SyntaxNode,
+  spec: SyntaxNodeSpec,
+): Record<string, FieldValue> => {
   const target = { node, state }
   return Object.fromEntries(Object.entries(spec.fields ?? {}).map(([name, field]) => [name, field.read(target)]))
 }
 
+/** A feature's node found in the document, with its fields. */
+export interface FeatureNode {
+  readonly name: string
+  readonly from: number
+  readonly to: number
+  readonly fields: Readonly<Record<string, FieldValue>>
+}
+
+const innermostFeature = (
+  state: EditorState,
+  specs: ReadonlyMap<string, SyntaxNodeSpec>,
+  pos: number,
+  side: -1 | 1,
+): FeatureNode | null => {
+  for (let n: SyntaxNode | null = syntaxTree(state).resolveInner(pos, side); n; n = n.parent) {
+    for (const [name, spec] of specs) {
+      if (nameMatches(spec.node, n.name))
+        return { name, from: n.from, to: n.to, fields: readNodeFields(state, n, spec) }
+    }
+  }
+  return null
+}
+
+/** The innermost feature node at `pos`, looking after it first and then before it. */
+export const featureAt = (
+  state: EditorState,
+  specs: ReadonlyMap<string, SyntaxNodeSpec>,
+  pos: number,
+): FeatureNode | null => innermostFeature(state, specs, pos, 1) ?? innermostFeature(state, specs, pos, -1)
+
 /** Every field of the node of `spec` at the selection, or `{}` when there is none. */
 export const attributesAtSelection = (state: EditorState, spec: SyntaxNodeSpec): Record<string, FieldValue> => {
   const node = nodeAtSelection(state, spec)
-  return node ? readFields(state, node, spec) : {}
+  return node ? readNodeFields(state, node, spec) : {}
 }
 
 /** Whether the selection is in a node of `spec` whose fields equal each of `expected`. */
@@ -60,8 +95,26 @@ export const fieldsMatch = (
 ): boolean => {
   const node = nodeAtSelection(state, spec)
   if (!node) return false
-  const actual = readFields(state, node, spec)
+  const actual = readNodeFields(state, node, spec)
   return Object.entries(expected).every(([name, value]) => Object.hasOwn(actual, name) && actual[name] === value)
+}
+
+/** The edits that give `node` these field values, or `null` when a field cannot be written. */
+export const nodeFieldChanges = (
+  state: EditorState,
+  node: SyntaxNode,
+  spec: SyntaxNodeSpec,
+  values: Readonly<Record<string, FieldValue | undefined>>,
+): ChangeSpec[] | null => {
+  const target = { node, state }
+  const changes: ChangeSpec[] = []
+  for (const [name, value] of Object.entries(values)) {
+    if (value === undefined) continue
+    const edits = spec.fields?.[name]?.write?.(target, value)
+    if (!edits) return null
+    changes.push(...edits)
+  }
+  return changes
 }
 
 /**
@@ -70,15 +123,8 @@ export const fieldsMatch = (
  */
 export const updateFieldsSpec = (state: EditorState, spec: SyntaxNodeSpec, values: Fields): TransactionSpec | null => {
   const node = nodeAtSelection(state, spec)
-  if (!node) return null
-  const target = { node, state }
-  const changes: ChangeSpec[] = []
-  for (const [name, value] of Object.entries(values)) {
-    const edits = spec.fields?.[name]?.write?.(target, value)
-    if (!edits) return null
-    changes.push(...edits)
-  }
-  return { changes: state.changes(changes), userEvent: 'input.format' }
+  const changes = node && nodeFieldChanges(state, node, spec, values)
+  return changes && { changes: state.changes(changes), userEvent: 'input.format' }
 }
 
 /** The direct child of `node` named `name`. */

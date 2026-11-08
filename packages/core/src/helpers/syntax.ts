@@ -2,6 +2,10 @@ import { syntaxTree } from '@codemirror/language'
 import type { EditorState } from '@codemirror/state'
 import type { SyntaxNode } from '@lezer/common'
 
+/** Whether a Lezer node name is `pattern`, or matches it when it is a pattern of names. */
+export const nameMatches = (pattern: string | RegExp, name: string): boolean =>
+  typeof pattern === 'string' ? name === pattern : pattern.test(name)
+
 /** The innermost ancestor of `pos` (including the node at it) whose name matches. */
 export const ancestorAt = (
   state: EditorState,
@@ -10,7 +14,7 @@ export const ancestorAt = (
   side: -1 | 1 = 1,
 ): SyntaxNode | null => {
   for (let n: SyntaxNode | null = syntaxTree(state).resolveInner(pos, side); n; n = n.parent) {
-    if (typeof name === 'string' ? n.name === name : name.test(n.name)) return n
+    if (nameMatches(name, n.name)) return n
   }
   return null
 }
