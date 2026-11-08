@@ -62,6 +62,7 @@ import {
   TriangleAlert,
   Undo2,
   Unlink,
+  Video,
   X,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -134,6 +135,7 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   trash: Trash2,
   'triangle-alert': TriangleAlert,
   'undo-2': Undo2,
+  video: Video,
 }
 
 /** The icon called `name`, at 16px, inheriting the text colour. Draws nothing for an unknown name. */

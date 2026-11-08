@@ -91,9 +91,14 @@ const link = (el: HTMLElement, children: string): string => {
   return text === '' ? '' : `[${text}](${href.replaceAll(' ', '%20').replaceAll(')', '%29')})`
 }
 
-const image = (el: HTMLElement): string => {
-  const src = el.getAttribute('src') ?? ''
-  return src !== '' && !src.startsWith('data:') ? `![${el.getAttribute('alt') ?? ''}](${src})` : ''
+const embed = (src: string, alt: string): string => (src !== '' && !src.startsWith('data:') ? `![${alt}](${src})` : '')
+
+const image = (el: HTMLElement): string => embed(el.getAttribute('src') ?? '', el.getAttribute('alt') ?? '')
+
+/** `<audio>` and `<video>`, whose address is on the element or its first `<source>`. */
+const media = (el: HTMLElement): string => {
+  const src = el.getAttribute('src') ?? el.querySelector('source')?.getAttribute('src') ?? ''
+  return embed(src, el.getAttribute('aria-label') ?? el.getAttribute('title') ?? '')
 }
 
 /** Binned formatting (span, font, u, sub, sup…): keep the text and any marks the dialect has. */
@@ -131,6 +136,7 @@ const DROPPED_TAGS: ReadonlySet<string> = new Set(['SCRIPT', 'STYLE', 'TEMPLATE'
 const inlineElement = (el: HTMLElement, ctx: Context): string => {
   if (el.tagName === 'BR') return ctx.inTable ? ' ' : '\\\n'
   if (el.tagName === 'IMG') return image(el)
+  if (el.tagName === 'AUDIO' || el.tagName === 'VIDEO') return media(el)
   if (CODE_TAGS.has(el.tagName)) return ctx.inPre ? el.textContent : codeSpan(el.textContent)
   if (DROPPED_TAGS.has(el.tagName)) return ''
   const children = (): string => Array.from(el.childNodes, n => inline(n, ctx)).join('')

@@ -365,6 +365,15 @@
 .folio-ui-image[data-selected] .folio-ui-image-bar {
   opacity: 1;
 }
+/* Players and embeds have their own controls at the bottom, so the bar sits below them as a caption. */
+.folio-ui-image:not([data-kind="image"]) {
+  width: 100%;
+}
+.folio-ui-image:not([data-kind="image"]) .folio-ui-image-bar {
+  position: static;
+  margin-bottom: 0.25rem;
+  opacity: 1;
+}
 .folio-ui-image-alt {
   flex: 1;
   min-width: 0;

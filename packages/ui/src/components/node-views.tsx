@@ -1,5 +1,11 @@
-import { type FieldValue, type NodeViewProps, youtubeEmbed } from '@folio-editor/core'
-import type { ReactNode } from 'react'
+import {
+  type FieldValue,
+  type NodeViewProps,
+  probeMediaKind,
+  type ResolvedMedia,
+  resolveEditorMedia,
+} from '@folio-editor/core'
+import { type ReactNode, useState } from 'react'
 import { Icon } from '../icons.tsx'
 
 const text = (value: FieldValue | undefined): string => (typeof value === 'string' ? value : '')
@@ -31,31 +37,86 @@ const ViewButton = ({
   </button>
 )
 
+/** The image, player or frame that `media` names. */
+const Media = ({
+  media,
+  alt,
+  title,
+  onDoubleClick,
+  onImageError,
+}: {
+  readonly media: ResolvedMedia
+  readonly alt: string
+  readonly title: string
+  readonly onDoubleClick: () => void
+  readonly onImageError: () => void
+}): ReactNode => {
+  if (media.kind === 'embed') {
+    return (
+      <iframe className="folio-embed" src={media.url} title={alt === '' ? 'Embedded content' : alt} allowFullScreen />
+    )
+  }
+  const label = alt === '' ? undefined : alt
+  const tooltip = title === '' ? undefined : title
+  if (media.kind === 'audio') {
+    return (
+      <audio className="folio-audio" src={media.url} controls preload="metadata" aria-label={label} title={tooltip} />
+    )
+  }
+  if (media.kind === 'video') {
+    return (
+      <video className="folio-video" src={media.url} controls preload="metadata" aria-label={label} title={tooltip} />
+    )
+  }
+  return (
+    <img
+      className="folio-image"
+      src={media.url}
+      alt={alt}
+      title={tooltip}
+      loading="lazy"
+      onDoubleClick={onDoubleClick}
+      onError={onImageError}
+    />
+  )
+}
+
 /**
- * An image or embed with its alt text under it. Double-click the image, or press the code button,
- * to edit its Markdown.
+ * An image, player or embed with its alt text under it. Double-click an image, or press the code
+ * button, to edit its Markdown.
  */
-export const ImageView = ({ fields, selected, update, select, remove }: NodeViewProps): ReactNode => {
+export const ImageView = ({ editor, fields, selected, update, select, remove }: NodeViewProps): ReactNode => {
   const src = text(fields['src'])
   const alt = text(fields['alt'])
-  const embed = youtubeEmbed(src)
+  // A `blob:` URL carries no type: an image that fails to load may be audio or video.
+  const [probed, setProbed] = useState<{ readonly src: string; readonly kind: 'audio' | 'video' } | null>(null)
+  const media: ResolvedMedia = probed?.src === src ? { kind: probed.kind, url: src } : resolveEditorMedia(editor, src)
+  const probe = async (): Promise<void> => {
+    if (!src.startsWith('blob:')) return
+    const kind = await probeMediaKind(src)
+    if (kind !== null) setProbed({ src, kind })
+  }
   return (
-    <span className="folio-ui-image" data-selected={selected ? '' : undefined}>
-      {embed === null ? (
-        <img className="folio-image" src={src} alt={alt} loading="lazy" onDoubleClick={select} />
-      ) : (
-        <iframe className="folio-embed" src={embed} title={alt === '' ? 'Embedded content' : alt} allowFullScreen />
-      )}
+    <span className="folio-ui-image" data-selected={selected ? '' : undefined} data-kind={media.kind}>
+      <Media
+        media={media}
+        alt={alt}
+        title={text(fields['title'])}
+        onDoubleClick={select}
+        onImageError={() => {
+          void probe()
+        }}
+      />
       <span className="folio-ui-image-bar">
         <input
           className="folio-ui-image-alt"
-          aria-label="Alt text"
-          placeholder="Add alt text"
+          aria-label={media.kind === 'image' ? 'Alt text' : 'Caption'}
+          placeholder={media.kind === 'image' ? 'Add alt text' : 'Add a caption'}
           value={alt}
           onChange={event => update({ alt: event.target.value.replaceAll(ALT_BREAKERS, '') })}
         />
         <ViewButton label="Edit Markdown" icon="code" onPress={select} />
-        <ViewButton label="Remove image" icon="trash" onPress={remove} />
+        <ViewButton label={`Remove ${media.kind}`} icon="trash" onPress={remove} />
       </span>
     </span>
   )

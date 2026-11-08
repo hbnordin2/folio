@@ -45,14 +45,42 @@ const TableGrid = ({ onPick }: { readonly onPick: (columns: number, rows: number
   )
 }
 
-/** Docs' image dialog: upload a file, when an upload function is given, or insert by URL. */
+/** What the insert dialog inserts: an image, or audio, video and embeds. */
+type InsertKind = 'image' | 'media'
+
+const DIALOG_TEXT: Readonly<
+  Record<InsertKind, { title: string; icon: string; accept: string; field: string; placeholder: string }>
+> = {
+  image: {
+    title: 'Insert image',
+    icon: 'image',
+    accept: 'image/*',
+    field: 'Image URL',
+    placeholder: 'Paste an image URL…',
+  },
+  media: {
+    title: 'Insert audio or video',
+    icon: 'video',
+    accept: 'audio/*,video/*',
+    field: 'Audio or video URL',
+    placeholder: 'Paste an audio, video or YouTube link…',
+  },
+}
+
+/**
+ * Docs' image dialog: upload a file, when an upload function is given, or insert by URL. Both kinds
+ * insert `![](url)`, which the editor draws by the URL.
+ */
 const ImageDialog = ({
+  kind,
   upload,
   onClose,
 }: {
+  readonly kind: InsertKind
   readonly upload: ((file: File) => Promise<string>) | undefined
   readonly onClose: () => void
 }): ReactNode => {
+  const words = DIALOG_TEXT[kind]
   const editor = useCurrentEditor()
   const [url, setUrl] = useState('')
   const insert = (src: string): void => {
@@ -60,14 +88,14 @@ const ImageDialog = ({
     onClose()
   }
   return (
-    <Modal label="Insert image" onClose={onClose}>
+    <Modal label={words.title} onClose={onClose}>
       {upload ? (
         <label className="folio-ui-upload">
-          <Icon name="image" />
+          <Icon name={words.icon} />
           <span>Upload from computer</span>
           <input
             type="file"
-            accept="image/*"
+            accept={words.accept}
             onChange={event => {
               const file = event.target.files?.[0]
               if (file) void upload(file).then(insert)
@@ -83,8 +111,8 @@ const ImageDialog = ({
         }}
       >
         <Input
-          aria-label="Image URL"
-          placeholder="Paste an image URL…"
+          aria-label={words.field}
+          placeholder={words.placeholder}
           value={url}
           onChange={event => {
             setUrl(event.target.value)
@@ -98,14 +126,14 @@ const ImageDialog = ({
   )
 }
 
-/** The menu's items: image, the table grid, divider and math, for whichever extensions are installed. */
+/** The menu's items: image, audio or video, the table grid, divider and math, for whichever extensions are installed. */
 const InsertItems = ({
   editor,
   onImage,
   onTable,
 }: {
   readonly editor: Editor
-  readonly onImage: () => void
+  readonly onImage: (kind: InsertKind) => void
   readonly onTable: (columns: number, rows: number) => void
 }): ReactNode => {
   const image = editor.getMeta('image')
@@ -113,7 +141,24 @@ const InsertItems = ({
   const math = editor.getMeta('mathematics')
   return (
     <>
-      {image ? <DropdownMenuItem label="Image…" icon={image.icon} onSelect={onImage} /> : null}
+      {image ? (
+        <>
+          <DropdownMenuItem
+            label="Image…"
+            icon={image.icon}
+            onSelect={() => {
+              onImage('image')
+            }}
+          />
+          <DropdownMenuItem
+            label="Audio or video…"
+            icon="video"
+            onSelect={() => {
+              onImage('media')
+            }}
+          />
+        </>
+      ) : null}
       {editor.getMeta('table') ? <TableGrid onPick={onTable} /> : null}
       {divider ? (
         <DropdownMenuItem
@@ -133,11 +178,11 @@ const InsertItems = ({
   )
 }
 
-/** The insert menu: an image, a table by size, a divider and math. */
+/** The insert menu: an image, audio or video, a table by size, a divider and math. */
 export const InsertMenu = ({ upload }: { readonly upload?: (file: File) => Promise<string> }): ReactNode => {
   const editor = useCurrentEditor()
   const [open, setOpen] = useState(false)
-  const [imageOpen, setImageOpen] = useState(false)
+  const [dialog, setDialog] = useState<InsertKind | null>(null)
   if (!editor) return null
   return (
     <>
@@ -153,8 +198,8 @@ export const InsertMenu = ({ upload }: { readonly upload?: (file: File) => Promi
         <DropdownMenuContent label="Insert">
           <InsertItems
             editor={editor}
-            onImage={() => {
-              setImageOpen(true)
+            onImage={kind => {
+              setDialog(kind)
             }}
             onTable={(columns, rows) => {
               setOpen(false)
@@ -167,14 +212,15 @@ export const InsertMenu = ({ upload }: { readonly upload?: (file: File) => Promi
           />
         </DropdownMenuContent>
       </DropdownMenu>
-      {imageOpen ? (
+      {dialog === null ? null : (
         <ImageDialog
+          kind={dialog}
           upload={upload}
           onClose={() => {
-            setImageOpen(false)
+            setDialog(null)
           }}
         />
-      ) : null}
+      )}
     </>
   )
 }

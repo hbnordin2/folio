@@ -40,6 +40,14 @@ You get **bold**, *italic*, ~~strikethrough~~, `inline code`, ==highlights==, in
 
 Click a cell to edit it. Tab moves between cells; Enter goes down; hover for row, column and alignment controls.
 
+## Media
+
+An image line plays audio or video when its URL points to a media file, and YouTube and Vimeo links embed. Drop an audio or video file here to add one.
+
+![A T. rex roar](https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3)
+
+![Flower](https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4)
+
 ## Math
 
 $$

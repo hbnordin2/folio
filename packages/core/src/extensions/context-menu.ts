@@ -60,7 +60,9 @@ export const ContextMenu: Extension<ContextMenuOptions> = Extension.create<Conte
           if (!(event.target instanceof Element)) return
           event.preventDefault()
           const cell = cellOf(editor, event.target)
-          const widget = event.target.closest('.folio-node-view, .folio-image, .folio-table')
+          const widget = event.target.closest(
+            '.folio-node-view, .folio-image, .folio-media, .folio-audio, .folio-video, .folio-table',
+          )
           const pos = widget ? view.posAtDOM(widget) : view.posAtCoords({ x: event.clientX, y: event.clientY }, false)
           const sel = view.state.selection.main
           if (!cell && (sel.empty || pos < sel.from || pos > sel.to)) {

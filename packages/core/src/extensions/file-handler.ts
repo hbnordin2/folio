@@ -4,7 +4,7 @@ import { Extension } from '../extension/extension.ts'
 export interface FileHandlerOptions {
   /** Upload a file and resolve to its URL. Without it, the extension does nothing. */
   readonly upload: ((file: File) => Promise<string>) | null
-  /** MIME types to take, such as `image/png` or `image/*`. Default `['image/*']`. */
+  /** MIME types to take, such as `image/png` or `image/*`. Default images, audio and video. */
   readonly accept: readonly string[]
   /** Called with each upload that fails; that file inserts nothing. */
   readonly onError: (error: unknown, file: File) => void
@@ -49,14 +49,15 @@ const insertUploads = async (editor: Editor, files: readonly File[], pos: number
 }
 
 /**
- * Turns pasted and dropped files into `![](url)` through your `upload` function. Files it does not
+ * Turns pasted and dropped files into `![](url)` through your `upload` function, which `Image` draws
+ * as an image or a player by the URL. Files it does not
  * accept are left to the editor.
  */
 export const FileHandler: Extension<FileHandlerOptions> = Extension.create<FileHandlerOptions>({
   name: 'fileHandler',
   addOptions: () => ({
     upload: null,
-    accept: ['image/*'],
+    accept: ['image/*', 'audio/*', 'video/*'],
     // Without an `onError`, a failure reaches the page's error reporting, as an uncaught error would.
     onError: error => {
       reportError(error)

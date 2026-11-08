@@ -243,6 +243,19 @@
   width: 100%;
   aspect-ratio: 16 / 9;
 }
+.folio.cm-editor .folio-audio {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0;
+}
+.folio.cm-editor .folio-video {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  margin: 0.25rem 0;
+  border-radius: var(--folio-radius-md);
+  background: #000;
+}
 
 .folio.cm-editor .folio-html {
   text-decoration: underline dotted var(--folio-color-danger);

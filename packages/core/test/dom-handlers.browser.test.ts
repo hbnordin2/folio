@@ -21,6 +21,9 @@ const transfer = (files: readonly File[], text = ''): DataTransfer => {
   return data
 }
 
+/** An upload that serves every file from a CDN under its own name. */
+const cdnUpload = async (file: File): Promise<string> => `https://cdn.example/${file.name}`
+
 const png = (name: string): File => new File(['x'], name, { type: 'image/png' })
 
 const handlerExtension = (name: string, priority: number, handlers: DOMHandlers): Extension =>
@@ -157,5 +160,12 @@ describe('FileHandler', () => {
     await until(() => failed.length === 1)
     expect(failed).toEqual(['b.png: offline: b.png'])
     expect(editor.getMarkdown()).toBe('')
+  })
+  it('audio and video files are uploaded by default', async () => {
+    const editor = makeEditor('', { extensions: [StarterKit, FileHandler.configure({ upload: cdnUpload })] })
+    const files = [new File(['a'], 'a.mp3', { type: 'audio/mpeg' }), new File(['v'], 'v.mp4', { type: 'video/mp4' })]
+    editor.view.contentDOM.dispatchEvent(pasteEvent(transfer(files)))
+    await until(() => editor.getMarkdown() !== '')
+    expect(editor.getMarkdown()).toBe('![](https://cdn.example/a.mp3)\n\n![](https://cdn.example/v.mp4)')
   })
 })

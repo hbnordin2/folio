@@ -1,4 +1,11 @@
-import type { ContextMenuProps, Editor, TableCell } from '@folio-editor/core'
+import {
+  type ContextMenuProps,
+  type Editor,
+  type FieldValue,
+  type MediaKind,
+  resolveEditorMedia,
+  type TableCell,
+} from '@folio-editor/core'
 import { formatShortcut, useCurrentEditor } from '@folio-editor/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import {
@@ -11,6 +18,10 @@ import {
   DropdownMenuTrigger,
 } from '../primitives/menu.tsx'
 import { copyToClipboard, pasteFromClipboard } from './clipboard.ts'
+
+/** What an image node's `src` draws as: image, audio, video or embed. */
+const mediaKindOf = (editor: Editor, src: FieldValue | undefined): MediaKind =>
+  resolveEditorMedia(editor, typeof src === 'string' ? src : '').kind
 
 /** An item for an installed feature, labelled and keyed from the editor's metadata. */
 const FeatureItem = ({
@@ -181,7 +192,11 @@ const MenuItems = ({
       )}
       {cell ? <TableItems editor={editor} cell={cell} /> : null}
       {node?.name === 'image' ? (
-        <DropdownMenuItem label="Remove image" icon="trash" onSelect={() => editor.commands.deleteRange(node)} />
+        <DropdownMenuItem
+          label={`Remove ${mediaKindOf(editor, node.fields['src'])}`}
+          icon="trash"
+          onSelect={() => editor.commands.deleteRange(node)}
+        />
       ) : null}
       <DropdownMenuSeparator />
       <FormatItems editor={editor} />

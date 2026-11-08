@@ -32,6 +32,9 @@ describe('content', () => {
       '\\',
       '1',
       '.',
+      // Media lines, which draw as players.
+      '![a](s.mp3)',
+      '![](v.webm "t")',
     )
     await fc.assert(
       fc.asyncProperty(fc.string({ unit: chars, maxLength: 60 }), fc.nat(), async (md, at) => {

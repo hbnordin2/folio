@@ -1514,7 +1514,8 @@
           }
         ],
         "jsx-a11y/label-has-associated-control": "error",
-        "jsx-a11y/media-has-caption": "error",
+        // Off: players draw media a Markdown document links to, and Markdown has no place for a caption track. The alt text labels each player.
+        "jsx-a11y/media-has-caption": "off",
         "jsx-a11y/mouse-events-have-key-events": "error",
         "jsx-a11y/no-access-key": "error",
         "jsx-a11y/no-autofocus": "error",
