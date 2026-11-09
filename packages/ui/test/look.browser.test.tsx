@@ -36,6 +36,17 @@ describe('template look', () => {
       await expect.element(page.getByRole('menu')).toMatchScreenshot(`style-menu-${theme}`)
     })
 
+    it(`the blank page looks as reviewed (${theme})`, async () => {
+      // Tall enough for the whole sheet: a scrolled frame would hold the sticky toolbar too.
+      await page.viewport(1280, 1300)
+      document.documentElement.dataset['theme'] = theme
+      document.body.style.background = BACKGROUND[theme]
+      await render(<SimpleEditor outline={false} />)
+      await document.fonts.ready
+      await expect.element(page.getByText('Type / to add a block')).toBeVisible()
+      await expect(page.getByRole('main')).toMatchScreenshot(`blank-page-${theme}`)
+    })
+
     it(`the slash menu looks as reviewed (${theme})`, async () => {
       await renderTemplate(theme)
       await page.getByRole('textbox', { name: 'Document' }).click()

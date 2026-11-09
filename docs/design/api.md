@@ -490,6 +490,14 @@ A `SlashItem` can carry `markdown`, the characters that make its block when type
 line, such as `##`. The kit's menu shows it beside the title unless `editor.markdownShortcuts` is
 `'none'`. Folio-specific: TipTap's items carry no syntax.
 
+`TitleFirst` makes a letter typed on an empty document in document mode write `# ` before itself, so
+the first line is a title. Other first characters, such as `/`, `-` and digits, stay as they are. It
+is a typing rule only: TipTap's `Document.extend({ content: 'heading block*' })` has no Markdown form.
+
+The kit's `BlankPage` is what an empty, editable document in document mode offers: one hint and a
+button per `Starter` (`{ title, markdown }`), default `defaultStarters`. A button writes the
+starter's Markdown as one undo step. `SimpleEditor` shows it and takes a `starters` prop.
+
 ## 10. React
 
 ```tsx
@@ -597,7 +605,7 @@ npx shadcn add <folio-registry-url>/simple-editor.json
 |---|---|
 | `folio-primitives` | `Button`, `Toolbar`, `Tooltip`, `Kbd`, `Input`, dropdown and popover wrappers, `Icon`, and `ui.css` |
 | `folio-components` | `MarkButton`, `BlockButton`, `ListButton`, `UndoRedoButtons`, `HeadingMenu`, `ListMenu`, `InsertMenu`, `LinkPopover`, `LinkCard` (document mode's link address card), `EditorContextMenu` (Docs' right-click menu), `StyleMenu` (Normal text, Heading 1–6), `InsertMenu` (image dialog, table size grid), `FindBar`, `EditorDialogs` (word count, shortcuts), `DocumentOutline`, `PrintButton`, `DownloadButton`, `CommandButton`, `SlashMenu`, `ThemeToggle`, `ModeToggle` (Document, Live, Markdown), and the node views `ImageView`, `CalloutHeader` and `CodeBlockHeader` with `ImageWithView`, `CalloutWithView` and `CodeBlockWithView` |
-| `simple-editor` | `SimpleEditor`, laid out as Google Docs: a toolbar in Docs' order over a white page on a grey canvas, the outline beside it, the right-click menu, find bar, dialogs and link card, a slash menu, a drag handle, and React views for images, callout headers and code languages. It starts in document mode; pass `mode` to change that, `upload` to upload images, and `outline={false}` to hide the outline |
+| `simple-editor` | `SimpleEditor`, laid out as Google Docs: a toolbar in Docs' order over a white page on a grey canvas, the outline beside it, the right-click menu, find bar, dialogs and link card, a slash menu, a drag handle, and React views for images, callout headers and code languages. It starts in document mode; pass `mode` to change that, `upload` to upload images, `outline={false}` to hide the outline, and `starters` to choose what the blank page offers |
 
 ```tsx
 import { SimpleEditor } from '@/components/folio/templates/simple-editor/simple-editor'

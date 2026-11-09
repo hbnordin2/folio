@@ -1,23 +1,11 @@
-import { EditorView } from '@codemirror/view'
 import { defaultSlashItems, type Editor, type EditorOptions, StarterKit } from '@folio-editor/core'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { focusAt, makeEditor, press, until } from './helpers.ts'
+import { focusAt, makeEditor, press, typeChars, until } from './helpers.ts'
 
 const inDocument = (content: string, options: EditorOptions = {}): Editor =>
   makeEditor(content, { mode: 'document', ...options })
-
-/** Type `text` at the cursor through the editor's input handlers, as CodeMirror does for keystrokes. */
-const typeChars = (editor: Editor, text: string): void => {
-  for (const ch of text) {
-    const view = editor.view
-    const { from, to } = view.state.selection.main
-    const handlers = view.state.facet(EditorView.inputHandler)
-    const insert = () => view.state.update({ changes: { from, to, insert: ch }, selection: { anchor: from + 1 } })
-    if (handlers.every(handler => !handler(view, from, to, ch, insert))) view.dispatch(insert())
-  }
-}
 
 const key = (editor: Editor, name: string): void => {
   press(editor.view.contentDOM, name)

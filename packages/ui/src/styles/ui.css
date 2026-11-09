@@ -533,6 +533,21 @@
   font-style: italic;
 }
 
+.folio-ui-blank-hint {
+  color: var(--folio-color-muted);
+  font-size: 0.875rem;
+}
+.folio-ui-blank-starters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.folio-ui-blank-starters .folio-ui-button {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--folio-gray-a-300);
+}
+
 .folio-ui-table-grid {
   padding: 0.375rem 0.5rem;
 }

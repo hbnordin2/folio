@@ -9,11 +9,14 @@ import {
   type EditorMode,
   FileHandler,
   Placeholder,
+  type PlaceholderProps,
   SlashCommand,
   StarterKit,
+  TitleFirst,
 } from '@folio-editor/core'
 import { EditorContent, EditorProvider, useEditor } from '@folio-editor/react'
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { BlankPage } from '../../components/blank-page.tsx'
 import { BlockMenu } from '../../components/block-menu.tsx'
 import { useChromeKeys } from '../../components/chrome-keys.ts'
 import { EditorContextMenu } from '../../components/context-menu.tsx'
@@ -31,6 +34,7 @@ import { usePageZoom } from '../../components/page-zoom.ts'
 import { SelectionToolbar } from '../../components/selection-toolbar.tsx'
 import { SlashMenu } from '../../components/slash-menu.tsx'
 import { SlashMenuStore } from '../../components/slash-menu-store.ts'
+import { defaultStarters, type Starter, startsWithTitle } from '../../components/starters.ts'
 import { TableMenu } from '../../components/table-menu.tsx'
 import { useTheme } from '../../components/theme.ts'
 import type { Zoom } from '../../components/zoom-menu.tsx'
@@ -55,7 +59,15 @@ export interface SimpleEditorProps {
   readonly title?: string
   /** Called with a new name when the title is edited; with it, File › Rename and the title field rename. */
   readonly onTitleChange?: (title: string) => void
+  /** What the blank page offers to start from. Default `defaultStarters`; an empty list shows none. */
+  readonly starters?: readonly Starter[]
 }
+
+/** The placeholder: the title prompt on a document whose first letter will be a title, otherwise `text`. */
+const promptOr =
+  (text: string) =>
+  ({ editor, empty }: PlaceholderProps): string =>
+    empty && startsWithTitle(editor) ? 'Untitled' : text
 
 /** The template's editor: the StarterKit with the kit's node views, Docs' extras and the host's own. */
 const useTemplateEditor = (
@@ -88,7 +100,8 @@ const useTemplateEditor = (
       CodeBlockWithView.configure({ languages: codeLanguages }),
       ImageWithView,
       CalloutWithView,
-      Placeholder.configure({ placeholder }),
+      Placeholder.configure({ placeholder: promptOr(placeholder) }),
+      TitleFirst,
       Autocorrect,
       CharacterCount,
       ContextMenu,
@@ -107,6 +120,8 @@ const useTemplateEditor = (
 /** The menus that open from the document's own content. */
 const ContentMenus = (): ReactNode => (
   <>
+    <LinkCard />
+    <EditorContextMenu />
     <TableMenu />
     <BlockMenu />
     <SelectionToolbar />
@@ -177,6 +192,7 @@ export const SimpleEditor = ({
   outline = true,
   title,
   onTitleChange,
+  starters = defaultStarters,
 }: SimpleEditorProps): ReactNode => {
   const [slash] = useState(() => new SlashMenuStore())
   const editor = useTemplateEditor({ content, onChange, extensions, codeLanguages, placeholder, mode, upload }, slash)
@@ -207,12 +223,11 @@ export const SimpleEditor = ({
           {chrome.outlineShown ? <DocumentOutline /> : null}
           <main className="folio-simple-content folio-page-sheet">
             <EditorContent editor={editor} />
+            <BlankPage starters={starters} />
           </main>
           {chrome.live.shown ? <LiveWordCount /> : null}
         </div>
         <SlashMenu store={slash} />
-        <LinkCard />
-        <EditorContextMenu />
         <ContentMenus />
         <EditorDialogs upload={upload} liveCount={chrome.live} />
         <MenuSearch menus={chrome.menus} />

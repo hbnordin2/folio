@@ -149,6 +149,16 @@
           "target": "components/folio/components/node-views.tsx"
         },
         {
+          "path": "src/components/blank-page.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/blank-page.tsx"
+        },
+        {
+          "path": "src/components/starters.ts",
+          "type": "registry:lib",
+          "target": "components/folio/components/starters.ts"
+        },
+        {
           "path": "src/components/slash-menu.tsx",
           "type": "registry:component",
           "target": "components/folio/components/slash-menu.tsx"

@@ -1,3 +1,4 @@
+import { EditorView } from '@codemirror/view'
 import { Editor, type EditorOptions, StarterKit } from '@folio-editor/core'
 import { onTestFinished } from 'vitest'
 
@@ -11,6 +12,17 @@ export function makeEditor(content: string, options: EditorOptions = {}): Editor
     document.body.replaceChildren()
   })
   return editor
+}
+
+/** Type `text` at the cursor through the editor's input handlers, as CodeMirror does for keystrokes. */
+export const typeChars = (editor: Editor, text: string): void => {
+  for (const ch of text) {
+    const view = editor.view
+    const { from, to } = view.state.selection.main
+    const handlers = view.state.facet(EditorView.inputHandler)
+    const insert = () => view.state.update({ changes: { from, to, insert: ch }, selection: { anchor: from + 1 } })
+    if (handlers.every(handler => !handler(view, from, to, ch, insert))) view.dispatch(insert())
+  }
 }
 
 /** The text the reader sees: the editable content without hidden syntax. */

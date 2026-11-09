@@ -169,6 +169,54 @@
   }
 }
 
+/* The blank page lies over the sheet; its starters stay at the bottom of the window. */
+.folio-page .folio-page-sheet:has(.folio-ui-blank-page) {
+  position: relative;
+  min-height: max(calc(1056px * var(--folio-page-zoom)), 60vh);
+}
+.folio-page .folio-ui-blank-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.folio-page .folio-ui-blank-hint {
+  position: absolute;
+  top: calc((var(--folio-page-margin) + 44pt) * var(--folio-page-zoom));
+  left: calc(var(--folio-page-margin) * var(--folio-page-zoom));
+  margin: 0;
+}
+.folio-page .folio-ui-blank-starters {
+  position: sticky;
+  bottom: 1.5rem;
+  padding: 1.5rem;
+  pointer-events: auto;
+}
+/* The first line takes a title's size, so the caret and prompt match the first typed letter. */
+.folio-page .folio-page-sheet:has(.folio-ui-blank-page[data-title]) .folio.cm-editor .cm-line {
+  padding-top: calc(14pt * var(--folio-page-zoom));
+  font-size: calc(20pt * var(--folio-page-zoom));
+}
+.folio-page .folio-page-sheet:has(.folio-ui-blank-page[data-title]) .folio.cm-editor .folio-placeholder {
+  font-style: normal;
+}
+@media (max-width: 860px) {
+  .folio-page .folio-page-sheet:has(.folio-ui-blank-page) {
+    min-height: 60vh;
+  }
+  .folio-page .folio-ui-blank-hint {
+    top: calc(1.5rem + 44pt);
+    left: 1.25rem;
+  }
+}
+@media (max-width: 480px) {
+  .folio-page .folio-ui-blank-starters {
+    bottom: calc(var(--folio-ui-toolbar-height) + 0.75rem);
+  }
+}
+
 /* Printing draws the document alone, edge to edge on the paper. */
 .folio-print .folio.cm-editor {
   --folio-content-padding: 0;
