@@ -40,9 +40,11 @@ export const SlashMenu = ({ store }: { readonly store: SlashMenuStore }): ReactN
   const { props, selected } = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
   const editor = useCurrentEditor()
   const [floating, setFloating] = useState<HTMLDivElement | null>(null)
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles, isPositioned } = useFloating({
     open: props !== null,
     placement: 'bottom-start',
+    // `transform` is left to the menu's entrance, which would otherwise override where this puts it.
+    transform: false,
     middleware: [offset(MENU_OFFSET), flip(), shift({ padding: 8 })],
     whileElementsMounted: autoUpdate,
     elements: { floating },
@@ -57,7 +59,8 @@ export const SlashMenu = ({ store }: { readonly store: SlashMenuStore }): ReactN
   return createPortal(
     <div
       ref={setFloating}
-      style={floatingStyles}
+      style={isPositioned ? floatingStyles : { ...floatingStyles, visibility: 'hidden' }}
+      data-positioned={isPositioned ? '' : undefined}
       className="folio-theme folio-ui-menu folio-ui-slash"
       role="listbox"
       aria-label="Insert block"

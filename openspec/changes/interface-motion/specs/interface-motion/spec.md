@@ -12,7 +12,7 @@ The `/` menu MUST NOT be visible anywhere but at the caret, on any frame of its 
 
 #### Scenario: Opening the menu
 
-- **WHEN** `/` is typed at the end of the third line of the document `a\n\nb\n\nc`
+- **WHEN** `/` is typed on the empty last line of the document `a\n\nb\n\n`
 - **THEN** with the entrance held at its first frame, the menu's left and top are within 12 pixels of the caret's left and bottom
 - **TEST** `packages/ui/test/motion.browser.test.tsx` › "the slash menu starts at the caret"
 
@@ -24,19 +24,25 @@ The `/` menu MUST NOT be visible anywhere but at the caret, on any frame of its 
 
 ### Requirement: Surfaces arrive and leave
 
-Dialogs and the blank page MUST have an entrance. Menus, popovers and tooltips MUST have an entrance and an exit, and MUST be removed once the exit ends.
+Dialogs and the blank page MUST have an entrance. Menus, popovers and tooltips MUST have an entrance and an exit, and MUST be removed once the exit ends. A menu of the menu bar MUST have no exit.
 
 #### Scenario: A dialog opens
 
-- **WHEN** the "Search the menus" dialog opens
+- **WHEN** a `Modal` opens
 - **THEN** its panel has a running animation
 - **TEST** `packages/ui/test/motion.browser.test.tsx` › "a dialog has an entrance"
 
 #### Scenario: A menu closes
 
-- **WHEN** an open toolbar menu is dismissed with Escape
+- **WHEN** an open `DropdownMenu` is dismissed with Escape
 - **THEN** the menu has a running animation and is still present, and once that animation is finished it is gone from the page
 - **TEST** `packages/ui/test/motion.browser.test.tsx` › "a menu leaves and is then removed"
+
+#### Scenario: Going from one menu bar menu to the next
+
+- **WHEN** an item in the menu bar's Format menu is chosen, and File is clicked straight after
+- **THEN** the File menu opens and stays open
+- **TEST** `packages/ui/test/menu-bar.browser.test.tsx` › "menu items run their features"
 
 ### Requirement: A task checkbox animates only when toggled
 
@@ -47,6 +53,12 @@ A task checkbox MUST animate when a person toggles it, and MUST NOT animate when
 - **WHEN** the checkbox of `- [ ] a` is clicked
 - **THEN** the Markdown is `- [x] a`, the input element is the same one as before, and it has a running transition
 - **TEST** `packages/core/test/motion.browser.test.ts` › "a toggled checkbox animates in place"
+
+#### Scenario: A real click
+
+- **WHEN** a person clicks the checkbox of `- [ ] a`
+- **THEN** the Markdown is `- [x] a` and the checkbox shows as checked
+- **TEST** `packages/core/test/motion.browser.test.ts` › "a click leaves the checkbox checked"
 
 #### Scenario: Opening a checked task
 
@@ -61,19 +73,25 @@ A moved block MUST be tinted briefly at its new position. The tint MUST NOT chan
 #### Scenario: Moving by command
 
 - **WHEN** `moveBlockDown` runs on `a` in `a\n\nb`
-- **THEN** the Markdown is `b\n\na`, and the line `a` has the class `folio-block-moved`
+- **THEN** the Markdown is `b\n\na`, and a visible element with the class `folio-block-moved` covers the line `a`
 - **TEST** `packages/core/test/motion.browser.test.ts` › "a moved block is tinted where it landed"
+
+#### Scenario: Moving a table
+
+- **WHEN** `moveBlockDown` runs on the table in `| a |\n| - |\n| b |\n\nc`
+- **THEN** the Markdown is `c\n\n| a |\n| - |\n| b |`, and a visible element with the class `folio-block-moved` has a height greater than one line
+- **TEST** `packages/core/test/motion.browser.test.ts` › "a moved table is tinted"
 
 #### Scenario: The next action clears it
 
 - **WHEN** the block has been moved and the caret then moves
-- **THEN** no line has the class `folio-block-moved`
+- **THEN** no element with the class `folio-block-moved` is visible
 - **TEST** `packages/core/test/motion.browser.test.ts` › "the tint clears on the next action"
 
 #### Scenario: A change that is not a move
 
 - **WHEN** `x` is typed in `a\n\nb`
-- **THEN** no line has the class `folio-block-moved`
+- **THEN** no element with the class `folio-block-moved` is visible
 - **TEST** `packages/core/test/motion.browser.test.ts` › "typing does not tint"
 
 ### Requirement: Typing does not animate

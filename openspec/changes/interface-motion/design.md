@@ -18,9 +18,9 @@ See `proposal.md` for why. The current state, read from the code:
 
 ## Decisions
 
-### Entrances use `scale` and `translate`, never `transform`
+### The `/` menu is placed with `left` and `top`
 
-`folio-ui-in` animates the individual `scale` property, which composes with an inline `transform` instead of replacing it. This is what the selection toolbar already does with `translate`. Alternative: a wrapper element around the `/` menu; it adds DOM to solve what one property solves.
+The menu passes `transform: false` to Floating UI, so it is placed by `left` and `top` and `folio-ui-in` can keep animating `transform`. Rejected: animating the individual `scale` property. `scale` applies outside `transform`, so it would also multiply the menu's offset, and at 500 pixels down the first frame would be 20 pixels from the caret.
 
 ### The `/` menu stays hidden until it is placed
 
@@ -32,15 +32,15 @@ A `prefers-reduced-motion: reduce` block in `tokens.css` sets every duration tok
 
 ### Exits are Radix's `data-state="closed"`
 
-Radix keeps closed content mounted until its animation ends, so an exit is CSS only. The `/` menu, the selection toolbar and `Modal` have no such mechanism. The first two should leave at once anyway (see the proposal). `Modal` gets an entrance only; an exit would need delayed unmounting and focus return for a 100 ms effect.
+Radix keeps closed content mounted until its animation ends, so an exit is CSS only. The `/` menu, the selection toolbar and `Modal` have no such mechanism. The first two should leave at once anyway (see the proposal). `Modal` gets an entrance only; an exit would need delayed unmounting and focus return for a 100 ms effect. Menu bar menus also leave at once, as they do in Google Docs: a menu still leaving when the next one opens closes the new one as it unmounts.
 
 ### The tick animates through `updateDOM`
 
-`CheckboxWidget` gains `updateDOM`, which sets `checked` and the label on the existing input, so CSS transitions run on a toggle. A widget drawn fresh, on opening or scrolling, starts in its final state, so nothing animates. The tick is always present and goes from `scale: 0.6; opacity: 0` to full. The `mousedown` handler reads `box.checked` instead of the widget's `this.checked`, which would otherwise go stale.
+`CheckboxWidget` gains `updateDOM`, which sets `checked` and the label on the existing input, so CSS transitions run on a toggle. A widget drawn fresh, on opening or scrolling, starts in its final state, so nothing animates. The tick is always present and goes from `scale: 0.6; opacity: 0` to full. The `mousedown` handler reads `box.checked` instead of the widget's `this.checked`, which would otherwise go stale. The input now survives the toggle, so the browser's own `click` toggle would undo it; a `click` listener prevents that default.
 
-### The moved-block tint lives in `BlockCommands`
+### The moved-block tint reuses the block highlight's rectangle
 
-A state field beside `block-highlight.ts` watches transactions with the user events `move.line` and `move.drop`, and takes the moved range from the change that inserts text. It draws one line decoration per line, with a tint that fades through a CSS animation, and clears on the next transaction. It is view state, like the existing block highlight, and is absent from the Markdown. `BlockCommands` is in `StarterKit`; a drop with `DragHandle` but no `BlockCommands` gets no tint. Alternative: a separate extension; it would hold one field and need installing beside the other two.
+`Tint` in `packages/core/src/extensions/block-commands/block-highlight.ts`, which draws one rectangle over a block for the block menu, takes its field and class as arguments, and draws the moved block too. A second state field watches transactions with the user events `move.line` and `move.drop`, and takes the moved range from the change that inserts text, without the blank lines around it. It clears on the next edit or selection change, and not on a transaction that only carries effects. The rectangle's background fades through a CSS animation, restarted when the range changes. It is view state and is absent from the Markdown. `BlockCommands` is in `StarterKit`; a drop with `DragHandle` but no `BlockCommands` gets no tint. Rejected: line decorations, which cannot reach a table because a table has no lines.
 
 ### Public names
 
@@ -56,7 +56,7 @@ New internal CSS class: `folio-block-moved`. No exports, options, commands or ev
 
 - Screenshot tests may catch an animation in flight. Mitigation: the affected screenshots wait for `getAnimations()` to finish.
 - `:active` scale on buttons could disturb a tooltip anchor. `scale` is 0.97 at most and does not change layout.
-- A tint on a very long moved block fades across all of its drawn lines. This is accepted.
+- The tint covers the moved block as one rectangle, including lines outside the viewport. This is accepted.
 
 ## Migration Plan
 

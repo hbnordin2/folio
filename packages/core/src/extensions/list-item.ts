@@ -15,6 +15,8 @@ export interface ListItemOptions {
 /** How far past a task's marker start its `[` can be: `- [`, or `10. [` in an ordered task. */
 const MARKER_REACH = 8
 
+const labelFor = (checked: boolean): string => (checked ? 'Completed task' : 'Task')
+
 class CheckboxWidget extends WidgetType {
   readonly checked: boolean
   constructor(checked: boolean) {
@@ -30,16 +32,28 @@ class CheckboxWidget extends WidgetType {
     const box = document.createElement('input')
     box.type = 'checkbox'
     box.checked = this.checked
-    box.setAttribute('aria-label', this.checked ? 'Completed task' : 'Task')
+    box.setAttribute('aria-label', labelFor(this.checked))
     box.addEventListener('mousedown', event => {
       event.preventDefault()
       // The widget replaces `- [ ] `, so the state character is three after its start.
       const start = view.posAtDOM(wrap)
       const at = start + view.state.sliceDoc(start, start + MARKER_REACH).indexOf('[') + 1
-      view.dispatch({ changes: { from: at, to: at + 1, insert: this.checked ? ' ' : 'x' }, userEvent: 'input.toggle' })
+      view.dispatch({ changes: { from: at, to: at + 1, insert: box.checked ? ' ' : 'x' }, userEvent: 'input.toggle' })
+    })
+    // The document decides the state; the browser's own toggle would undo `updateDOM`.
+    box.addEventListener('click', event => {
+      event.preventDefault()
     })
     wrap.append(box)
     return wrap
+  }
+  // Kept across a toggle, so the tick's transition has a state to run from.
+  override updateDOM(dom: HTMLElement): boolean {
+    const box = dom.querySelector('input')
+    if (!box) return false
+    box.checked = this.checked
+    box.setAttribute('aria-label', labelFor(this.checked))
+    return true
   }
   // Clicks on the checkbox reach the editor, which keeps focus and selection where they were.
   override ignoreEvent(): boolean {

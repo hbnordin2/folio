@@ -56,3 +56,17 @@
   box-shadow: 0 0 0 0.25rem var(--folio-color-selection);
   pointer-events: none;
 }
+/* Where a moved block landed: the same rectangle, fading out. */
+.folio.cm-editor .folio-block-moved {
+  position: absolute;
+  z-index: 1;
+  border-radius: var(--folio-radius-sm);
+  pointer-events: none;
+  animation: folio-block-settle var(--folio-duration-settle) var(--folio-easing);
+}
+@keyframes folio-block-settle {
+  from {
+    background: var(--folio-color-selection);
+    box-shadow: 0 0 0 0.25rem var(--folio-color-selection);
+  }
+}

@@ -82,7 +82,10 @@
     0 2px 3px rgba(17, 24, 39, 0.02);
   --folio-duration-short: 0.1s;
   --folio-duration: 0.2s;
+  --folio-duration-enter: 0.15s;
+  --folio-duration-settle: 0.8s;
   --folio-easing: cubic-bezier(0.46, 0.03, 0.52, 0.96);
+  --folio-easing-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   color: var(--folio-color-text);
   font-family: var(--folio-font);
@@ -139,4 +142,15 @@
   --folio-code-function: #8ab4ff;
   --folio-code-type: #ffcb6b;
   --folio-code-property: #ff9e9e;
+}
+
+/* Every duration is one of these tokens, so this one rule turns off all motion. */
+@media (prefers-reduced-motion: reduce) {
+  .folio,
+  .folio-theme {
+    --folio-duration-short: 0s;
+    --folio-duration: 0s;
+    --folio-duration-enter: 0s;
+    --folio-duration-settle: 0s;
+  }
 }

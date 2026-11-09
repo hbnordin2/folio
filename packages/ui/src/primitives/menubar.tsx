@@ -35,7 +35,13 @@ export const MenubarMenu = ({
   <RadixMenubar.Menu value={label}>
     <RadixMenubar.Trigger className="folio-ui-menubar-trigger">{label}</RadixMenubar.Trigger>
     <RadixMenubar.Portal>
-      <RadixMenubar.Content className="folio-theme folio-ui-menu" align="start" sideOffset={4} aria-label={label}>
+      <RadixMenubar.Content
+        className="folio-theme folio-ui-menu"
+        data-menubar=""
+        align="start"
+        sideOffset={4}
+        aria-label={label}
+      >
         {children}
       </RadixMenubar.Content>
     </RadixMenubar.Portal>
@@ -81,7 +87,7 @@ export const MenubarSub = ({
       <Icon name="chevron-right" className="folio-ui-menu-shortcut" />
     </RadixMenubar.SubTrigger>
     <RadixMenubar.Portal>
-      <RadixMenubar.SubContent className="folio-theme folio-ui-menu" sideOffset={2} aria-label={label}>
+      <RadixMenubar.SubContent className="folio-theme folio-ui-menu" data-menubar="" sideOffset={2} aria-label={label}>
         {children}
       </RadixMenubar.SubContent>
     </RadixMenubar.Portal>

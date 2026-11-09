@@ -43,6 +43,17 @@
     transform: scale(0.96);
   }
 }
+@keyframes folio-ui-out {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+@keyframes folio-ui-fade {
+  from {
+    opacity: 0;
+  }
+}
 
 /* ---- Button ---- */
 
@@ -66,7 +77,11 @@
   cursor: pointer;
   transition:
     background-color var(--folio-duration) var(--folio-easing),
-    color var(--folio-duration) var(--folio-easing);
+    color var(--folio-duration) var(--folio-easing),
+    scale var(--folio-duration-short) var(--folio-easing-out);
+}
+.folio-ui-button:active:not(:disabled) {
+  scale: 0.97;
 }
 .folio-ui-button:hover:not(:disabled) {
   background: var(--folio-ui-hover);
@@ -194,7 +209,7 @@
   color: var(--folio-ui-tooltip-text);
   font: 500 0.75rem / 1.2 var(--folio-ui-font);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  animation: folio-ui-in 120ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: folio-ui-in var(--folio-duration-enter) var(--folio-easing-out);
 }
 .folio-ui-tooltip-keys {
   display: inline-flex;
@@ -219,8 +234,22 @@
   font-family: var(--folio-ui-font);
   box-shadow: var(--folio-shadow);
   transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-popover-content-transform-origin));
-  animation: folio-ui-in 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: folio-ui-in var(--folio-duration-enter) var(--folio-easing-out);
   outline: none;
+}
+/* Radix keeps closed content mounted until this ends. A menu bar's menu goes at once: one still
+   leaving would take the next menu down with it when it unmounts. */
+.folio-ui-menu[data-state="closed"]:not([data-menubar]),
+.folio-ui-popover[data-state="closed"],
+.folio-ui-tooltip[data-state="closed"] {
+  animation: folio-ui-out var(--folio-duration-short) var(--folio-easing-out) forwards;
+}
+/* Placed by `left` and `top`; held back until then, so its first frame is at the caret. */
+.folio-ui-slash {
+  transform-origin: top left;
+}
+.folio-ui-slash:not([data-positioned]) {
+  animation: none;
 }
 .folio-ui-popover {
   min-width: 0;
@@ -246,7 +275,12 @@
   cursor: pointer;
   outline: none;
   user-select: none;
-  transition: background-color var(--folio-duration-short) var(--folio-easing);
+  transition:
+    background-color var(--folio-duration-short) var(--folio-easing),
+    scale var(--folio-duration-short) var(--folio-easing-out);
+}
+.folio-ui-menu-item:active:not([data-disabled]) {
+  scale: 0.98;
 }
 .folio-ui-menu-item[data-highlighted],
 .folio-ui-menu-item[data-selected="true"] {
@@ -439,18 +473,14 @@
   background: var(--folio-ui-surface);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 }
-.folio-ui-selection-toolbar[data-state="open"] {
+.folio-ui-selection-toolbar[data-state="open"],
+.folio-ui-link-card[data-state="open"] {
   animation: folio-ui-selection-toolbar-in var(--folio-duration-short) var(--folio-easing);
 }
 @keyframes folio-ui-selection-toolbar-in {
   from {
     opacity: 0;
     translate: 0 0.25rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .folio-ui-selection-toolbar[data-state="open"] {
-    animation: none;
   }
 }
 .folio-ui-link-card {
@@ -533,6 +563,9 @@
   font-style: italic;
 }
 
+.folio-ui-blank-page {
+  animation: folio-ui-fade var(--folio-duration) var(--folio-easing-out);
+}
 .folio-ui-blank-hint {
   color: var(--folio-color-muted);
   font-size: 0.875rem;
@@ -583,8 +616,10 @@
   display: grid;
   place-items: center;
   background: rgba(0, 0, 0, 0.4);
+  animation: folio-ui-fade var(--folio-duration-enter) var(--folio-easing-out);
 }
 .folio-ui-modal {
+  animation: folio-ui-in var(--folio-duration-enter) var(--folio-easing-out);
   display: grid;
   gap: 0.75rem;
   width: min(28rem, calc(100vw - 2rem));

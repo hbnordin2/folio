@@ -1,5 +1,4 @@
-import type { Extension as CodeMirrorExtension } from '@codemirror/state'
-import { StateEffect, StateField } from '@codemirror/state'
+import { type Extension as CodeMirrorExtension, StateEffect, StateField, type Transaction } from '@codemirror/state'
 import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
 
 interface BlockRange {
@@ -20,27 +19,53 @@ const highlighted = StateField.define<BlockRange | null>({
   },
 })
 
+/** Where the moved text went: the change that inserts, without the blank lines it carries. */
+const landingOf = (tr: Transaction): BlockRange | null => {
+  const landings: BlockRange[] = []
+  tr.changes.iterChangedRanges((_fromA, _toA, from, to) => {
+    const text = tr.newDoc.sliceString(from, to)
+    if (text !== '') {
+      landings.push({
+        from: from + text.length - text.trimStart().length,
+        to: to - text.length + text.trimEnd().length,
+      })
+    }
+  }, true)
+  return landings[0] ?? null
+}
+
+/** The block a move just put down, until the person does something else. */
+const moved = StateField.define<BlockRange | null>({
+  create: () => null,
+  update(value, tr) {
+    if (tr.isUserEvent('move.line') || tr.isUserEvent('move.drop')) return landingOf(tr)
+    return tr.docChanged || tr.selection ? null : value
+  },
+})
+
 const px = (length: string): number => Number(length.slice(0, -'px'.length))
 
 /** One rectangle over the block's lines. Line decorations cannot reach a table, which has no lines. */
 class Tint {
   readonly #view: EditorView
+  readonly #field: StateField<BlockRange | null>
   readonly #element: HTMLElement
 
-  constructor(view: EditorView) {
+  constructor(view: EditorView, field: StateField<BlockRange | null>, className: string) {
     this.#view = view
+    this.#field = field
     this.#element = document.createElement('div')
-    this.#element.className = 'folio-block-highlight'
+    this.#element.className = className
     this.#element.hidden = true
     view.dom.append(this.#element)
   }
 
-  #place(): void {
+  #place(restart: boolean): void {
     const view = this.#view
     view.requestMeasure({
       key: this,
       read: () => {
-        const range = view.state.field(highlighted)
+        const range = view.state.field(this.#field)
         if (!range) return null
         const host = view.dom.getBoundingClientRect()
         const content = view.contentDOM.getBoundingClientRect()
@@ -62,13 +87,16 @@ class Tint {
         this.#element.style.left = `${String(box.left)}px`
         this.#element.style.width = `${String(box.width)}px`
         this.#element.style.height = `${String(box.height)}px`
+        // A second move in a row lands on the same element, and its fade starts again.
+        if (restart) for (const animation of this.#element.getAnimations()) animation.currentTime = 0
       },
     })
   }
 
   update(update: ViewUpdate): void {
-    const range = update.state.field(highlighted)
-    if (range !== update.startState.field(highlighted) || (range && update.geometryChanged)) this.#place()
+    const range = update.state.field(this.#field)
+    const changed = range !== update.startState.field(this.#field)
+    if (changed || (range && update.geometryChanged)) this.#place(changed)
   }
 
   destroy(): void {
@@ -76,4 +104,12 @@ class Tint {
   }
 }
 
-export const blockHighlight: CodeMirrorExtension = [highlighted, ViewPlugin.define(view => new Tint(view))]
+const tintOf = (field: StateField<BlockRange | null>, className: string): CodeMirrorExtension => [
+  field,
+  ViewPlugin.define(view => new Tint(view, field, className)),
+]
+
+export const blockHighlight: CodeMirrorExtension = [
+  tintOf(highlighted, 'folio-block-highlight'),
+  tintOf(moved, 'folio-block-moved'),
+]

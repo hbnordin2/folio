@@ -21,7 +21,7 @@ Out of scope:
 - Typing, and anything else that moves text while writing. Characters, lines and the page never animate.
 - A gliding caret. Google Docs' caret jumps, and Document mode follows Docs.
 - Blocks sliding to their new position. Lines are drawn only near the viewport, so a block can leave the drawn range mid-move.
-- An exit animation for the `/` menu and the selection toolbar. They close because of typing or selecting, and must get out of the way at once.
+- An exit animation for the `/` menu and the selection toolbar, which close because of typing or selecting and must get out of the way at once, or for the menu bar's menus, which leave at once in Google Docs.
 - The animation of mode changes and zoom.
 
 ## Capabilities
