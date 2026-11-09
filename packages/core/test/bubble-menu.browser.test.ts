@@ -74,3 +74,44 @@ describe('a bubble menu', () => {
     expect(editor.getMarkdown()).toContain('word')
   })
 })
+
+const centreOf = (rect: DOMRect): number => rect.left + rect.width / 2
+
+const menuOver = async (content: string, selection: { from: number; to: number }): Promise<HTMLElement> => {
+  const element = document.createElement('div')
+  element.textContent = 'toolbar'
+  element.style.width = '120px'
+  document.body.append(element)
+  const editor = makeEditor(content, { extensions: [StarterKit, BubbleMenu.configure({ element })] })
+  await focusAt(editor, selection.from)
+  editor.commands.setTextSelection(selection)
+  await until(() => element.dataset['state'] === 'open' && element.style.visibility === 'visible')
+  return element
+}
+
+describe('centring over a selection of several lines', () => {
+  const WRAPPED = 'word '.repeat(60).trim()
+  /** Within this many pixels counts as centred: the menu's own position is rounded. */
+  const CENTRED = 2
+
+  it('the menu is centred over a paragraph that wraps', async () => {
+    const element = await menuOver(`${WRAPPED}\n\nnext`, { from: 0, to: WRAPPED.length })
+    const line = document.querySelector('.cm-line')?.getBoundingClientRect()
+    if (!line) throw new Error('no line')
+    await until(() => Math.abs(centreOf(element.getBoundingClientRect()) - centreOf(line)) < CENTRED)
+    expect(Math.abs(centreOf(element.getBoundingClientRect()) - centreOf(line))).toBeLessThan(CENTRED)
+  })
+
+  it('the menu is centred over the widest of several short lines', async () => {
+    const content = 'short\nmuch longer line of text\ntiny'
+    const element = await menuOver(content, { from: 0, to: content.length })
+    const lines = [...document.querySelectorAll('.cm-line')]
+    const text = document.createRange()
+    const widest = lines[1]
+    if (!widest) throw new Error('no line')
+    text.selectNodeContents(widest)
+    const expected = centreOf(text.getBoundingClientRect())
+    await until(() => Math.abs(centreOf(element.getBoundingClientRect()) - expected) < CENTRED)
+    expect(Math.abs(centreOf(element.getBoundingClientRect()) - expected)).toBeLessThan(CENTRED)
+  })
+})

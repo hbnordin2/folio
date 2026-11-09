@@ -1,4 +1,5 @@
 import { syntaxTree } from '@codemirror/language'
+import type { Line } from '@codemirror/state'
 import { type EditorView, type PluginValue, ViewPlugin, type ViewUpdate } from '@codemirror/view'
 import { computePosition, flip, offset, type Placement, shift } from '@floating-ui/dom'
 import type { Editor } from '../editor/editor.ts'
@@ -130,14 +131,45 @@ const menuPlugin = (
     }
   })
 
+interface Span {
+  readonly left: number
+  readonly right: number
+}
+
+/** How far across the page the part of `line` from `from` to `to` reaches. A wrapped line fills its box. */
+const lineSpan = (view: EditorView, line: Line, from: number, to: number): Span | null => {
+  const start = view.coordsAtPos(Math.max(from, line.from), 1)
+  const end = view.coordsAtPos(Math.min(to, line.to), -1)
+  if (!start || !end) return null
+  if (start.top === end.top) return { left: Math.min(start.left, end.left), right: Math.max(start.right, end.right) }
+  const { node } = view.domAtPos(line.from)
+  const element = node instanceof Element ? node : node.parentElement
+  const box = element?.closest('.cm-line')?.getBoundingClientRect()
+  return box ? { left: box.left, right: box.right } : { left: start.left, right: end.right }
+}
+
+/** How far across the page the drawn lines of the selection reach. */
+const selectionSpan = (view: EditorView, from: number, to: number): Span | null => {
+  let span: Span | null = null
+  const last = Math.min(to, view.viewport.to)
+  for (let pos = Math.max(from, view.viewport.from); pos <= last; ) {
+    const line = view.state.doc.lineAt(pos)
+    const part = lineSpan(view, line, from, to)
+    if (part) {
+      span = span ? { left: Math.min(span.left, part.left), right: Math.max(span.right, part.right) } : part
+    }
+    pos = line.to + 1
+  }
+  return span
+}
+
+/** The selected text's box: a menu centres over the whole of it, however many lines it runs to. */
 const selectionRect = (view: EditorView, from: number, to: number): DOMRect | null => {
   const start = view.coordsAtPos(from, 1)
   const end = view.coordsAtPos(to, -1)
-  if (!start || !end) return null
-  const left = Math.min(start.left, end.left)
-  const right = Math.max(start.right, end.right)
-  // A selection over several lines centres on its first line, as TipTap's does.
-  return new DOMRect(left, start.top, start.top === end.top ? right - left : 1, end.bottom - start.top)
+  const span = selectionSpan(view, from, to)
+  if (!start || !end || !span) return null
+  return new DOMRect(span.left, start.top, span.right - span.left, end.bottom - start.top)
 }
 
 const caretRect = (view: EditorView, from: number): DOMRect | null => {
