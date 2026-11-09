@@ -308,6 +308,26 @@
           "path": "src/components/open-link.ts",
           "type": "registry:component",
           "target": "components/folio/components/open-link.ts"
+        },
+        {
+          "path": "src/components/suggestion-list.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/suggestion-list.tsx"
+        },
+        {
+          "path": "src/components/mention-menu.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/mention-menu.tsx"
+        },
+        {
+          "path": "src/components/link-preview.ts",
+          "type": "registry:component",
+          "target": "components/folio/components/link-preview.ts"
+        },
+        {
+          "path": "src/components/properties-view.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/properties-view.tsx"
         }
       ]
     },
@@ -323,6 +343,11 @@
           "path": "src/templates/simple-editor/simple-editor.tsx",
           "type": "registry:block",
           "target": "components/folio/templates/simple-editor/simple-editor.tsx"
+        },
+        {
+          "path": "src/templates/simple-editor/use-template-editor.ts",
+          "type": "registry:block",
+          "target": "components/folio/templates/simple-editor/use-template-editor.ts"
         },
         {
           "path": "src/templates/simple-editor/simple-editor.css",

@@ -152,6 +152,13 @@ const viewMenu = (editor: Editor, chrome: ChromeState): TopMenu => ({
     ...(chrome.outline
       ? [item('Show outline', () => chrome.outline?.set(!chrome.outline.shown), { checked: chrome.outline.shown })]
       : []),
+    ...(editor.getMeta('invisibleCharacters')
+      ? [
+          item('Show invisible characters', () => editor.commands.toggleInvisibleCharacters(), {
+            checked: editor.isActive('invisibleCharacters'),
+          }),
+        ]
+      : []),
     item('Show Markdown for this block', () => editor.commands.revealBlock(), {
       shortcut: 'Mod-Alt-/',
       disabled: editor.mode !== 'document',

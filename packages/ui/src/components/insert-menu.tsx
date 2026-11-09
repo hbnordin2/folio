@@ -130,6 +130,7 @@ export const ImageDialog = ({
 const TextInsertItems = ({ editor }: { readonly editor: Editor }): ReactNode => {
   const emoji = editor.getMeta('emoji')
   const footnote = editor.getMeta('footnote')
+  const properties = editor.getMeta('frontmatter')
   const math = editor.getMeta('mathematics')
   return (
     <>
@@ -138,6 +139,14 @@ const TextInsertItems = ({ editor }: { readonly editor: Editor }): ReactNode => 
           label={`${emoji.label}…`}
           icon={emoji.icon}
           onSelect={() => editor.commands.openDialog('emoji')}
+        />
+      ) : null}
+      {properties ? (
+        <DropdownMenuItem
+          label={properties.label}
+          icon={properties.icon}
+          disabled={!editor.can().insertFrontmatter()}
+          onSelect={() => editor.commands.insertFrontmatter()}
         />
       ) : null}
       {footnote ? (

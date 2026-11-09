@@ -22,6 +22,7 @@ const SYNTAX_NODES = new Set([
   'CalloutMark',
   'TableDelimiter',
   'Escape',
+  'Frontmatter',
 ])
 
 /**
@@ -45,6 +46,8 @@ const syntaxRanges = (state: EditorState, from: number, to: number): [number, nu
       // An escape hides only its backslash: `\*` reads as `*`.
       let end = node.name === 'Escape' ? node.from + 1 : node.to
       if (SPACED_MARKS.has(node.name) && state.sliceDoc(end, end + 1) === ' ') end++
+      // Nothing is left above the text, not even the blank lines that set frontmatter apart.
+      if (node.name === 'Frontmatter') while (state.sliceDoc(end, end + 1) === '\n') end++
       cut.push([Math.max(node.from, from), Math.min(end, to)])
       return false
     },

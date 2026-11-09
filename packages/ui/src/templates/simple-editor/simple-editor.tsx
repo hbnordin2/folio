@@ -1,24 +1,8 @@
 import type { LanguageDescription } from '@codemirror/language'
-import {
-  type AnyExtension,
-  Autocorrect,
-  CharacterCount,
-  ContextMenu,
-  DragHandle,
-  defaultSlashItems,
-  type Editor,
-  type EditorMode,
-  FileHandler,
-  filterSlashItems,
-  Placeholder,
-  type PlaceholderProps,
-  SlashCommand,
-  StarterKit,
-  TitleFirst,
-} from '@folio-editor/core'
-import { Emoji, type EmojiItem, emojiSlashItem } from '@folio-editor/emoji'
-import { EditorContent, EditorProvider, useEditor } from '@folio-editor/react'
-import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import type { AnyExtension, Editor, EditorMode } from '@folio-editor/core'
+import type { EmojiItem } from '@folio-editor/emoji'
+import { EditorContent, EditorProvider } from '@folio-editor/react'
+import { type ReactNode, type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { BlankPage } from '../../components/blank-page.tsx'
 import { BlockMenu, type HeadingLink } from '../../components/block-menu.tsx'
 import { useChromeKeys } from '../../components/chrome-keys.ts'
@@ -31,19 +15,21 @@ import { EmojiMenu } from '../../components/emoji-menu.tsx'
 import { EmojiPicker } from '../../components/emoji-picker.tsx'
 import { FindBar } from '../../components/find-bar.tsx'
 import { LinkCard } from '../../components/link-popover.tsx'
+import type { LinkPreviewFetcher } from '../../components/link-preview.ts'
+import { MentionMenu } from '../../components/mention-menu.tsx'
 import { MenuSearch } from '../../components/menu-search.tsx'
 import { LiveWordCount } from '../../components/mode-menu.tsx'
-import { CalloutWithView, CodeBlockWithView, ImageWithView } from '../../components/node-view-extensions.ts'
 import { DocumentOutline } from '../../components/outline.tsx'
 import { usePageZoom } from '../../components/page-zoom.ts'
 import { SelectionToolbar } from '../../components/selection-toolbar.tsx'
 import { SlashMenu } from '../../components/slash-menu.tsx'
 import { SlashMenuStore } from '../../components/slash-menu-store.ts'
-import { defaultStarters, type Starter, startsWithTitle } from '../../components/starters.ts'
+import { defaultStarters, type Starter } from '../../components/starters.ts'
 import { SuggestionMenuStore } from '../../components/suggestion-menu-store.ts'
 import { TableMenu } from '../../components/table-menu.tsx'
 import { useTheme } from '../../components/theme.ts'
 import type { Zoom } from '../../components/zoom-menu.tsx'
+import { type MentionSource, type TemplateMenus, useTemplateEditor } from './use-template-editor.ts'
 
 export interface SimpleEditorProps {
   /** The Markdown to start with. */
@@ -69,84 +55,38 @@ export interface SimpleEditorProps {
   readonly starters?: readonly Starter[]
   /** What "Copy link to heading" copies, from the heading's slug, such as a full URL. Default `#slug`. */
   readonly headingLink?: HeadingLink
+  /** Fetches what the link card shows about a page, from the host's own server. */
+  readonly linkPreview?: LinkPreviewFetcher
+  /** The people typing `@` offers. Without it, `@` is plain text. */
+  readonly mentions?: MentionSource
 }
 
-/** The placeholder: the title prompt on a document whose first letter will be a title, otherwise `text`. */
-const promptOr =
-  (text: string) =>
-  ({ editor, empty }: PlaceholderProps): string =>
-    empty && startsWithTitle(editor) ? 'Untitled' : text
-
-/** The stores behind the template's two suggestion menus. */
-interface TemplateMenus {
-  readonly slash: SlashMenuStore
-  readonly emoji: SuggestionMenuStore<EmojiItem>
+/** The page's stylesheet scales the sheet, its margins and its text by this factor. */
+const useZoomStyle = (root: RefObject<HTMLDivElement | null>, zoom: number): void => {
+  useLayoutEffect(() => {
+    root.current?.style.setProperty('--folio-page-zoom', String(zoom))
+  }, [root, zoom])
 }
-
-/** The template's editor: the StarterKit with the kit's node views, Docs' extras and the host's own. */
-const useTemplateEditor = (
-  {
-    content,
-    onChange,
-    extensions,
-    codeLanguages,
-    placeholder,
-    mode,
-    upload,
-  }: {
-    readonly content: string
-    readonly onChange: ((markdown: string) => void) | undefined
-    readonly extensions: readonly AnyExtension[]
-    readonly codeLanguages: readonly LanguageDescription[]
-    readonly placeholder: string
-    readonly mode: EditorMode
-    readonly upload: ((file: File) => Promise<string>) | undefined
-  },
-  menus: TemplateMenus,
-): Editor | null =>
-  useEditor({
-    content,
-    mode,
-    autofocus: 'start',
-    attributes: { 'aria-label': 'Document', spellcheck: 'true' },
-    extensions: [
-      StarterKit.configure({ codeBlock: false, image: false, callout: false }),
-      CodeBlockWithView.configure({ languages: codeLanguages }),
-      ImageWithView,
-      CalloutWithView,
-      Placeholder.configure({ placeholder: promptOr(placeholder) }),
-      TitleFirst,
-      Autocorrect,
-      CharacterCount,
-      ContextMenu,
-      DragHandle,
-      SlashCommand.configure({
-        render: menus.slash.renderer,
-        items: ({ query }) => filterSlashItems([...defaultSlashItems, emojiSlashItem], query),
-      }),
-      Emoji.configure({ render: menus.emoji.renderer }),
-      ...(upload ? [FileHandler.configure({ upload })] : []),
-      ...extensions,
-    ],
-    ...(onChange && {
-      onUpdate: ({ editor: e }) => {
-        onChange(e.getMarkdown())
-      },
-    }),
-  })
 
 /** The lists a typed `/` or `:` opens. */
 const SuggestionMenus = ({ menus }: { readonly menus: TemplateMenus }): ReactNode => (
   <>
     <SlashMenu store={menus.slash} />
     <EmojiMenu store={menus.emoji} />
+    <MentionMenu store={menus.mention} />
   </>
 )
 
 /** The menus that open from the document's own content. */
-const ContentMenus = ({ headingLink }: { readonly headingLink: HeadingLink | undefined }): ReactNode => (
+const ContentMenus = ({
+  headingLink,
+  linkPreview,
+}: {
+  readonly headingLink: HeadingLink | undefined
+  readonly linkPreview: LinkPreviewFetcher | undefined
+}): ReactNode => (
   <>
-    <LinkCard />
+    <LinkCard linkPreview={linkPreview} />
     <EditorContextMenu />
     <TableMenu />
     <BlockMenu {...(headingLink && { headingLink })} />
@@ -199,6 +139,29 @@ const useDocsChrome = (
   }
 }
 
+/** Docs' title row, menu bar and toolbar. */
+const ChromeBar = ({
+  chrome,
+  title,
+  onTitleChange,
+}: {
+  readonly chrome: ReturnType<typeof useDocsChrome>
+  readonly title: string | undefined
+  readonly onTitleChange: ((title: string) => void) | undefined
+}): ReactNode => (
+  <div className="folio-docs-chrome">
+    {chrome.menusHidden ? null : (
+      <DocHeader title={title} onTitleChange={onTitleChange} titleRef={chrome.titleRef} menus={chrome.menus} />
+    )}
+    <DocsToolbar
+      zoom={chrome.zoom}
+      onZoom={chrome.setZoom}
+      menusHidden={chrome.menusHidden}
+      onToggleMenus={chrome.toggleMenus}
+    />
+  </div>
+)
+
 const DEFAULT_ZOOM: Zoom = 100
 
 /**
@@ -221,32 +184,27 @@ export const SimpleEditor = ({
   onTitleChange,
   starters = defaultStarters,
   headingLink,
+  linkPreview,
+  mentions,
 }: SimpleEditorProps): ReactNode => {
-  const [menus] = useState(() => ({ slash: new SlashMenuStore(), emoji: new SuggestionMenuStore<EmojiItem>() }))
-  const editor = useTemplateEditor({ content, onChange, extensions, codeLanguages, placeholder, mode, upload }, menus)
+  const [menus] = useState(() => ({
+    slash: new SlashMenuStore(),
+    emoji: new SuggestionMenuStore<EmojiItem>(),
+    mention: new SuggestionMenuStore<string>(),
+  }))
+  const editor = useTemplateEditor(
+    { content, onChange, extensions, codeLanguages, placeholder, mode, upload, mentions },
+    menus,
+  )
   const chrome = useDocsChrome(editor, { outline, title, onTitleChange })
   const root = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLDivElement>(null)
   useChromeKeys(root, editor, chrome.toggleMenus)
-  const zoom = usePageZoom(canvas, chrome.zoom)
-  // The page's stylesheet scales the sheet, its margins and its text by this factor.
-  useLayoutEffect(() => {
-    root.current?.style.setProperty('--folio-page-zoom', String(zoom))
-  }, [zoom])
+  useZoomStyle(root, usePageZoom(canvas, chrome.zoom))
   return (
     <EditorProvider editor={editor}>
       <div ref={root} className="folio-theme folio-simple-editor folio-page">
-        <div className="folio-docs-chrome">
-          {chrome.menusHidden ? null : (
-            <DocHeader title={title} onTitleChange={onTitleChange} titleRef={chrome.titleRef} menus={chrome.menus} />
-          )}
-          <DocsToolbar
-            zoom={chrome.zoom}
-            onZoom={chrome.setZoom}
-            menusHidden={chrome.menusHidden}
-            onToggleMenus={chrome.toggleMenus}
-          />
-        </div>
+        <ChromeBar chrome={chrome} title={title} onTitleChange={onTitleChange} />
         <div ref={canvas} className="folio-page-canvas">
           {chrome.outlineShown ? <DocumentOutline /> : null}
           <main className="folio-simple-content folio-page-sheet">
@@ -256,7 +214,7 @@ export const SimpleEditor = ({
           {chrome.live.shown ? <LiveWordCount /> : null}
         </div>
         <SuggestionMenus menus={menus} />
-        <ContentMenus headingLink={headingLink} />
+        <ContentMenus headingLink={headingLink} linkPreview={linkPreview} />
         <EditorDialogs upload={upload} liveCount={chrome.live} />
         <MenuSearch menus={chrome.menus} />
         <FindBar />

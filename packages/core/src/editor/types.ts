@@ -137,6 +137,10 @@ export interface EditorEvents {
   /** A table's row or column handle was pressed: which cell, and where to draw its menu, in viewport pixels. */
   tableMenu: { editor: Editor; cell: TableCell; axis: 'row' | 'column'; x: number; y: number }
   blockMenu: { editor: Editor; pos: number; x: number; y: number }
+  /** A tag was clicked. `name` has no `#`. */
+  tag: { editor: Editor; name: string; event: MouseEvent }
+  /** A mention chip was clicked. `name` is what its `[[ ]]` links to. */
+  mention: { editor: Editor; name: string; event: MouseEvent }
   /** Paint format turned on or off: `sticky` when it stays on after applying. */
   formatPainter: { editor: Editor; active: boolean; sticky: boolean }
   /** Asks a UI to open the dialog `name`, such as `wordCount` or `shortcuts`. */

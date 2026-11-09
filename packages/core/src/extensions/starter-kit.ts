@@ -10,6 +10,7 @@ import { DocsKeymap } from './docs-keymap.ts'
 import { Find } from './find.ts'
 import { Footnote } from './footnote/footnote.ts'
 import { FormatPainter } from './format-painter.ts'
+import { Frontmatter } from './frontmatter/frontmatter.ts'
 import type { HeadingOptions } from './heading.ts'
 import { Heading } from './heading.ts'
 import type { HistoryOptions } from './history.ts'
@@ -56,6 +57,7 @@ export interface StarterKitOptions {
   readonly formatPainter?: false
   readonly blockCommands?: false
   readonly footnote?: false
+  readonly frontmatter?: false
 }
 
 const KIT: Readonly<Record<keyof StarterKitOptions, AnyExtension>> = {
@@ -86,6 +88,7 @@ const KIT: Readonly<Record<keyof StarterKitOptions, AnyExtension>> = {
   formatPainter: FormatPainter,
   blockCommands: BlockCommands,
   footnote: Footnote,
+  frontmatter: Frontmatter,
 }
 
 /**

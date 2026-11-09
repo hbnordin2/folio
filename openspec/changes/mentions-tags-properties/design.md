@@ -30,7 +30,7 @@ A block parser before `HorizontalRule` accepts `---` on the document's first lin
 
 The panel handles what people write by hand: `key: value`, quoted values, and `key: [a, b]`. Any other line, such as a nested map, a block list or a comment, makes the block non-simple: the panel shows the raw text read-only with "Edit Markdown". A YAML library would parse more, but it would serialize a whole block on every edit, and rewriting bytes the person did not touch breaks rule 1. An edit replaces only its own line; a value that needs quoting (holds `: `, ` #`, or starts with a YAML indicator) is written in double quotes.
 
-The panel is `PropertiesView`, a whole-node React view on `FrontmatterWithView`, following `ImageWithView`. Without it, core draws a read-only panel. `Frontmatter` has one field, `properties`, as a list of name and value pairs. `getText()` leaves frontmatter out, so word counts match what a reader sees, and `renderToHTML` omits it through `ctx.exporting`.
+The panel is `PropertiesView`, a whole-node React view on `FrontmatterWithView`, following `ImageWithView`. Without it, core draws a read-only panel. `Frontmatter` has one field, `source`, the block's text, because a field holds a single value; the view reads it with `parseFrontmatter`. `getText()` leaves frontmatter out, so word counts match what a reader sees, and `renderToHTML` omits it through `ctx.exporting`.
 
 ### A mention is its name
 
@@ -60,7 +60,7 @@ CodeMirror's `highlightWhitespace` draws spaces and tabs, and a widget adds `¶`
 
 | Name | Package | Why |
 |---|---|---|
-| `Frontmatter`, `setProperty(name, value)`, `removeProperty(name)`, `insertFrontmatter()` | core | No TipTap equivalent; the audit's document metadata |
+| `Frontmatter`, `parseFrontmatter`, `setProperty(name, value)`, `removeProperty(name)`, `insertFrontmatter()` | core | No TipTap equivalent; the audit's document metadata |
 | `FrontmatterWithView`, `PropertiesView` | ui | Follow `ImageWithView` and `ImageView` |
 | `Mention`, `insertMention(name)`, `mention` event | core | TipTap's `Mention`; the event replaces reading `data-id` from the DOM |
 | `Tag`, `tag` event | core | The audit's tags; no TipTap equivalent |
@@ -69,7 +69,7 @@ CodeMirror's `highlightWhitespace` draws spaces and tabs, and a widget adds `¶`
 | `SuggestionList`, `MentionMenu` | ui | Follow `SlashMenu` |
 | `mentions` prop | ui | Supplies names for the `@` list |
 
-New CSS classes: `folio-mention`, `folio-tag`, `folio-properties`, `folio-invisible-break`, `folio-ui-link-preview`.
+New CSS classes: `folio-mention`, `folio-tag`, `folio-properties`, `folio-property-name`, `folio-invisible-break`, `folio-ui-link-preview`.
 
 ## Risks / Trade-offs
 

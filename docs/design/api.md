@@ -626,3 +626,6 @@ into `packages/ui/dist/r/`, and a unit test checks that every import is covered.
 | `Emoji` stores a node and `setEmoji(shortcode)` inserts it | `insertEmoji(char)` inserts the Unicode character | A character is already valid Markdown, so the dialect gains nothing and every tool can read it |
 | Copy anchor link needs `UniqueID` | `headingSlug` computes the slug from the heading's text | `UniqueID` is hidden metadata with no Markdown form. Renaming a heading changes its slug |
 | No footnote extension | `Footnote` with `insertFootnote()` | GFM has footnotes, and `insert…` matches `insertTable` |
+| `Mention` stores an `id` and a label | `[[Name]]`, with `insertMention(name)` and a `mention` event | The audit keeps only the visible label, so nothing is hidden. The event replaces reading `data-id` from the DOM |
+| `InvisibleCharacters` is a Pro extension | The same name and commands, in core | Nothing about it reaches the Markdown |
+| No frontmatter or tags | `Frontmatter` with `setProperty`, `removeProperty` and `insertFrontmatter`; `Tag` with a `tag` event | The audit's document metadata and tags |

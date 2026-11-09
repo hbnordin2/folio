@@ -11,6 +11,11 @@ import 'katex/dist/katex.min.css'
 import sample from './sample.md?raw'
 import './page.css'
 
+const PEOPLE = ['Ada Lovelace', 'Grace Hopper', 'Alan Turing', 'Katherine Johnson']
+
+const findPeople = (query: string): readonly string[] =>
+  PEOPLE.filter(person => person.toLowerCase().includes(query.toLowerCase()))
+
 const STORAGE_KEY = 'folio:playground'
 
 const load = (): string => {
@@ -38,6 +43,7 @@ if (!root) throw new Error('The playground page has no #root.')
 createRoot(root).render(
   <StrictMode>
     <SimpleEditor
+      mentions={findPeople}
       content={load()}
       onChange={save}
       extensions={[Mathematics]}

@@ -6,6 +6,7 @@ import { Button } from '../primitives/button.tsx'
 import { Input } from '../primitives/input.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from '../primitives/menu.tsx'
 import { Tooltip } from '../primitives/tooltip.tsx'
+import { type LinkPreview, type LinkPreviewFetcher, useLinkPreview } from './link-preview.ts'
 import { openLink } from './open-link.ts'
 
 interface LinkEditorProps {
@@ -122,13 +123,32 @@ const showCard = ({ editor, from, to }: { editor: Editor; from: number; to: numb
   editor.isFocused &&
   linkAt(editor.state, from) !== null
 
+/** What the host knows about the link. */
+const PreviewBox = ({ preview }: { readonly preview: LinkPreview }): ReactNode => (
+  <div className="folio-ui-link-preview">
+    {preview.image === undefined ? null : <img src={preview.image} alt="" referrerPolicy="no-referrer" />}
+    <div>
+      <div className="folio-ui-link-preview-title">{preview.title}</div>
+      {preview.description === undefined ? null : (
+        <div className="folio-ui-link-preview-description">{preview.description}</div>
+      )}
+    </div>
+  </div>
+)
+
 /**
  * Document mode's link card: never showing a link's Markdown, it shows the address over the link
  * at the cursor, with edit, open and remove.
  */
-export const LinkCard = (): ReactNode => {
+export const LinkCard = ({
+  linkPreview,
+}: {
+  /** Fetches what the card shows about an external link. Without it, the card shows the address. */
+  readonly linkPreview?: LinkPreviewFetcher | undefined
+}): ReactNode => {
   const editor = useCurrentEditor()
   const link = useLink()
+  const preview = useLinkPreview(editor, linkPreview, link.isActive ? link.href : '')
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   if (!link.isAvailable) return null
@@ -144,33 +164,36 @@ export const LinkCard = (): ReactNode => {
           }}
         />
       ) : (
-        <div className="folio-ui-link-popover">
-          <a
-            className="folio-ui-link-card-href"
-            href={link.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={event => {
-              if (!link.href.startsWith('#')) return
-              event.preventDefault()
-              openLink(editor, link.href)
-            }}
-          >
-            {link.href}
-          </a>
-          <Button
-            tooltip="Edit link"
-            onClick={() => {
-              setDraft(link.href)
-              setEditing(true)
-            }}
-          >
-            <Icon name="link" />
-          </Button>
-          <Button tooltip="Remove link" onClick={link.unsetLink}>
-            <Icon name="trash" />
-          </Button>
-        </div>
+        <>
+          {preview ? <PreviewBox preview={preview} /> : null}
+          <div className="folio-ui-link-popover">
+            <a
+              className="folio-ui-link-card-href"
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={event => {
+                if (!link.href.startsWith('#')) return
+                event.preventDefault()
+                openLink(editor, link.href)
+              }}
+            >
+              {link.href}
+            </a>
+            <Button
+              tooltip="Edit link"
+              onClick={() => {
+                setDraft(link.href)
+                setEditing(true)
+              }}
+            >
+              <Icon name="link" />
+            </Button>
+            <Button tooltip="Remove link" onClick={link.unsetLink}>
+              <Icon name="trash" />
+            </Button>
+          </div>
+        </>
       )}
     </BubbleMenu>
   )
