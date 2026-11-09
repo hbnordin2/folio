@@ -159,6 +159,29 @@ describe('media and raw HTML', () => {
   })
 })
 
+describe('inline syntax across a line break', () => {
+  it('opens, moves through and saves in every mode', async () => {
+    for (const mode of ['live', 'document'] as const) {
+      for (const md of ['![\na]', '![a\nb](c)', '[a](b\n"c")', '[a\nb](c)']) {
+        const editor = makeEditor(md, { mode })
+        await focusAt(editor, 0)
+        await focusAt(editor, md.length)
+        expect(editor.getMarkdown()).toBe(md)
+      }
+    }
+  })
+
+  it('draws an image whose text holds a line break, and hides its syntax', () => {
+    const editor = makeEditor('![a\nb](c.png)')
+    expect(editor.view.contentDOM.querySelector('.folio-image')?.getAttribute('src')).toBe('c.png')
+    expect(visibleText(editor)).not.toContain('](')
+  })
+
+  it("hides a link's destination when its title is on the next line", () => {
+    expect(visibleText(makeEditor('[a](b\n"c")'))).toBe('a\n')
+  })
+})
+
 describe('placeholder', () => {
   it('shows on an empty document and goes once there is text', () => {
     const editor = makeEditor('', { extensions: [StarterKit, Placeholder.configure({ placeholder: 'Write…' })] })

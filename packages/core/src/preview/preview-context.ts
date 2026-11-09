@@ -137,7 +137,13 @@ export class PreviewContext {
   /** Hide a range. Pass `withSpace` to also hide one space after it, as after `#` or `>`. */
   hide(from: number, to: number, withSpace = false): void {
     const end = withSpace && this.state.sliceDoc(to, to + 1) === ' ' ? to + 1 : to
-    if (end > from && !this.#claimed(from, end)) this.#out.push(hidden.range(from, end))
+    if (end <= from || this.#claimed(from, end)) return
+    // CodeMirror refuses an inline replacement across a line break, so each line's part is its own.
+    for (let pos = from; pos < end; ) {
+      const stop = Math.min(this.state.doc.lineAt(pos).to, end)
+      if (stop > pos) this.#out.push(hidden.range(pos, stop))
+      pos = stop + 1
+    }
   }
 
   /**
@@ -146,7 +152,11 @@ export class PreviewContext {
    */
   replace(from: number, to: number, widget: WidgetType, options: { block?: boolean } = {}): void {
     if (this.#claimed(from, to)) return
-    this.#out.push(Decoration.replace({ widget, block: options.block ?? false }).range(from, to))
+    const block = options.block ?? false
+    // Inline syntax across a line break: the widget on its first line, and the rest hidden.
+    const end = block ? to : Math.min(this.state.doc.lineAt(from).to, to)
+    this.#out.push(Decoration.replace({ widget, block }).range(from, end))
+    this.hide(end + 1, to)
   }
 
   /** Hide whole lines with nothing in their place, as for a folded callout. Block handlers only. */
