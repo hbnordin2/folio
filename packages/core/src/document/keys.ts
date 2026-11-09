@@ -6,12 +6,11 @@ import type { EditorView } from '@codemirror/view'
 import type { SyntaxNode } from '@lezer/common'
 import type { ResolvedPreview } from '../preview/preview-plugin.ts'
 import { revealInOpenBlock } from '../preview/reveal.ts'
+import { isEmptyParagraph, isSeparator } from './blank-lines.ts'
+import { deleteChars, deleteSelection } from './deletion.ts'
 import {
-  deleteVisibleChanges,
   delimitersOf,
-  emptyFormattingChanges,
   formattingAt,
-  growOverEmptied,
   type Hidden,
   hiddenIn,
   insertionPoint,
@@ -50,23 +49,6 @@ const dispatchChanges = (view: EditorView, changes: readonly ChangeSpec[], curso
   })
 }
 
-/** Delete what the reader sees in the selection, keeping formatting that continues outside it. */
-export const deleteSelection = (view: EditorView, resolved: ResolvedPreview): boolean => {
-  const selected = view.state.selection.main
-  const { from, to } = growOverEmptied(view.state, selected.from, selected.to)
-  const set = view.state.changes(deleteVisibleChanges(view.state, resolved, from, to))
-  const mid = view.state.update({ changes: set }).state
-  const at = set.mapPos(from, -1)
-  const cleanup = mid.changes(emptyFormattingChanges(mid, at))
-  view.dispatch({
-    changes: set.compose(cleanup),
-    selection: EditorSelection.cursor(cleanup.mapPos(at, -1)),
-    userEvent: 'delete.selection',
-    scrollIntoView: true,
-  })
-  return true
-}
-
 /**
  * Enter or Backspace on an empty list item ends the list, as in Docs: a nested item moves out a
  * level; a top-level one becomes an empty paragraph after a blank line. False when the cursor is
@@ -100,7 +82,22 @@ const removeMarker = (view: EditorView, line: { readonly from: number; readonly 
   return true
 }
 
-/** Backspace at the start of a block: remove its marker, then join it to the block before. */
+/** Backspace on an empty paragraph: remove it, the caret on the empty one above or on the text. */
+const removeEmptyParagraph = (view: EditorView, line: { readonly number: number; readonly to: number }): boolean => {
+  const { state } = view
+  const previous = state.doc.line(line.number - 1)
+  if (!isSeparator(state, line.number - 1)) {
+    dispatchChanges(view, [{ from: previous.to, to: line.to }], () => previous.to)
+    return true
+  }
+  const text = state.doc.line(line.number - 2)
+  // The last line of the document: nothing follows for the break to separate, so it goes too.
+  const from = line.number === state.doc.lines ? text.to : previous.to
+  dispatchChanges(view, [{ from, to: line.to }], () => text.to)
+  return true
+}
+
+/** Backspace at the start of a block: remove its marker, then the block's join to the one before. */
 const backspaceAtBlockStart = (view: EditorView, pos: number): boolean => {
   const { state } = view
   const line = state.doc.lineAt(pos)
@@ -108,28 +105,20 @@ const backspaceAtBlockStart = (view: EditorView, pos: number): boolean => {
   if (prefix > 0) return removeMarker(view, line, prefix)
   if (line.number === 1) return true
   const previous = state.doc.line(line.number - 1)
-  if (line.text.trim() === '' && previous.text.trim() === '') {
-    // An empty paragraph after another blank line: remove it.
-    dispatchChanges(view, [{ from: previous.to, to: line.to }], () => previous.to)
-    return true
-  }
+  if (line.text.trim() === '' && previous.text.trim() === '') return removeEmptyParagraph(view, line)
   if (previous.text.trim() !== '') {
     // A line of the same paragraph, after a soft or hard break: join the lines.
     const from = previous.text.endsWith('\\') ? previous.to - 1 : previous.to
     dispatchChanges(view, [{ from, to: pos }], () => from)
     return true
   }
-  let above = line.number - 1
-  while (above > 1 && state.doc.line(above).text.trim() === '') above--
-  const target = state.doc.line(above)
-  const kind = topBlock(state, target.from)?.name ?? ''
-  if (
-    target.text.trim() === '' ||
-    !JOINABLE.test(kind) ||
-    inside(state, target.to, /^(?:FencedCode|CodeBlock|Table)$/)
-  ) {
+  if (isEmptyParagraph(state, previous.number)) {
+    dispatchChanges(view, [{ from: previous.from, to: pos }], () => previous.from)
     return true
   }
+  const target = state.doc.line(line.number - 2)
+  const kind = topBlock(state, target.from)?.name ?? ''
+  if (!JOINABLE.test(kind) || inside(state, target.to, /^(?:FencedCode|CodeBlock|Table)$/)) return true
   dispatchChanges(view, [{ from: target.to, to: pos }], () => target.to)
   return true
 }
@@ -148,22 +137,6 @@ const forwardOverSyntax = (hidden: readonly Hidden[], pos: number): number => {
   const starting = (): Hidden | undefined => hidden.find(h => !h.widget && h.from === q && h.to > q)
   for (let run = starting(); run; run = starting()) q = run.to
   return q
-}
-
-/** Delete `range` grown over formatting it empties, then remove formatting left empty. */
-const deleteChars = (view: EditorView, range: { from: number; to: number }, userEvent: string): void => {
-  const { state } = view
-  const grown = growOverEmptied(state, range.from, range.to)
-  const set = state.changes(grown)
-  const mid = state.update({ changes: set }).state
-  const at = set.mapPos(grown.from, -1)
-  const cleanup = mid.changes(emptyFormattingChanges(mid, at))
-  view.dispatch({
-    changes: set.compose(cleanup),
-    selection: EditorSelection.cursor(cleanup.mapPos(at, -1)),
-    userEvent,
-    scrollIntoView: true,
-  })
 }
 
 /** Document mode's Backspace: delete the visible character before the cursor, or unwind a block. */
@@ -186,13 +159,26 @@ export const backspace = (view: EditorView, resolved: ResolvedPreview): boolean 
   return true
 }
 
-/** Delete at the end of a block: join the next block's text onto this line. */
-const joinNext = (view: EditorView, line: { readonly to: number; readonly number: number }): boolean => {
+/** Delete at the end of a line: remove the empty paragraph next to it, or join what follows. */
+const joinNext = (view: EditorView, number: number): boolean => {
   const { state } = view
-  let below = line.number + 1
-  while (below < state.doc.lines && state.doc.line(below).text.trim() === '') below++
-  if (below > state.doc.lines) return true
-  const next = state.doc.line(below)
+  const { doc } = state
+  if (number === doc.lines) return true
+  const line = doc.line(number)
+  if (line.text.trim() === '') {
+    dispatchChanges(view, [{ from: line.to, to: line.to + 1 }], () => line.to)
+    return true
+  }
+  const below = number + 1
+  const beyond = below + 1
+  const afterBreak = beyond <= doc.lines && isSeparator(state, below)
+  if (afterBreak && isEmptyParagraph(state, beyond)) {
+    const empty = doc.line(beyond)
+    const from = beyond === doc.lines ? line.to : doc.line(below).to
+    dispatchChanges(view, [{ from, to: empty.to }], () => line.to)
+    return true
+  }
+  const next = doc.line(afterBreak ? beyond : below)
   const literal = inside(state, next.from, /^(?:FencedCode|CodeBlock|Table|BlockMath|HTMLBlock)$/)
   if (literal || next.text.trim() === '') return true
   dispatchChanges(view, [{ from: line.to, to: next.from + prefixLength(next.text) }], () => line.to)
@@ -209,7 +195,7 @@ export const deleteForward = (view: EditorView, resolved: ResolvedPreview): bool
   const line = state.doc.lineAt(sel.head)
   const hidden = hiddenIn(state, resolved, line.from, line.to)
   const q = forwardOverSyntax(hidden, sel.head)
-  if (q >= line.to) return joinNext(view, line)
+  if (q >= line.to) return joinNext(view, line.number)
   const widget = hidden.find(h => h.widget && h.from === q)
   const to = widget ? widget.to : line.from + findClusterBreak(line.text, q - line.from, true)
   deleteChars(view, { from: q, to }, 'delete.forward')

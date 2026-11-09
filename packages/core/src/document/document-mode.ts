@@ -3,13 +3,16 @@ import { type Extension as CodeMirrorExtension, Prec, RangeSetBuilder } from '@c
 import { Decoration, EditorView, keymap } from '@codemirror/view'
 import type { Editor } from '../editor/editor.ts'
 import type { DocumentModeOptions } from '../editor/types.ts'
-import { isSeparator, type ResolvedPreview } from '../preview/preview-plugin.ts'
+import type { ResolvedPreview } from '../preview/preview-plugin.ts'
 import { revealedBlock } from '../preview/reveal.ts'
+import { isSeparator } from './blank-lines.ts'
 import { copySelection, pasteHandler } from './clipboard.ts'
-import { backspace, deleteForward, deleteSelection, enter, hardBreak } from './keys.ts'
+import { deleteSelection } from './deletion.ts'
+import { backspace, deleteForward, enter, hardBreak } from './keys.ts'
 import { documentDelete, documentPaste } from './paste-hook.ts'
 import { pendingMarks, typedSyntax } from './pending.ts'
 import { typeText } from './typing.ts'
+import { crossBreak } from './vertical.ts'
 
 const unit = Decoration.mark({})
 
@@ -54,6 +57,8 @@ export const documentMode = (
       { key: 'Enter', run: view => enter(view, resolved) },
       { key: 'Shift-Enter', run: view => hardBreak(view, resolved) },
       { key: 'Mod-Alt-/', run: () => editor.commands.revealBlock() },
+      { key: 'ArrowUp', run: crossBreak(false, false), shift: crossBreak(false, true) },
+      { key: 'ArrowDown', run: crossBreak(true, false), shift: crossBreak(true, true) },
     ]),
   ),
   // Arrow keys move by CodeMirror's characters, which skip atomic ranges; the browser's caret cannot.

@@ -190,8 +190,8 @@ In document mode, a blank line inside a block whose blank lines are content MUST
 - **THEN** the cursor is on the blank line
 - **TEST** `packages/core/test/blank-lines.browser.test.ts` › "the caret reaches it"
 
-#### Scenario: It is drawn as a line
+#### Scenario: Drawn as a line
 
 - **WHEN** a fenced block holds `one`, a blank line and `two`
 - **THEN** the blank line has neither the class `folio-gap` nor `folio-empty-paragraph`
-- **TEST** `packages/core/test/blank-lines.browser.test.ts` › "it is drawn as a line"
+- **TEST** `packages/core/test/blank-lines.browser.test.ts` › "drawn as a line"

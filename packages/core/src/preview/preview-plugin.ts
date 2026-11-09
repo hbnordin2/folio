@@ -2,7 +2,7 @@ import { syntaxTree } from '@codemirror/language'
 import type { EditorState, Extension, Range } from '@codemirror/state'
 import { StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
-import type { SyntaxNode } from '@lezer/common'
+import { insideBlankKeepingBlock, isEmptyParagraph, isSeparator } from '../document/blank-lines.ts'
 import type { SyntaxNodeSpec } from '../extension/fields.ts'
 import { focusState } from './focus-state.ts'
 import {
@@ -111,27 +111,15 @@ const collect = (
   })
 }
 
-/** Blocks whose blank lines are content, not spacing between blocks. */
-const KEEPS_BLANK_LINES = /^(?:FencedCode|CodeBlock|BlockMath|HTMLBlock|Table|CommentBlock)$/
-
 const gapLine = Decoration.line({ class: 'folio-gap' })
-
-const insideBlankKeepingBlock = (state: EditorState, pos: number): boolean => {
-  for (let n: SyntaxNode | null = syntaxTree(state).resolveInner(pos, 1); n; n = n.parent) {
-    if (KEEPS_BLANK_LINES.test(n.name)) return true
-  }
-  return false
-}
-
-/** Whether line `n` is blank and follows a line with text: the break between two blocks. */
-export const isSeparator = (state: EditorState, n: number): boolean =>
-  n > 1 && state.doc.line(n).text.trim() === '' && state.doc.line(n - 1).text.trim() !== ''
+const emptyParagraphLine = Decoration.line({ class: 'folio-empty-paragraph' })
 
 /**
  * A blank line between blocks draws as a short gap (`folio-gap`), so spacing comes from the
  * stylesheet rather than from how many blank lines the author typed. The blank line holding the
  * cursor keeps its full height, so there is room to type on it. In document mode only the first
- * blank line after a block is a gap; the others are empty paragraphs, drawn at full height.
+ * blank line after a block is a gap; the others are empty paragraphs, drawn as tall as a line of
+ * text and the gap below it, so giving one text moves nothing.
  */
 const addGaps = (
   state: EditorState,
@@ -148,6 +136,9 @@ const addGaps = (
       ? isSeparator(state, line.number)
       : line.text.trim() === '' && !cursorLines.has(line.number)
     if (gap && !insideBlankKeepingBlock(state, line.from)) out.push(gapLine.range(line.from))
+    else if (documentMode && line.number < state.doc.lines && isEmptyParagraph(state, line.number)) {
+      out.push(emptyParagraphLine.range(line.from))
+    }
     pos = line.to + 1
   }
 }

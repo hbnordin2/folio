@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view'
 import type { DocumentModeOptions } from '../editor/types.ts'
 import type { ResolvedPreview } from '../preview/preview-plugin.ts'
 import { revealInOpenBlock } from '../preview/reveal.ts'
+import { paragraphBreaks } from './blank-lines.ts'
 import {
   deleteVisibleChanges,
   delimitersOf,
@@ -40,14 +41,14 @@ const replaceSelection = (edit: Edit, range: { from: number; to: number }, resol
 }
 
 /** Text typed on an empty line becomes its own paragraph, with blank lines to the blocks around it. */
-const ownParagraph = (edit: Edit, pos: number): number => {
-  const { doc } = edit.state
-  const line = doc.lineAt(pos)
-  if (line.text !== '') return pos
-  const after = line.number < doc.lines && doc.line(line.number + 1).text.trim() !== ''
-  const before = line.number > 1 && doc.line(line.number - 1).text.trim() !== ''
-  edit.apply({ from: line.from, insert: `${before ? '\n' : ''}${after ? '\n' : ''}` })
-  return line.from + (before ? 1 : 0)
+const ownParagraph = (edit: Edit, pos: number, replaced: boolean): number => {
+  const line = edit.state.doc.lineAt(pos)
+  const { before, after } = paragraphBreaks(edit.state, pos, replaced)
+  edit.apply([
+    { from: line.from, insert: before },
+    { from: line.to, insert: after },
+  ])
+  return pos + before.length
 }
 
 /**
@@ -93,7 +94,9 @@ export const typeText = (
   if (revealInOpenBlock(state, range.from, range.to)) return false
   const options: WriteOptions = { resolved: context.resolved, shortcuts: context.options.markdownShortcuts ?? 'blocks' }
   const edit = new Edit(state)
-  const pos = ownParagraph(edit, replaceSelection(edit, range, options.resolved))
+  const cleared = replaceSelection(edit, range, options.resolved)
+  // Spaces do not make a line a paragraph in the Markdown, so they need no blank line after them.
+  const pos = text.trim() === '' ? cleared : ownParagraph(edit, cleared, range.to > range.from)
   const afterSyntax = state.field(typedSyntax, false) === true && range.from === range.to
   const at = afterSyntax ? pos : insertionPoint(edit.state, options.resolved, pos)
   const marker = text === ' ' && options.shortcuts !== 'none' ? escapedMarker(edit.state, at) : null

@@ -4,8 +4,10 @@ import type { EditorView } from '@codemirror/view'
 import { readerText } from '../editor/reader-text.ts'
 import type { ResolvedPreview } from '../preview/preview-plugin.ts'
 import { serializeState } from '../render/serialize.ts'
+import { paragraphBreaks } from './blank-lines.ts'
+import { deleteSelection } from './deletion.ts'
 import { delimitersOf, formattingAt, prefixLength } from './document-syntax.ts'
-import { deleteSelection, enter } from './keys.ts'
+import { enter } from './keys.ts'
 import { type DocumentPaste, FOLIO_MARKDOWN } from './paste-hook.ts'
 import { typeText } from './typing.ts'
 
@@ -43,7 +45,12 @@ export const pasteHandler =
   (view, { markdown, converted, folio }) => {
     if (folio !== '' || converted) {
       if (!view.state.selection.main.empty) deleteSelection(view, resolved)
-      view.dispatch(view.state.replaceSelection(folio === '' ? markdown : folio), {
+      const at = view.state.selection.main.head
+      const { before, after } = paragraphBreaks(view.state, at, false)
+      const text = `${before}${folio === '' ? markdown : folio}`
+      view.dispatch({
+        changes: { from: at, insert: `${text}${after}` },
+        selection: { anchor: at + text.length },
         userEvent: 'input.paste',
         scrollIntoView: true,
       })

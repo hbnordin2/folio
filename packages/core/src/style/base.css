@@ -68,6 +68,9 @@
 .folio.cm-editor .cm-line.folio-gap {
   line-height: var(--folio-block-gap);
 }
+.folio.cm-editor .cm-line.folio-empty-paragraph {
+  padding-bottom: var(--folio-block-gap);
+}
 
 .folio.cm-editor .folio-heading {
   font-weight: 700;

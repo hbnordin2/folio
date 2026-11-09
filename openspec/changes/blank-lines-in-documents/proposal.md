@@ -35,4 +35,4 @@ None.
 
 ## Impact
 
-`packages/core/src/document/` (`keys.ts`, `typing.ts`, `clipboard.ts`, `document-mode.ts`, and a new `blank-lines.ts`), `packages/core/src/preview/preview-plugin.ts`, `packages/core/src/style/base.css`, and new tests. No public API changes.
+`packages/core/src/document/` (`keys.ts`, `typing.ts`, `clipboard.ts`, `document-mode.ts`, and new `blank-lines.ts`, `deletion.ts` and `vertical.ts`), `packages/core/src/preview/preview-plugin.ts`, `packages/core/src/style/base.css`, and new tests. No public API changes.
