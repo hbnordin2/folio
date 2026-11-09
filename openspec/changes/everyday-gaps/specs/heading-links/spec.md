@@ -10,11 +10,11 @@ How a heading gets a linkable slug from its own text, how a person copies that l
 
 A heading's slug MUST be its text lower-cased, keeping letters, numbers, `_` and `-`, with spaces as `-`. A repeated slug MUST gain `-1`, `-2` in document order.
 
-#### Scenario: Punctuation and case
+#### Scenario: Punctuation is dropped and case lowered
 
 - **WHEN** the heading text is `Hello, World!`
 - **THEN** the slug is `hello-world`
-- **TEST** `packages/core/test/heading-slug.unit.test.ts` › "punctuation and case"
+- **TEST** `packages/core/test/heading-slug.unit.test.ts` › "punctuation is dropped and case lowered"
 
 #### Scenario: Other scripts
 

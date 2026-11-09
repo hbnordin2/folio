@@ -8,6 +8,7 @@ const source = (path: string): string => fileURLToPath(new URL(path, import.meta
 const alias = [
   { find: '@folio-editor/core/style.css', replacement: source('packages/core/src/style.css') },
   { find: '@folio-editor/core', replacement: source('packages/core/src/index.ts') },
+  { find: '@folio-editor/emoji', replacement: source('packages/emoji/src/index.ts') },
   { find: '@folio-editor/math', replacement: source('packages/math/src/index.ts') },
   { find: '@folio-editor/react', replacement: source('packages/react/src/index.ts') },
   { find: '@folio-editor/ui/style.css', replacement: source('packages/ui/src/styles/ui.css') },

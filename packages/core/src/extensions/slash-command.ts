@@ -114,6 +114,12 @@ export const defaultSlashItems: readonly SlashItem[] = [
     aliases: ['hr', 'rule', 'separator'],
     command: replacing(e => e.commands.setHorizontalRule()),
   },
+  {
+    group: 'Insert',
+    title: 'Footnote',
+    aliases: ['note', 'reference'],
+    command: replacing(e => e.commands.insertFootnote()),
+  },
 ]
 
 /** The `/` block menu. You supply `render`; Folio supplies matching, positions and commands. */

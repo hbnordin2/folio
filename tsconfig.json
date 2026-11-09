@@ -7,6 +7,7 @@
     "paths": {
       "@folio-editor/core": ["./packages/core/src/index.ts"],
       "@folio-editor/core/style.css": ["./packages/core/src/style.css"],
+      "@folio-editor/emoji": ["./packages/emoji/src/index.ts"],
       "@folio-editor/math": ["./packages/math/src/index.ts"],
       "@folio-editor/math/style.css": ["./packages/math/src/style.css"],
       "@folio-editor/react": ["./packages/react/src/index.ts"],

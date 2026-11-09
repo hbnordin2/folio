@@ -47,6 +47,8 @@ export class PreviewContext {
   #skip = false
   readonly state: EditorState
   readonly node: SyntaxNode
+  /** Whether this drawing is `renderToHTML`'s, for a page of its own, and not the editor's. */
+  readonly exporting: boolean
 
   /**
    * `claims` are ranges node views draw over. `reveal` says where syntax may show under the
@@ -56,13 +58,14 @@ export class PreviewContext {
     state: EditorState,
     node: SyntaxNode,
     out: Range<Decoration>[],
-    scope: { readonly claims?: readonly Claim[]; readonly reveal?: Reveal } = {},
+    scope: { readonly claims?: readonly Claim[]; readonly reveal?: Reveal; readonly exporting?: boolean } = {},
   ) {
     this.state = state
     this.node = node
     this.#out = out
     this.#claims = scope.claims ?? NO_CLAIMS
     this.#reveal = scope.reveal ?? alwaysReveal
+    this.exporting = scope.exporting ?? false
   }
 
   /** Whether a node view draws over all of `from`–`to`, so nothing there may be replaced. */

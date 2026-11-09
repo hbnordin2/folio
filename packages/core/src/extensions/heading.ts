@@ -2,6 +2,7 @@ import { Node } from '../definition/node.ts'
 import type { HTMLAttributes } from '../editor/types.ts'
 import type { Extension, ExtensionMeta, KeyboardShortcut } from '../extension/extension.ts'
 import type { Field } from '../extension/fields.ts'
+import { headingSlug, headingSlugs } from '../helpers/heading-slugs.ts'
 import { linePrefix, setLinePrefix } from '../helpers/text-commands.ts'
 import { mergeAttributes, type PreviewContext, type PreviewHandlers } from '../preview/preview-context.ts'
 
@@ -23,12 +24,18 @@ declare module '@folio-editor/core' {
       toggleHeading: (attributes: { level: HeadingLevel }) => ReturnType
       /** Remove the block marker from the selected lines. */
       setParagraph: () => ReturnType
+      /** Put the cursor in the heading with this slug and scroll to it. False when none has it. */
+      scrollToHeading: (slug: string) => ReturnType
     }
   }
 }
 
 /** `to`, or one past it when a space follows: the marker and its separating space. */
 const withSpace = (ctx: PreviewContext, to: number): number => (ctx.sliceDoc(to, to + 1) === ' ' ? to + 1 : to)
+
+/** `attrs`, with the heading's slug as its `id` on an exported page, so `#slug` links work there. */
+const anchored = (ctx: PreviewContext, attrs: HTMLAttributes): HTMLAttributes =>
+  ctx.exporting ? mergeAttributes(attrs, { id: headingSlug(ctx.state, ctx.from) ?? '' }) : attrs
 
 /** The shortcut for each level, declared once for both the keymap and the metadata. */
 const headingShortcut = (level: HeadingLevel): string => `Mod-Alt-${String(level)}`
@@ -76,7 +83,7 @@ export const Heading: Extension<HeadingOptions> = Node.create<HeadingOptions>({
       const n = String(level)
       const attrs = mergeAttributes({ class: `folio-heading folio-heading-${n}` }, this.options.HTMLAttributes)
       handlers[`ATXHeading${n}`] = ctx => {
-        ctx.lines(ctx.from, ctx.from, attrs)
+        ctx.lines(ctx.from, ctx.from, anchored(ctx, attrs))
         const hide = !ctx.lineTouched(ctx.from)
         for (const mark of ctx.children('HeaderMark')) {
           // The opening `##` hangs in the gutter when shown, so the heading text never moves.
@@ -92,7 +99,7 @@ export const Heading: Extension<HeadingOptions> = Node.create<HeadingOptions>({
       const attrs = mergeAttributes({ class: `folio-heading folio-heading-${n}` }, this.options.HTMLAttributes)
       handlers[`SetextHeading${n}`] = ctx => {
         const underline = ctx.children('HeaderMark')[0]
-        ctx.lines(ctx.from, underline ? underline.from - 1 : ctx.to, attrs)
+        ctx.lines(ctx.from, underline ? underline.from - 1 : ctx.to, anchored(ctx, attrs))
         if (underline) {
           if (ctx.touched) ctx.mark(underline.from, underline.to, { class: 'folio-syntax' })
           else ctx.lines(underline.from, underline.to, { class: 'folio-setext-underline' })
@@ -114,6 +121,17 @@ export const Heading: Extension<HeadingOptions> = Node.create<HeadingOptions>({
       props =>
         setLinePrefix(props, `${'#'.repeat(level)} `, true),
     setParagraph: () => props => setLinePrefix(props, ''),
+    scrollToHeading:
+      slug =>
+      ({ state, dispatch, editor }) => {
+        const heading = headingSlugs(state).find(h => h.slug === slug)
+        if (!heading) return false
+        if (dispatch) {
+          dispatch({ selection: { anchor: heading.to }, scrollIntoView: true, userEvent: 'select' })
+          editor.view.focus()
+        }
+        return true
+      },
   }),
   addMeta() {
     const meta: Record<string, ExtensionMeta> = {

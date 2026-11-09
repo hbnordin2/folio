@@ -1426,6 +1426,7 @@
         "packages/*/src/extensions/**/*.{ts,tsx}",
         // Mark.create and Node.create write the same config methods for the extensions they generate.
         "packages/core/src/definition/{mark,node}.ts",
+        "packages/emoji/src/index.ts",
         "packages/math/src/index.ts",
         // The test of `this.parent` defines an extension through the same API.
         "packages/core/test/editor.browser.test.ts"

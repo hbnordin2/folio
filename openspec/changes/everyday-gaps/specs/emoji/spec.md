@@ -12,7 +12,7 @@ After a space or at the start of a line, outside code and Source mode, `:` and t
 
 #### Scenario: Choosing a match
 
-- **WHEN** `Hi :smi` is typed in an editor with the `Emoji` extension, and Enter is pressed once the list shows
+- **WHEN** `:smi` is typed after `Hi ` in an editor with the `Emoji` extension, and Enter is pressed once the list shows
 - **THEN** the Markdown is `Hi ` followed by the first match's character, and the list is closed
 - **TEST** `packages/ui/test/emoji.browser.test.tsx` › "choosing a match"
 
@@ -94,11 +94,11 @@ Insert › Emoji MUST open a picker that shows emoji by group, filters as a pers
 
 `searchEmoji` MUST match an emoji's name, shortcode and keywords, ranking shortcodes that start with the query first.
 
-#### Scenario: A keyword
+#### Scenario: A keyword finds its emoji
 
 - **WHEN** `searchEmoji('happy')` runs
 - **THEN** the results include 😄
-- **TEST** `packages/emoji/test/search.unit.test.ts` › "a keyword"
+- **TEST** `packages/emoji/test/search.unit.test.ts` › "a keyword finds its emoji"
 
 #### Scenario: A prefix ranks first
 

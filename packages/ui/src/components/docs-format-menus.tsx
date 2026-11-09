@@ -63,6 +63,8 @@ export const insertMenu = (editor: Editor): TopMenu => ({
     ...featureItem(editor, 'horizontalRule', () => editor.chain().focus().setHorizontalRule().run(), {
       label: 'Horizontal line',
     }),
+    ...featureItem(editor, 'emoji', () => editor.commands.openDialog('emoji'), { label: 'Emoji…' }),
+    ...featureItem(editor, 'footnote', () => editor.chain().focus().insertFootnote().run()),
     ...featureItem(editor, 'mathematics', () => editor.chain().focus().insertMarkdown('$$\n\n$$').run(), {
       label: 'Equation',
     }),

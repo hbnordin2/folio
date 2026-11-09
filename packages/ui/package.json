@@ -21,6 +21,7 @@
     "@codemirror/language": "catalog:",
     "@floating-ui/react": "catalog:",
     "@folio-editor/core": "workspace:*",
+    "@folio-editor/emoji": "workspace:*",
     "@folio-editor/react": "workspace:*",
     "@radix-ui/react-dropdown-menu": "catalog:",
     "@radix-ui/react-menubar": "catalog:",

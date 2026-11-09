@@ -36,14 +36,14 @@ So TipTap *can* produce Markdown, but it isn't *backed by* Markdown.
 Paragraph, headings 1–6, bold, italic, inline code, fenced code block (+ language), blockquote, bullet list, ordered list (start number only), hard break, horizontal rule, link, image (`src`, `alt`, `title`).
 
 ### Keep: GFM
-Strikethrough `~~x~~`, task list `- [ ]`, tables (simple, single-line cells, column alignment via `:--:`), autolinks. Footnotes are GFM but TipTap has no footnote extension, so we'd **add** that.
+Strikethrough `~~x~~`, task list `- [ ]`, tables (simple, single-line cells, column alignment via `:--:`), autolinks. Footnotes are GFM but TipTap has no footnote extension, so Folio **adds** them.
 
 ### Keep: widely adopted extensions (Obsidian dialect)
 | TipTap feature | Markdown form | Note |
 |---|---|---|
 | Highlight | `==x==` | TipTap already does this |
 | Inline / block math | `$x$` / `$$…$$` | TipTap already does this |
-| Emoji | `:name:` | TipTap already does this |
+| Emoji | The Unicode character | TipTap's `:name:` needs a dialect entry; a character is valid Markdown everywhere. A typed `:name:` that is not converted stays plain text |
 | Details / toggle | `> [!note]- Title` (foldable callout) | Replace TipTap's `:::details` |
 | Mention | `[[Person]]` wikilink | Replace TipTap's `[@ …]` shortcode; no hidden id |
 | YouTube / audio / embed | `![](url)` rendered as a player when the URL is media | Replace `:::youtube`; no width/height/start |

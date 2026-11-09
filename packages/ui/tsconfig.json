@@ -9,6 +9,7 @@
     "paths": {
       "@folio-editor/core": ["../core/src/index.ts"],
       "@folio-editor/core/style.css": ["../core/src/style.css"],
+      "@folio-editor/emoji": ["../emoji/src/index.ts"],
       "@folio-editor/react": ["../react/src/index.ts"],
       "@folio-editor/ui": ["./src/index.ts"]
     }

@@ -5,25 +5,30 @@ import {
   CharacterCount,
   ContextMenu,
   DragHandle,
+  defaultSlashItems,
   type Editor,
   type EditorMode,
   FileHandler,
+  filterSlashItems,
   Placeholder,
   type PlaceholderProps,
   SlashCommand,
   StarterKit,
   TitleFirst,
 } from '@folio-editor/core'
+import { Emoji, type EmojiItem, emojiSlashItem } from '@folio-editor/emoji'
 import { EditorContent, EditorProvider, useEditor } from '@folio-editor/react'
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { BlankPage } from '../../components/blank-page.tsx'
-import { BlockMenu } from '../../components/block-menu.tsx'
+import { BlockMenu, type HeadingLink } from '../../components/block-menu.tsx'
 import { useChromeKeys } from '../../components/chrome-keys.ts'
 import { EditorContextMenu } from '../../components/context-menu.tsx'
 import { EditorDialogs } from '../../components/dialogs.tsx'
 import { DocHeader } from '../../components/doc-header.tsx'
 import { type ChromeState, docsMenus } from '../../components/docs-menus.tsx'
 import { DocsToolbar } from '../../components/docs-toolbar.tsx'
+import { EmojiMenu } from '../../components/emoji-menu.tsx'
+import { EmojiPicker } from '../../components/emoji-picker.tsx'
 import { FindBar } from '../../components/find-bar.tsx'
 import { LinkCard } from '../../components/link-popover.tsx'
 import { MenuSearch } from '../../components/menu-search.tsx'
@@ -35,6 +40,7 @@ import { SelectionToolbar } from '../../components/selection-toolbar.tsx'
 import { SlashMenu } from '../../components/slash-menu.tsx'
 import { SlashMenuStore } from '../../components/slash-menu-store.ts'
 import { defaultStarters, type Starter, startsWithTitle } from '../../components/starters.ts'
+import { SuggestionMenuStore } from '../../components/suggestion-menu-store.ts'
 import { TableMenu } from '../../components/table-menu.tsx'
 import { useTheme } from '../../components/theme.ts'
 import type { Zoom } from '../../components/zoom-menu.tsx'
@@ -61,6 +67,8 @@ export interface SimpleEditorProps {
   readonly onTitleChange?: (title: string) => void
   /** What the blank page offers to start from. Default `defaultStarters`; an empty list shows none. */
   readonly starters?: readonly Starter[]
+  /** What "Copy link to heading" copies, from the heading's slug, such as a full URL. Default `#slug`. */
+  readonly headingLink?: HeadingLink
 }
 
 /** The placeholder: the title prompt on a document whose first letter will be a title, otherwise `text`. */
@@ -68,6 +76,12 @@ const promptOr =
   (text: string) =>
   ({ editor, empty }: PlaceholderProps): string =>
     empty && startsWithTitle(editor) ? 'Untitled' : text
+
+/** The stores behind the template's two suggestion menus. */
+interface TemplateMenus {
+  readonly slash: SlashMenuStore
+  readonly emoji: SuggestionMenuStore<EmojiItem>
+}
 
 /** The template's editor: the StarterKit with the kit's node views, Docs' extras and the host's own. */
 const useTemplateEditor = (
@@ -88,7 +102,7 @@ const useTemplateEditor = (
     readonly mode: EditorMode
     readonly upload: ((file: File) => Promise<string>) | undefined
   },
-  slash: SlashMenuStore,
+  menus: TemplateMenus,
 ): Editor | null =>
   useEditor({
     content,
@@ -106,7 +120,11 @@ const useTemplateEditor = (
       CharacterCount,
       ContextMenu,
       DragHandle,
-      SlashCommand.configure({ render: slash.renderer }),
+      SlashCommand.configure({
+        render: menus.slash.renderer,
+        items: ({ query }) => filterSlashItems([...defaultSlashItems, emojiSlashItem], query),
+      }),
+      Emoji.configure({ render: menus.emoji.renderer }),
       ...(upload ? [FileHandler.configure({ upload })] : []),
       ...extensions,
     ],
@@ -117,13 +135,22 @@ const useTemplateEditor = (
     }),
   })
 
+/** The lists a typed `/` or `:` opens. */
+const SuggestionMenus = ({ menus }: { readonly menus: TemplateMenus }): ReactNode => (
+  <>
+    <SlashMenu store={menus.slash} />
+    <EmojiMenu store={menus.emoji} />
+  </>
+)
+
 /** The menus that open from the document's own content. */
-const ContentMenus = (): ReactNode => (
+const ContentMenus = ({ headingLink }: { readonly headingLink: HeadingLink | undefined }): ReactNode => (
   <>
     <LinkCard />
     <EditorContextMenu />
     <TableMenu />
-    <BlockMenu />
+    <BlockMenu {...(headingLink && { headingLink })} />
+    <EmojiPicker />
     <SelectionToolbar />
   </>
 )
@@ -193,9 +220,10 @@ export const SimpleEditor = ({
   title,
   onTitleChange,
   starters = defaultStarters,
+  headingLink,
 }: SimpleEditorProps): ReactNode => {
-  const [slash] = useState(() => new SlashMenuStore())
-  const editor = useTemplateEditor({ content, onChange, extensions, codeLanguages, placeholder, mode, upload }, slash)
+  const [menus] = useState(() => ({ slash: new SlashMenuStore(), emoji: new SuggestionMenuStore<EmojiItem>() }))
+  const editor = useTemplateEditor({ content, onChange, extensions, codeLanguages, placeholder, mode, upload }, menus)
   const chrome = useDocsChrome(editor, { outline, title, onTitleChange })
   const root = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLDivElement>(null)
@@ -227,8 +255,8 @@ export const SimpleEditor = ({
           </main>
           {chrome.live.shown ? <LiveWordCount /> : null}
         </div>
-        <SlashMenu store={slash} />
-        <ContentMenus />
+        <SuggestionMenus menus={menus} />
+        <ContentMenus headingLink={headingLink} />
         <EditorDialogs upload={upload} liveCount={chrome.live} />
         <MenuSearch menus={chrome.menus} />
         <FindBar />

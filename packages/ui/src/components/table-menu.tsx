@@ -57,6 +57,49 @@ const InsertColumnItems = ({ editor, cell }: CellProps): ReactNode => (
   </>
 )
 
+const MoveRowItems = ({ editor, cell }: CellProps): ReactNode => (
+  <>
+    <DropdownMenuItem
+      label="Move up"
+      icon="arrow-up"
+      disabled={!editor.can().moveRow(cell, -1)}
+      onSelect={() => editor.commands.moveRow(cell, -1)}
+    />
+    <DropdownMenuItem
+      label="Move down"
+      icon="arrow-down"
+      disabled={!editor.can().moveRow(cell, 1)}
+      onSelect={() => editor.commands.moveRow(cell, 1)}
+    />
+    <DropdownMenuItem
+      label="Duplicate"
+      icon="copy"
+      disabled={!editor.can().duplicateRow(cell)}
+      onSelect={() => editor.commands.duplicateRow(cell)}
+    />
+    <DropdownMenuItem label="Clear contents" icon="eraser" onSelect={() => editor.commands.clearRow(cell)} />
+  </>
+)
+
+const MoveColumnItems = ({ editor, cell }: CellProps): ReactNode => (
+  <>
+    <DropdownMenuItem
+      label="Move left"
+      icon="arrow-left"
+      disabled={!editor.can().moveColumn(cell, -1)}
+      onSelect={() => editor.commands.moveColumn(cell, -1)}
+    />
+    <DropdownMenuItem
+      label="Move right"
+      icon="arrow-right"
+      disabled={!editor.can().moveColumn(cell, 1)}
+      onSelect={() => editor.commands.moveColumn(cell, 1)}
+    />
+    <DropdownMenuItem label="Duplicate" icon="copy" onSelect={() => editor.commands.duplicateColumn(cell)} />
+    <DropdownMenuItem label="Clear contents" icon="eraser" onSelect={() => editor.commands.clearColumn(cell)} />
+  </>
+)
+
 const DeleteRowItem = ({ editor, cell }: CellProps): ReactNode => (
   <DropdownMenuItem
     label="Delete row"
@@ -93,6 +136,8 @@ const ColumnMenu = (props: CellProps): ReactNode => (
   <>
     <InsertColumnItems {...props} />
     <DropdownMenuSeparator />
+    <MoveColumnItems {...props} />
+    <DropdownMenuSeparator />
     <AlignItems {...props} />
     <DropdownMenuSeparator />
     <DeleteColumnItem {...props} />
@@ -103,6 +148,8 @@ const ColumnMenu = (props: CellProps): ReactNode => (
 const RowMenu = (props: CellProps): ReactNode => (
   <>
     <InsertRowItems {...props} />
+    <DropdownMenuSeparator />
+    <MoveRowItems {...props} />
     <DropdownMenuSeparator />
     <DeleteRowItem {...props} />
     <DeleteTableItem {...props} />

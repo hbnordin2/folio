@@ -202,6 +202,20 @@
   opacity: 1;
   scale: 1;
 }
+.folio.cm-editor .folio-footnote-ref,
+.folio.cm-editor .folio-footnote-number {
+  color: var(--folio-color-accent);
+  font-size: 0.75em;
+  line-height: 0;
+  vertical-align: super;
+  cursor: pointer;
+}
+.folio.cm-editor .folio-footnote-number {
+  margin-right: 0.35em;
+}
+.folio.cm-editor .folio-footnote-note {
+  font-size: 0.875em;
+}
 .folio.cm-editor .folio-task-done {
   opacity: 0.5;
   text-decoration: line-through;

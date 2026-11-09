@@ -126,6 +126,39 @@ export const ImageDialog = ({
   )
 }
 
+/** What goes into the text or at the end of it: an emoji, a footnote and math. */
+const TextInsertItems = ({ editor }: { readonly editor: Editor }): ReactNode => {
+  const emoji = editor.getMeta('emoji')
+  const footnote = editor.getMeta('footnote')
+  const math = editor.getMeta('mathematics')
+  return (
+    <>
+      {emoji ? (
+        <DropdownMenuItem
+          label={`${emoji.label}…`}
+          icon={emoji.icon}
+          onSelect={() => editor.commands.openDialog('emoji')}
+        />
+      ) : null}
+      {footnote ? (
+        <DropdownMenuItem
+          label={footnote.label}
+          icon={footnote.icon}
+          shortcut={footnote.shortcut}
+          onSelect={() => editor.chain().focus().insertFootnote().run()}
+        />
+      ) : null}
+      {math ? (
+        <DropdownMenuItem
+          label={math.label}
+          icon={math.icon}
+          onSelect={() => editor.chain().focus().insertMarkdown('$$\n\n$$').run()}
+        />
+      ) : null}
+    </>
+  )
+}
+
 /** The menu's items: image, audio or video, the table grid, divider and math, for whichever extensions are installed. */
 const InsertItems = ({
   editor,
@@ -138,7 +171,6 @@ const InsertItems = ({
 }): ReactNode => {
   const image = editor.getMeta('image')
   const divider = editor.getMeta('horizontalRule')
-  const math = editor.getMeta('mathematics')
   return (
     <>
       {image ? (
@@ -167,13 +199,7 @@ const InsertItems = ({
           onSelect={() => editor.chain().focus().setHorizontalRule().run()}
         />
       ) : null}
-      {math ? (
-        <DropdownMenuItem
-          label={math.label}
-          icon={math.icon}
-          onSelect={() => editor.chain().focus().insertMarkdown('$$\n\n$$').run()}
-        />
-      ) : null}
+      <TextInsertItems editor={editor} />
     </>
   )
 }

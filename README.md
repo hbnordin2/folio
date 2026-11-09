@@ -26,6 +26,7 @@ editor.chain().focus().toggleHeading({ level: 2 }).toggleBold().run()
 | Package | What it is |
 |---|---|
 | [`@folio-editor/core`](packages/core) | The editor, the extension API, the Markdown dialect, every built-in extension and the default stylesheet |
+| [`@folio-editor/emoji`](packages/emoji) | Finding emoji by name; the Markdown holds the character |
 | [`@folio-editor/math`](packages/math) | `$inline$` and `$$display$$` math with KaTeX |
 | [`@folio-editor/react`](packages/react) | `useEditor`, `<EditorContent>`, `EditorProvider` and hooks such as `useMark` and `useLink`, for building your own toolbar |
 | [UI kit](packages/ui) | TipTap's Simple Editor for Markdown: toolbar, menus, link popover and slash menu, copied into your app with the shadcn CLI |

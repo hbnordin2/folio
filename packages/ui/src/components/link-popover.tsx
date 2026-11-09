@@ -6,6 +6,7 @@ import { Button } from '../primitives/button.tsx'
 import { Input } from '../primitives/input.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from '../primitives/menu.tsx'
 import { Tooltip } from '../primitives/tooltip.tsx'
+import { openLink } from './open-link.ts'
 
 interface LinkEditorProps {
   readonly link: LinkControls
@@ -16,6 +17,7 @@ interface LinkEditorProps {
 
 /** The popover's address field and its apply, open and remove buttons. */
 export const LinkEditor = ({ link, draft, setDraft, close }: LinkEditorProps): ReactNode => {
+  const editor = useCurrentEditor()
   const apply = (): void => {
     const href = draft.trim()
     if (href === '') link.unsetLink()
@@ -45,7 +47,7 @@ export const LinkEditor = ({ link, draft, setDraft, close }: LinkEditorProps): R
         tooltip="Open in a new tab"
         disabled={!link.isActive}
         onClick={() => {
-          window.open(link.href, '_blank', 'noopener,noreferrer')
+          openLink(editor, link.href)
         }}
       >
         <Icon name="external-link" />
@@ -143,7 +145,17 @@ export const LinkCard = (): ReactNode => {
         />
       ) : (
         <div className="folio-ui-link-popover">
-          <a className="folio-ui-link-card-href" href={link.href} target="_blank" rel="noopener noreferrer">
+          <a
+            className="folio-ui-link-card-href"
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={event => {
+              if (!link.href.startsWith('#')) return
+              event.preventDefault()
+              openLink(editor, link.href)
+            }}
+          >
             {link.href}
           </a>
           <Button

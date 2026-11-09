@@ -1,4 +1,4 @@
-import { type BlockType, blockAt, blockTypeAt, type Editor, type EditorEvents } from '@folio-editor/core'
+import { type BlockType, blockAt, blockTypeAt, type Editor, type EditorEvents, headingSlug } from '@folio-editor/core'
 import { formatShortcut, useCurrentEditor } from '@folio-editor/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import {
@@ -53,11 +53,33 @@ const TurnIntoItems = ({ editor, pos }: BlockProps): ReactNode => {
   )
 }
 
+/** What a heading's copied link reads, from its slug. */
+export type HeadingLink = (slug: string) => string
+
+const CopyHeadingLink = ({
+  editor,
+  pos,
+  notify,
+  headingLink,
+}: BlockProps & { readonly notify: (message: string) => void; readonly headingLink: HeadingLink }): ReactNode => {
+  const slug = headingSlug(editor.state, pos)
+  if (slug === null) return null
+  const copy = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(headingLink(slug))
+    } catch {
+      notify('Your browser blocks the clipboard from this menu.')
+    }
+  }
+  return <DropdownMenuItem label="Copy link to heading" icon="link" onSelect={() => void copy()} />
+}
+
 const BlockItems = ({
   editor,
   pos,
   notify,
-}: BlockProps & { readonly notify: (message: string) => void }): ReactNode => {
+  headingLink,
+}: BlockProps & { readonly notify: (message: string) => void; readonly headingLink: HeadingLink }): ReactNode => {
   const copy = async (): Promise<void> => {
     const block = blockAt(editor.state, pos)
     if (!block) return
@@ -92,6 +114,7 @@ const BlockItems = ({
         onSelect={() => editor.commands.moveBlockDown(pos)}
       />
       <DropdownMenuItem label="Copy" icon="clipboard" onSelect={() => void copy()} />
+      <CopyHeadingLink editor={editor} pos={pos} notify={notify} headingLink={headingLink} />
       <DropdownMenuSeparator />
       <DropdownMenuItem label="Delete" icon="trash" onSelect={() => editor.commands.deleteBlock(pos)} />
     </>
@@ -99,7 +122,12 @@ const BlockItems = ({
 }
 
 /** The menu a block's handle opens, drawn where the core's `blockMenu` event says. */
-export const BlockMenu = (): ReactNode => {
+export const BlockMenu = ({
+  headingLink = slug => `#${slug}`,
+}: {
+  /** The host's own link to a heading, such as a full URL. `#slug` by default. */
+  readonly headingLink?: HeadingLink
+}): ReactNode => {
   const editor = useCurrentEditor()
   const [menu, setMenu] = useState<EditorEvents['blockMenu'] | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -135,7 +163,7 @@ export const BlockMenu = (): ReactNode => {
               editor.focusNow()
             }}
           >
-            <BlockItems editor={editor} pos={menu.pos} notify={setNotice} />
+            <BlockItems editor={editor} pos={menu.pos} notify={setNotice} headingLink={headingLink} />
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}

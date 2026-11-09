@@ -1,0 +1,39 @@
+{
+  "name": "@folio-editor/emoji",
+  "version": "0.0.0",
+  "description": "Emoji for Folio: find one by name and insert the real Unicode character.",
+  "keywords": [
+    "markdown",
+    "editor",
+    "emoji"
+  ],
+  "license": "MIT",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "publint": "publint --strict && attw --pack --profile esm-only --exclude-entrypoints ./style.css",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@codemirror/state": "catalog:",
+    "gemoji": "catalog:"
+  },
+  "devDependencies": {
+    "@folio-editor/core": "workspace:*",
+    "tsdown": "catalog:"
+  },
+  "peerDependencies": {
+    "@folio-editor/core": "workspace:^"
+  }
+}

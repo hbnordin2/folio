@@ -78,10 +78,16 @@ const reportToPage: ResolvedPreview['report'] = (key, error) => {
 const collect = (
   state: EditorState,
   resolved: ResolvedPreview,
-  range: { readonly kind: EngineKind; readonly from: number; readonly to: number; readonly reveal: Reveal },
+  range: {
+    readonly kind: EngineKind
+    readonly from: number
+    readonly to: number
+    readonly reveal: Reveal
+    readonly exporting?: boolean
+  },
   out: Range<Decoration>[],
 ): void => {
-  const { kind, reveal } = range
+  const { kind, reveal, exporting = false } = range
   const handlers = kind === 'block' ? resolved.block : resolved.inline
   const claims: Claim[] = []
   syntaxTree(state).iterate({
@@ -97,7 +103,7 @@ const collect = (
       const handler = handlers.get(ref.name)
       if (!handler) return true
       const drawn: Range<Decoration>[] = []
-      const ctx = new PreviewContext(state, ref.node, drawn, { claims, reveal })
+      const ctx = new PreviewContext(state, ref.node, drawn, { claims, reveal, exporting })
       try {
         handler(ctx)
       } catch (error) {
@@ -181,7 +187,7 @@ const treeOrFocusChanged = (update: { state: EditorState; startState: EditorStat
 
 /** Both engines' decorations over the whole document, for drawing it without a view. */
 export const wholeDocument = (state: EditorState, resolved: ResolvedPreview): DecorationSet[] => {
-  const all = { from: 0, to: state.doc.length, reveal: alwaysReveal }
+  const all = { from: 0, to: state.doc.length, reveal: alwaysReveal, exporting: true }
   const inline: Range<Decoration>[] = []
   collect(state, resolved, { kind: 'inline', ...all }, inline)
   addGaps(state, all, inline, false)

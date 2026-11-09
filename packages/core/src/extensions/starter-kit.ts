@@ -8,6 +8,7 @@ import type { CodeBlockOptions } from './code-block.ts'
 import { CodeBlock } from './code-block.ts'
 import { DocsKeymap } from './docs-keymap.ts'
 import { Find } from './find.ts'
+import { Footnote } from './footnote/footnote.ts'
 import { FormatPainter } from './format-painter.ts'
 import type { HeadingOptions } from './heading.ts'
 import { Heading } from './heading.ts'
@@ -54,6 +55,7 @@ export interface StarterKitOptions {
   readonly find?: false
   readonly formatPainter?: false
   readonly blockCommands?: false
+  readonly footnote?: false
 }
 
 const KIT: Readonly<Record<keyof StarterKitOptions, AnyExtension>> = {
@@ -83,6 +85,7 @@ const KIT: Readonly<Record<keyof StarterKitOptions, AnyExtension>> = {
   find: Find,
   formatPainter: FormatPainter,
   blockCommands: BlockCommands,
+  footnote: Footnote,
 }
 
 /**

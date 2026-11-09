@@ -618,3 +618,11 @@ The kit is styled with plain CSS. Its `--folio-ui-*` tokens are built from the e
 them to anything portalled out of the editor, such as menus. `packages/ui/registry.json` lists
 each item's files and dependencies; `pnpm --filter @folio-editor/ui registry` builds the item files
 into `packages/ui/dist/r/`, and a unit test checks that every import is covered.
+
+## Differences from TipTap in the everyday extras
+
+| TipTap | Folio | Why |
+|---|---|---|
+| `Emoji` stores a node and `setEmoji(shortcode)` inserts it | `insertEmoji(char)` inserts the Unicode character | A character is already valid Markdown, so the dialect gains nothing and every tool can read it |
+| Copy anchor link needs `UniqueID` | `headingSlug` computes the slug from the heading's text | `UniqueID` is hidden metadata with no Markdown form. Renaming a heading changes its slug |
+| No footnote extension | `Footnote` with `insertFootnote()` | GFM has footnotes, and `insert…` matches `insertTable` |

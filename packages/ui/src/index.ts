@@ -1,7 +1,10 @@
 export { BlankPage } from './components/blank-page.tsx'
+export type { HeadingLink } from './components/block-menu.tsx'
 export { BlockMenu } from './components/block-menu.tsx'
 export { EditorContextMenu } from './components/context-menu.tsx'
 export { EditorDialogs } from './components/dialogs.tsx'
+export { EmojiMenu } from './components/emoji-menu.tsx'
+export { EmojiPicker } from './components/emoji-picker.tsx'
 export {
   BlockButton,
   CommandButton,
@@ -24,6 +27,7 @@ export { SlashMenuStore } from './components/slash-menu-store.ts'
 export type { Starter } from './components/starters.ts'
 export { defaultStarters } from './components/starters.ts'
 export { StyleMenu } from './components/style-menu.tsx'
+export { SuggestionMenuStore } from './components/suggestion-menu-store.ts'
 export { TableMenu } from './components/table-menu.tsx'
 export { ModeToggle, ThemeToggle } from './components/theme-toggle.tsx'
 export { Icon } from './icons.tsx'

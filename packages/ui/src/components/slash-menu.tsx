@@ -1,9 +1,9 @@
-import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react'
 import type { SlashItem } from '@folio-editor/core'
 import { useCurrentEditor } from '@folio-editor/react'
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useEffect, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../icons.tsx'
+import { useCaretMenu } from './caret-menu.ts'
 import type { SlashMenuStore } from './slash-menu-store.ts'
 
 const ICON_FOR: Readonly<Record<string, string>> = {
@@ -20,10 +20,9 @@ const ICON_FOR: Readonly<Record<string, string>> = {
   'Code block': 'square-code',
   Table: 'table',
   Divider: 'minus',
+  Footnote: 'superscript',
+  Emoji: 'smile',
 }
-
-/** The gap between the cursor and the menu, in pixels. */
-const MENU_OFFSET = 6
 
 /** Each item with the group heading to show above it: the first item of each group has one. */
 const withHeadings = (items: readonly SlashItem[]): { readonly item: SlashItem; readonly heading: string | null }[] => {
@@ -39,19 +38,7 @@ const withHeadings = (items: readonly SlashItem[]): { readonly item: SlashItem; 
 export const SlashMenu = ({ store }: { readonly store: SlashMenuStore }): ReactNode => {
   const { props, selected } = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
   const editor = useCurrentEditor()
-  const [floating, setFloating] = useState<HTMLDivElement | null>(null)
-  const { refs, floatingStyles, isPositioned } = useFloating({
-    open: props !== null,
-    placement: 'bottom-start',
-    // `transform` is left to the menu's entrance, which would otherwise override where this puts it.
-    transform: false,
-    middleware: [offset(MENU_OFFSET), flip(), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-    elements: { floating },
-  })
-  useEffect(() => {
-    refs.setPositionReference(props ? { getBoundingClientRect: () => props.clientRect() ?? new DOMRect() } : null)
-  }, [props, refs])
+  const { setFloating, style, positioned } = useCaretMenu(props)
   useEffect(() => {
     document.querySelector('.folio-ui-slash [data-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [selected])
@@ -59,8 +46,8 @@ export const SlashMenu = ({ store }: { readonly store: SlashMenuStore }): ReactN
   return createPortal(
     <div
       ref={setFloating}
-      style={isPositioned ? floatingStyles : { ...floatingStyles, visibility: 'hidden' }}
-      data-positioned={isPositioned ? '' : undefined}
+      style={style}
+      data-positioned={positioned}
       className="folio-theme folio-ui-menu folio-ui-slash"
       role="listbox"
       aria-label="Insert block"

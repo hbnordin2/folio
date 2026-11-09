@@ -24,15 +24,15 @@ See `proposal.md` for why. The current state, read from the code and a parse tra
 
 ### A separate package, loaded on first use
 
-`packages/emoji` holds the extension, following `packages/math`. Data comes from `unicode-emoji-json` (names, groups) and `emojilib` (search keywords), both MIT, loaded by dynamic `import()` when a list or the picker first opens, so an editor that never opens one downloads none of it. `SimpleEditor` includes the extension by default. Alternative: `emojibase-data`, which is 52 MB unpacked.
+`packages/emoji` holds the extension, following `packages/math`. Data comes from `gemoji`, GitHub's own emoji list (MIT, about 360 KB), which supplies the shortcodes people already know and search keywords. It is loaded by dynamic `import()` when a list or the picker first opens, so an editor that never opens one downloads none of it. `SimpleEditor` includes the extension by default. Rejected: `emojibase-data`, 52 MB unpacked, and `unicode-emoji-json` with `emojilib`, which have no GitHub shortcodes, so `:smile:` would not mean what people expect.
 
 ### The `:` trigger stays out of the way
 
-`Suggestion` is configured with `char: ':'` and its default prefix rule, so `12:30`, `Note:` and URLs never open it. The list stays closed until the query has two characters and has a match, so `:)` opens nothing. It is off in Source mode and inside code. A typed closing colon that completes an exact shortcode replaces the text, in a transaction filter on that keystroke.
+`Suggestion` is configured with `char: ':'` and its default prefix rule, so `12:30`, `Note:` and URLs never open it. The list stays closed until the query has two characters and has a match, so `:)` opens nothing. It is off in Source mode and inside code. A typed closing colon that completes an exact shortcode replaces the text, in a transaction filter on that keystroke. The filter needs the data loaded, which the first two characters of the shortcode already start, so someone typing a whole shortcode faster than the first download keeps the text.
 
 ### One menu store
 
-`SlashMenuStore`'s logic moves to a generic `SuggestionMenuStore<Item>`, used by both menus, because a second copy would be the structural twin `zanity` rejects. `SlashMenuStore` remains exported.
+`SlashMenuStore`'s logic moves to a generic `SuggestionMenuStore<Item>`, used by both menus, and their shared positioning to one hook, because a second copy would be the structural twin `zanity` rejects. `SlashMenuStore` remains exported.
 
 ### A heading's slug is computed, never stored
 
@@ -59,7 +59,7 @@ Backspace at the start of a note and Enter in a note do nothing in Document mode
 | Name | Package | Why |
 |---|---|---|
 | `Emoji`, `insertEmoji(char)` | emoji | TipTap's `Emoji` extension, inserting a character (see above) |
-| `searchEmoji`, `EmojiItem` | emoji | The list's data, for a custom picker |
+| `searchEmoji`, `loadEmoji`, `EmojiItem`, `emojiSlashItem` | emoji | The list's data for a custom picker, and the slash item |
 | `EmojiMenu`, `EmojiPicker` | ui | Follow `SlashMenu` |
 | `SuggestionMenuStore` | ui | Any suggestion's popup state |
 | `headingSlug`, `scrollToHeading(slug)` | core | No TipTap equivalent; `scrollToHeading` lets a host follow `location.hash` |
@@ -68,7 +68,7 @@ Backspace at the start of a note and Enter in a note do nothing in Document mode
 | `moveRow`, `moveColumn`, `duplicateRow`, `duplicateColumn`, `clearRow`, `clearColumn` | core | TipTap's table handle menu actions, taking a cell like Folio's other table commands |
 | `Footnote`, `insertFootnote()` | core | TipTap has no footnotes, and `insert…` matches `insertTable` |
 
-New CSS classes: `folio-footnote-ref`, `folio-footnote-note`, `folio-ui-emoji-grid`.
+New CSS classes: `folio-footnote-ref`, `folio-footnote-number`, `folio-footnote-note`, `folio-ui-emoji-grid`.
 
 ## Risks / Trade-offs
 

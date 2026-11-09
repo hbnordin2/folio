@@ -68,11 +68,11 @@ A reference with a matching definition MUST draw as a superscript number, and th
 - **THEN** the new label is `2`
 - **TEST** `packages/core/test/footnotes.browser.test.ts` › "the next number"
 
-#### Scenario: The shortcut
+#### Scenario: The shortcut adds a footnote
 
 - **WHEN** Mod-Alt-f is pressed at the end of `One`
 - **THEN** the Markdown is `One[^1]\n\n[^1]: `
-- **TEST** `packages/core/test/footnotes.browser.test.ts` › "the shortcut"
+- **TEST** `packages/core/test/footnotes.browser.test.ts` › "the shortcut adds a footnote"
 
 #### Scenario: Not inside code
 

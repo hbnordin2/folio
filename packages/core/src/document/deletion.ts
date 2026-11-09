@@ -31,14 +31,18 @@ const finishDeletion = (view: EditorView, set: ChangeSet, range: Range, userEven
 }
 
 /** Delete what the reader sees in the selection, keeping formatting that continues outside it. */
-export const deleteSelection = (view: EditorView, resolved: ResolvedPreview): boolean => {
+export const deleteSelection = (
+  view: EditorView,
+  resolved: ResolvedPreview,
+  userEvent = 'delete.selection',
+): boolean => {
   const selected = view.state.selection.main
   const range = growOverEmptied(view.state, selected.from, selected.to)
   finishDeletion(
     view,
     view.state.changes(deleteVisibleChanges(view.state, resolved, range.from, range.to)),
     range,
-    'delete.selection',
+    userEvent,
   )
   return true
 }

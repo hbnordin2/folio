@@ -37,6 +37,7 @@ catalog:
   eslint-plugin-sonarjs: 4.2.2
   eslint-plugin-unicorn: 72.0.0
   fast-check: 4.10.2
+  gemoji: 8.1.0
   katex: 0.19.1
   knip: 6.44.1
   lucide-react: 1.70.0

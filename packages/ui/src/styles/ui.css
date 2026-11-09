@@ -563,6 +563,26 @@
   font-style: italic;
 }
 
+.folio-ui-emoji-groups {
+  max-height: 20rem;
+  overflow: auto;
+}
+.folio-ui-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
+}
+.folio-ui-emoji-button {
+  height: 2.25rem;
+  border: 0;
+  border-radius: var(--folio-radius-md);
+  background: transparent;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.folio-ui-emoji-button:hover,
+.folio-ui-emoji-button:focus-visible {
+  background: var(--folio-ui-hover);
+}
 .folio-ui-blank-page {
   animation: folio-ui-fade var(--folio-duration) var(--folio-easing-out);
 }

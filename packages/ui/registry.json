@@ -81,7 +81,13 @@
       "title": "Folio toolbar components",
       "description": "Mark, block and list buttons, Docs' menu bar, toolbar and menus, link popover, slash menu, dialogs and toggles.",
       "registryDependencies": ["folio-primitives"],
-      "dependencies": ["@floating-ui/react", "@folio-editor/core", "@folio-editor/react", "react-dom"],
+      "dependencies": [
+        "@floating-ui/react",
+        "@folio-editor/core",
+        "@folio-editor/emoji",
+        "@folio-editor/react",
+        "react-dom"
+      ],
       "files": [
         {
           "path": "src/components/feature-buttons.tsx",
@@ -277,6 +283,31 @@
           "path": "src/components/table-menu.tsx",
           "type": "registry:component",
           "target": "components/folio/components/table-menu.tsx"
+        },
+        {
+          "path": "src/components/emoji-menu.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/emoji-menu.tsx"
+        },
+        {
+          "path": "src/components/emoji-picker.tsx",
+          "type": "registry:component",
+          "target": "components/folio/components/emoji-picker.tsx"
+        },
+        {
+          "path": "src/components/caret-menu.ts",
+          "type": "registry:component",
+          "target": "components/folio/components/caret-menu.ts"
+        },
+        {
+          "path": "src/components/suggestion-menu-store.ts",
+          "type": "registry:component",
+          "target": "components/folio/components/suggestion-menu-store.ts"
+        },
+        {
+          "path": "src/components/open-link.ts",
+          "type": "registry:component",
+          "target": "components/folio/components/open-link.ts"
         }
       ]
     },
@@ -286,7 +317,7 @@
       "title": "Simple Editor",
       "description": "TipTap's Simple Editor for Markdown, laid out as Google Docs: menu bar, toolbar, the page, a slash menu and a drag handle.",
       "registryDependencies": ["folio-components"],
-      "dependencies": ["@codemirror/language", "@folio-editor/core", "@folio-editor/react"],
+      "dependencies": ["@codemirror/language", "@folio-editor/core", "@folio-editor/emoji", "@folio-editor/react"],
       "files": [
         {
           "path": "src/templates/simple-editor/simple-editor.tsx",

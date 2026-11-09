@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '../primitives/menu.tsx'
 import { copyToClipboard, pasteFromClipboard } from './clipboard.ts'
+import { openLink } from './open-link.ts'
 import { TableItems } from './table-menu.tsx'
 
 /** What an image node's `src` draws as: image, audio, video or embed. */
@@ -46,7 +47,7 @@ const LinkItems = ({ editor, href }: { readonly editor: Editor; readonly href: s
       label="Open link"
       icon="external-link"
       onSelect={() => {
-        window.open(href, '_blank', 'noopener,noreferrer')
+        openLink(editor, href)
       }}
     />
     <FeatureItem editor={editor} feature="link" label="Edit link" onSelect={() => editor.commands.openLinkEditor()} />

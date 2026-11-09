@@ -17,6 +17,7 @@ export default defineConfig({
         replacement: source('../../packages/ui/src/templates/simple-editor/simple-editor.css'),
       },
       { find: '@folio-editor/core', replacement: source('../../packages/core/src/index.ts') },
+      { find: '@folio-editor/emoji', replacement: source('../../packages/emoji/src/index.ts') },
       { find: '@folio-editor/math', replacement: source('../../packages/math/src/index.ts') },
       { find: '@folio-editor/react', replacement: source('../../packages/react/src/index.ts') },
       { find: '@folio-editor/ui', replacement: source('../../packages/ui/src/index.ts') },

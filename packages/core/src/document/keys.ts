@@ -139,6 +139,17 @@ const forwardOverSyntax = (hidden: readonly Hidden[], pos: number): number => {
   return q
 }
 
+/** A note's marker is drawn as its number, which stays until the reference to it goes. */
+const NOTE_MARKER = /^ {0,3}\[\^[^\]\s]+\]:[ \t]?/
+
+const inNote = (state: EditorState, pos: number): boolean => inside(state, pos, /^FootnoteDefinition$/)
+
+/** Whether `pos` is where a note's text starts, just after its marker. */
+const atNoteStart = (state: EditorState, pos: number): boolean => {
+  const line = state.doc.lineAt(pos)
+  return inNote(state, pos) && pos === line.from + (NOTE_MARKER.exec(line.text)?.[0].length ?? -1)
+}
+
 /** Document mode's Backspace: delete the visible character before the cursor, or unwind a block. */
 export const backspace = (view: EditorView, resolved: ResolvedPreview): boolean => {
   const { state } = view
@@ -146,6 +157,7 @@ export const backspace = (view: EditorView, resolved: ResolvedPreview): boolean 
   if (revealInOpenBlock(state, sel.from, sel.to)) return false
   if (!sel.empty) return deleteSelection(view, resolved)
   if (isLiteral(state, sel.head)) return false
+  if (atNoteStart(state, sel.head)) return true
   const line = state.doc.lineAt(sel.head)
   const hidden = hiddenIn(state, resolved, line.from, line.to)
   const q = backOverSyntax(hidden, sel.head)
@@ -179,7 +191,7 @@ const joinNext = (view: EditorView, number: number): boolean => {
     return true
   }
   const next = doc.line(afterBreak ? beyond : below)
-  const literal = inside(state, next.from, /^(?:FencedCode|CodeBlock|Table|BlockMath|HTMLBlock)$/)
+  const literal = inside(state, next.from, /^(?:FencedCode|CodeBlock|Table|BlockMath|HTMLBlock|FootnoteDefinition)$/)
   if (literal || next.text.trim() === '') return true
   dispatchChanges(view, [{ from: line.to, to: next.from + prefixLength(next.text) }], () => line.to)
   return true
@@ -195,7 +207,7 @@ export const deleteForward = (view: EditorView, resolved: ResolvedPreview): bool
   const line = state.doc.lineAt(sel.head)
   const hidden = hiddenIn(state, resolved, line.from, line.to)
   const q = forwardOverSyntax(hidden, sel.head)
-  if (q >= line.to) return joinNext(view, line.number)
+  if (q >= line.to) return inNote(state, sel.head) ? true : joinNext(view, line.number)
   const widget = hidden.find(h => h.widget && h.from === q)
   const to = widget ? widget.to : line.from + findClusterBreak(line.text, q - line.from, true)
   deleteChars(view, { from: q, to }, 'delete.forward')
@@ -212,6 +224,7 @@ export const enter = (view: EditorView, resolved: ResolvedPreview): boolean => {
   if (revealInOpenBlock(state, sel.from, sel.to)) return false
   if (sel.empty && endEmptyItem(view)) return true
   if (inside(state, sel.head, OWN_KEYS)) return false
+  if (inNote(state, sel.head)) return true
   if (!sel.empty) deleteSelection(view, resolved)
   const now = view.state
   const line = now.doc.lineAt(now.selection.main.head)
