@@ -38,7 +38,7 @@ const Title = ({
 }
 
 /**
- * Docs' header: the title row, when there is a title, over the menu bar. Hidden with the menus, as
+ * Docs' header: the title, when there is one, over the menu bar, with the document's icon beside both. Hidden with the menus, as
  * Docs' Ctrl+Shift+F hides both.
  */
 export const DocHeader = ({
@@ -53,13 +53,13 @@ export const DocHeader = ({
   readonly menus: () => readonly TopMenu[]
 }): ReactNode => (
   <header className="folio-ui-doc-header">
-    {title === undefined ? null : (
-      <div className="folio-ui-doc-title-row">
-        <Icon name="file-text" className="folio-ui-doc-icon" />
-        {/* Keyed by the title, so a new title from the host resets the field's draft. */}
+    {title === undefined ? null : <Icon name="file-text" className="folio-ui-doc-icon" />}
+    <div className="folio-ui-doc-header-rows">
+      {/* Keyed by the title, so a new title from the host resets the field's draft. */}
+      {title === undefined ? null : (
         <Title key={title} title={title} onTitleChange={onTitleChange} titleRef={titleRef} />
-      </div>
-    )}
-    <EditorMenuBar menus={menus} />
+      )}
+      <EditorMenuBar menus={menus} />
+    </div>
   </header>
 )

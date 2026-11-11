@@ -282,6 +282,16 @@
 .folio-ui-menu-item:active:not([data-disabled]) {
   scale: 0.98;
 }
+.folio-ui-menu-item[data-described] {
+  height: auto;
+  padding-block: 0.375rem;
+}
+.folio-ui-menu-description {
+  display: block;
+  color: var(--folio-color-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
 .folio-ui-menu-item[data-highlighted],
 .folio-ui-menu-item[data-selected="true"] {
   background: var(--folio-ui-hover);
@@ -757,6 +767,7 @@
 }
 .folio-ui-outline-title {
   margin: 0 0 0.5rem;
+  padding-inline-start: 0.5rem;
   color: var(--folio-ui-text-strong);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -873,18 +884,21 @@
 
 /* ---- Docs' title row, menu search, live count and notices ---- */
 
+/* Lines up with the toolbar's first button: the toolbar's margin and padding together. */
 .folio-ui-doc-header {
-  padding: 0.5rem 0.75rem 0;
-}
-.folio-ui-doc-title-row {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0 0.25rem 0.125rem;
+  padding: 0.5rem 1.25rem 0;
+}
+.folio-ui-doc-header-rows {
+  flex: 1;
+  min-width: 0;
 }
 .folio-ui-doc-icon {
-  width: 1.5rem;
-  height: 1.5rem;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
   color: var(--folio-color-accent);
 }
 .folio-ui-doc-title {

@@ -44,6 +44,7 @@ createRoot(root).render(
   <StrictMode>
     <SimpleEditor
       mentions={findPeople}
+      title="Folio playground"
       content={load()}
       onChange={save}
       extensions={[Mathematics]}

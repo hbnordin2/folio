@@ -7,10 +7,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Tooltip } from '../primitives/tooltip.tsx'
 import { MODE_LABELS } from './theme.ts'
 
-const MODE_HINTS: Readonly<Record<EditorMode, string>> = {
-  document: 'Document: edit like Google Docs',
-  live: 'Live: show Markdown where you edit',
-  source: 'Markdown: edit the Markdown itself',
+const MODE_DETAILS: Readonly<Record<EditorMode, { readonly icon: string; readonly description: string }>> = {
+  document: { icon: 'file-text', description: 'Write and format, with no Markdown' },
+  live: { icon: 'pencil', description: 'Markdown appears where you type' },
+  source: { icon: 'code', description: 'Edit the plain text' },
 }
 
 /**
@@ -36,7 +36,9 @@ export const ModeMenu = (): ReactNode => {
         {(['document', 'live', 'source'] as const).map(value => (
           <DropdownMenuItem
             key={value}
-            label={MODE_HINTS[value]}
+            label={MODE_LABELS[value]}
+            icon={MODE_DETAILS[value].icon}
+            description={MODE_DETAILS[value].description}
             active={mode === value}
             onSelect={() => {
               editor.setMode(value)

@@ -37,6 +37,8 @@ export interface DropdownMenuItemProps {
   readonly label: string
   readonly icon?: string | undefined
   readonly shortcut?: string | undefined
+  /** A short line under the label, for choices that need telling apart. */
+  readonly description?: string | undefined
   readonly active?: boolean
   readonly disabled?: boolean
   readonly onSelect: () => void
@@ -47,6 +49,7 @@ export const DropdownMenuItem = ({
   label,
   icon,
   shortcut,
+  description,
   active,
   disabled,
   onSelect,
@@ -55,11 +58,15 @@ export const DropdownMenuItem = ({
     <RadixMenu.Item
       className="folio-ui-menu-item"
       data-active={active === true ? 'true' : undefined}
+      data-described={description === undefined ? undefined : ''}
       disabled={disabled}
       onSelect={onSelect}
     >
       <Icon name={icon} />
-      <span className="folio-ui-menu-label">{label}</span>
+      <span className="folio-ui-menu-label">
+        {label}
+        {description === undefined ? null : <span className="folio-ui-menu-description">{description}</span>}
+      </span>
       {shortcut === undefined ? null : <span className="folio-ui-menu-shortcut">{formatShortcut(shortcut)}</span>}
       {active === true ? <Icon name="check" className="folio-ui-menu-check" /> : null}
     </RadixMenu.Item>
