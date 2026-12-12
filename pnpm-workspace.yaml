@@ -40,7 +40,7 @@ catalog:
   gemoji: 8.1.0
   katex: 0.19.1
   knip: 6.44.1
-  lucide-react: 1.70.0
+  lucide-react: 1.87.0
   oxlint: 1.92.0
   oxlint-tsgolint: 7.0.2006
   playwright: 1.65.0
