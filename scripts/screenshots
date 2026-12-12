@@ -6,14 +6,23 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 image=$(sed -n 's/^ *image: \(mcr\.microsoft\.com\/playwright:[^ ]*\)$/\1/p' .github/workflows/ci.yml)
-out="packages/core/test/__screenshots__/look.browser.test.ts"
-docker run --rm --platform linux/amd64 -v "$PWD":/src:ro -v "$PWD/$out":/out "$image" bash -c '
+# Every test file that compares screenshots, and the folder its references live in.
+tests=(packages/core/test/look.browser.test.ts packages/ui/test/look.browser.test.tsx)
+mounts=()
+for test in "${tests[@]}"; do
+  dir="$(dirname "$test")/__screenshots__/$(basename "$test")"
+  mounts+=(-v "$PWD/$dir:/out/$dir")
+done
+docker run --rm --platform linux/amd64 -v "$PWD":/src:ro "${mounts[@]}" "$image" bash -c '
   set -euo pipefail
   mkdir /work
   (cd /src && tar --exclude=node_modules --exclude=dist --exclude=.git -cf - .) | (cd /work && tar -xf -)
   cd /work
   npm install --global pnpm@10.28.2 >/dev/null
   pnpm install --frozen-lockfile --ignore-scripts >/dev/null
-  pnpm exec vitest run --project browser packages/core/test/look.browser.test.ts --update || true
-  cp packages/core/test/__screenshots__/look.browser.test.ts/*-linux.png /out/
-'
+  pnpm exec vitest run --project browser "$@" --update || true
+  for test in "$@"; do
+    dir="$(dirname "$test")/__screenshots__/$(basename "$test")"
+    cp "$dir"/*-linux.png "/out/$dir/"
+  done
+' bash "${tests[@]}"
