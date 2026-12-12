@@ -26,4 +26,4 @@
 
 - [x] 5.1 Side-by-side review images against TipTap's Simple Editor.
 - [x] 5.2 Run `scripts/check` locally.
-- [ ] 5.3 Render the Linux reference screenshots with `scripts/screenshots` (needs a working Docker) before the first push.
+- [x] 5.3 Render the Linux reference screenshots with `scripts/screenshots` (needs a working Docker) before the first push.
