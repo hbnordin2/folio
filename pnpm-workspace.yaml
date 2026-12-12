@@ -5,7 +5,7 @@ packages:
 # Every version is pinned here once, so all packages move together and Dependabot proposes each bump.
 catalog:
   "@arethetypeswrong/cli": 0.18.5
-  "@biomejs/biome": 2.6.6
+  "@biomejs/biome": 2.6.10
   "@codemirror/commands": 6.11.1
   "@codemirror/lang-markdown": 6.5.2
   "@codemirror/language": 6.13.1
@@ -28,21 +28,21 @@ catalog:
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.2.1
   "@vitest/browser-playwright": 5.1.0
-  eslint: 10.14.0
+  eslint: 10.16.0
   eslint-plugin-de-morgan: 2.3.0
   eslint-plugin-depend: 1.5.0
   eslint-plugin-no-secrets: 2.3.3
   eslint-plugin-playwright: 2.12.2
   eslint-plugin-regexp: 3.3.3
-  eslint-plugin-sonarjs: 4.2.2
-  eslint-plugin-unicorn: 72.0.0
+  eslint-plugin-sonarjs: 4.2.3
+  eslint-plugin-unicorn: 80.0.0
   fast-check: 4.10.2
   gemoji: 8.1.0
   katex: 0.19.1
   knip: 6.44.1
   lucide-react: 1.70.0
-  oxlint: 1.92.0
-  oxlint-tsgolint: 7.0.2006
+  oxlint: 1.96.0
+  oxlint-tsgolint: 7.0.2009
   playwright: 1.65.0
   publint: 0.3.25
   react: 19.3.1
