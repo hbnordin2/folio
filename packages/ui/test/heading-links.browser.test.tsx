@@ -67,9 +67,7 @@ describe('heading links', () => {
     const { markdown } = await mount('## Next steps')
     await openBlockMenu(0)
     await page.getByRole('menuitem', { name: COPY }).click()
-    await vi.waitFor(() => {
-      expect(write).toHaveBeenCalledWith('#next-steps')
-    })
+    await expect.poll(() => write.mock.calls.flat()).toContain('#next-steps')
     expect(markdown()).toBe('## Next steps')
   })
 
@@ -78,9 +76,7 @@ describe('heading links', () => {
     await mount('## Next steps', { headingLink: slug => `https://a.dev/doc#${slug}` })
     await openBlockMenu(0)
     await page.getByRole('menuitem', { name: COPY }).click()
-    await vi.waitFor(() => {
-      expect(write).toHaveBeenCalledWith('https://a.dev/doc#next-steps')
-    })
+    await expect.poll(() => write.mock.calls.flat()).toContain('https://a.dev/doc#next-steps')
   })
 
   it('a paragraph has no such item', async () => {
@@ -95,10 +91,9 @@ describe('heading links', () => {
     await mount('[go](#next-steps)\n\nSome text\n\n## Next steps')
     await openCard()
     document.querySelector<HTMLElement>('.folio-ui-link-card-href')?.click()
-    await vi.waitFor(() => {
-      const caret = getSelection()?.anchorNode?.parentElement?.closest('.cm-line')
-      expect(caret?.classList.contains('folio-heading')).toBe(true)
-    })
+    await expect
+      .poll(() => getSelection()?.anchorNode?.parentElement?.closest('.cm-line')?.classList.contains('folio-heading'))
+      .toBe(true)
     expect(open).not.toHaveBeenCalled()
   })
 

@@ -3,7 +3,7 @@ import '@folio-editor/ui/style.css'
 import { Editor, type EditorOptions, StarterKit } from '@folio-editor/core'
 import { EditorProvider } from '@folio-editor/react'
 import { SelectionToolbar } from '@folio-editor/ui'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
@@ -34,15 +34,11 @@ const toolbar = (): HTMLElement => {
 const isOpen = (): boolean => toolbar().dataset['state'] === 'open'
 
 const shows = async (): Promise<void> => {
-  await vi.waitFor(() => {
-    expect(isOpen()).toBe(true)
-  })
+  await expect.poll(isOpen).toBe(true)
 }
 
 const hides = async (): Promise<void> => {
-  await vi.waitFor(() => {
-    expect(isOpen()).toBe(false)
-  })
+  await expect.poll(isOpen).toBe(false)
 }
 
 /** Let CodeMirror finish a measure cycle, so a toolbar that was going to show has shown. */

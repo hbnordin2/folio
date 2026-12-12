@@ -41,21 +41,13 @@ describe('the block menu', () => {
   it('Turn into changes the block and closes the menu', async () => {
     const { markdown } = await mount('one\n\ntwo')
     await openMenu(0)
-    await vi.waitFor(() => {
-      expect(tinted()).not.toBeNull()
-    })
+    await expect.poll(tinted).not.toBeNull()
     await page.getByRole('menuitem', { name: 'Turn into' }).click()
     await page.getByRole('menuitem', { name: 'Heading 2' }).click()
-    await vi.waitFor(() => {
-      expect(markdown()).toBe('## one\n\ntwo')
-    })
+    await expect.poll(markdown).toBe('## one\n\ntwo')
     await expect.element(page.getByRole('menu', { name: 'Block options' })).not.toBeInTheDocument()
-    await vi.waitFor(() => {
-      expect(tinted()).toBeNull()
-    })
-    await vi.waitFor(() => {
-      expect(document.activeElement?.classList.contains('cm-content')).toBe(true)
-    })
+    await expect.poll(tinted).toBeNull()
+    await expect.poll(() => document.activeElement?.classList.contains('cm-content')).toBe(true)
   })
 
   it('the menu ticks the type and disables what cannot run', async () => {
@@ -77,9 +69,9 @@ describe('the block menu', () => {
     const { markdown } = await mount('one\n\ntwo')
     await openMenu(0)
     await page.getByRole('menuitem', { name: 'Copy' }).click()
-    await vi.waitFor(() => {
-      expect(document.querySelector('[role="status"].folio-ui-toast')?.textContent).toContain('clipboard')
-    })
+    await expect
+      .poll(() => document.querySelector('[role="status"].folio-ui-toast')?.textContent)
+      .toContain('clipboard')
     expect(markdown()).toBe('one\n\ntwo')
     write.mockRestore()
   })

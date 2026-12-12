@@ -12,7 +12,7 @@ against a decision.
 | Native Oxlint | 332 | 74 of them are React and jsx-a11y rules, scoped to `packages/react/**` |
 | Type-aware (oxlint-tsgolint) | 54 | `options.typeAware` is on, so `pnpm exec oxlint` runs them |
 | ESLint plugins loaded as Oxlint `jsPlugins` | 297 | unicorn (as `unicorn-js`, for the rules Oxlint has no native port of), sonarjs, regexp, playwright, de-morgan, no-secrets, depend, and core `no-restricted-syntax` through `tools/oxlint/eslint-core.mjs` |
-| Local rules | 4 | `tools/oxlint/`: `folio/no-inline-disable`, and the original config's `deterministic-test` rules (no sleeps or clocks deciding a verdict, no per-test timeouts, runner configs declare deadlines) |
+| Local rules | 4 | `tools/oxlint/`: `folio/no-inline-disable`, and the `deterministic-test` rules (no sleeps or clocks deciding a verdict, no per-test timeouts, runner configs declare deadlines) |
 
 Every Oxlint category is off, so no rule arrives at `warn` by default; the list above is the whole
 list. `denyWarnings` and `reportUnusedDisableDirectives` are on.

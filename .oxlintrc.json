@@ -17,7 +17,7 @@
     "eslint-plugin-depend",
     "eslint-plugin-playwright"
   ],
-  // No category is on: the rule list is the original config's, explicitly. Oxlint's default `correctness` set would otherwise add rules at "warn".
+  // No category is on: the rule list is explicit. Oxlint's default `correctness` set would otherwise add rules at "warn".
   "categories": {
     "correctness": "off",
     "suspicious": "off",
@@ -1300,7 +1300,7 @@
       }
     },
     {
-      // Playwright specs: the playwright preset plus the original config's tuning; per-test timeouts banned. `({}, testInfo)` fixtures need empty patterns.
+      // Playwright specs: the playwright preset, tuned; per-test timeouts banned. `({}, testInfo)` fixtures need empty patterns.
       "files": ["**/e2e/**/*.{ts,tsx}"],
       "rules": {
         "deterministic-test/test-timeout": "error",
@@ -1491,7 +1491,7 @@
       }
     },
     {
-      // React binding (not yet created): the original config's React rules that Oxlint runs natively. @eslint-react-only rules are not ported yet.
+      // React binding (not yet created): the React rules that Oxlint runs natively. @eslint-react-only rules are not ported yet.
       "files": ["packages/react/**/*.{ts,tsx}", "packages/ui/**/*.{ts,tsx}", "apps/playground/**/*.tsx"],
       "rules": {
         "jsx-a11y/alt-text": "error",

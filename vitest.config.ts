@@ -21,6 +21,8 @@ export default defineConfig({
     // A deadline for every test and hook, so a hung test fails instead of stalling CI.
     testTimeout: 10_000,
     hookTimeout: 10_000,
+    // A poll waits for what it checks until just before the test's own deadline, never a fixed second.
+    expect: { poll: { timeout: 9000 } },
     projects: [
       {
         resolve: { alias },

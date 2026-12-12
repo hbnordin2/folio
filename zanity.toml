@@ -4,7 +4,7 @@
 # The strict set is off: zanity scopes it to safety-critical code (two runtime assertions in every
 # function). Here TypeScript's strict types and the test suite carry those contracts.
 exclude = [
-  "tools/oxlint/deterministic-tests.mjs",  # Kept identical to the original config's source so fixes flow both ways.
+  "tools/oxlint/deterministic-tests.mjs",  # Kept identical to its upstream source so fixes flow both ways.
 ]
 
 [rules]

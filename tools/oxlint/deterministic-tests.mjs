@@ -1,6 +1,6 @@
 /**
- * Ported unchanged from its upstream source; only the policy
- * import is replaced by the two lists the rules read. File scoping lives in .oxlintrc.json.
+ * Deterministic-test rules: no sleep or clock decides a test's verdict. The two lists below are
+ * what the rules read. File scoping lives in .oxlintrc.json.
  */
 const DETERMINISTIC_TEST_POLICY = {
   clocks: ['now', 'hrtime'],
